@@ -1,5 +1,90 @@
 
+name: Build 
 name: Build StreamingTV APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Extrair projeto
+        run: |
+          unzip -o StreamingTV_GitHub_Actions.zip -d ./extraido
+          echo "PROJECT_DIR=./extraido/StreamingTV_Projeto" >> "$GITHUB_ENV"
+          test -f ./extraido/StreamingTV_Projeto/settings.gradle.kts
+          test -d ./extraido/StreamingTV_Projeto/app
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Configurar Android SDK
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Corrigir compatibilidade JVM
+        run: |
+          cat > /tmp/force-jvm17.gradle <<'EOF'
+          import org.gradle.api.tasks.compile.JavaCompile
+
+          allprojects {
+              afterEvaluate {
+                  def android = extensions.findByName("android")
+                  if (android != null) {
+                      android.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+                      android.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+                  }
+
+                  tasks.withType(JavaCompile).configureEach {
+                      sourceCompatibility = "17"
+                      targetCompatibility = "17"
+                  }
+
+                  tasks.configureEach { task ->
+                      if (task.name.toLowerCase().contains("kotlin") &&
+                          task.hasProperty("kotlinOptions")) {
+                          task.kotlinOptions.jvmTarget = "17"
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Compilar APK
+        run: |
+          cd "$PROJECT_DIR"
+          gradle -I /tmp/force-jvm17.gradle assembleDebug
+
+      - name: Salvar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamingTV-APK
+          path: extraido/StreamingTV_Projeto/app/build/outputs/apk/debug/*.apk
+ APK
 
 on:
   workflow_dispatch:
