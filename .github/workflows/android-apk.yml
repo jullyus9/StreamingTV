@@ -1,4 +1,4 @@
-      - name: Compilar APK
+name: Build StreamingTV APK
 
 on:
   workflow_dispatch:
@@ -34,7 +34,8 @@ jobs:
           test -n "$PROJECT_DIR"
           test -f "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-                - name: Compilar APK
+
+      - name: Compilar APK
         run: |
           cd "$PROJECT_DIR"
           gradle assembleDebug
@@ -43,5 +44,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: StreamingTV-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          path: extraido/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
