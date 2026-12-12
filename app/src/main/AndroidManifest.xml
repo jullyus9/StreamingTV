@@ -16,7 +16,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
-            android:name=".MainActivity"
+            android:name="br.com.streamingtv.MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true">
 
@@ -27,7 +27,7 @@
             </intent-filter>
 
         </activity>
+
     </application>
 
 </manifest>
-
