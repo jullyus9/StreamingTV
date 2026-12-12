@@ -21,41 +21,51 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
+      - name: Extrair projeto Android
+        run: |
+          unzip -o StreamingTV_GitHub_Actions.zip -d ./extraido
+          GRADLEW="$(find ./extraido -type f -name gradlew | head -n 1)"
+          if [ -z "$GRADLEW" ]; then
+            echo "ERRO: gradlew não encontrado no ZIP"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+
       - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Localizar Android SDK
-        run: |
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager não encontrado"
-            exit 1
-          fi
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-
       - name: Instalar componentes Android
         run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERRO: sdkmanager não encontrado"
+            exit 1
+          fi
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Verificar projeto
         run: |
-          test -f ./gradlew
-          test -d ./app
-
-      - name: Dar permissão ao Gradle
-        run: chmod +x ./gradlew
+          test -f "$PROJECT_DIR/gradlew"
+          test -d "$PROJECT_DIR/app"
+          chmod +x "$PROJECT_DIR/gradlew"
 
       - name: Compilar APK
-        run: ./gradlew assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          ./gradlew assembleDebug
 
-      - name: Salvar APK
+      - name: Preparar APK
+        run: |
+          mkdir -p ./resultado
+          find "$PROJECT_DIR/app/build/outputs/apk" -type f -name "*.apk" -exec cp {} ./resultado/ \;
+          ls -la ./resultado
+
+      - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: StreamingTV-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: resultado/*.apk
