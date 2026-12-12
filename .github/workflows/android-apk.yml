@@ -36,8 +36,19 @@ jobs:
       - name: Install SDK
         run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
 
+      - name: Configure Java 17 compatibility
+        run: |
+          cat > /tmp/jvm17.init.gradle <<'EOF'
+          allprojects {
+            tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+              sourceCompatibility = '17'
+              targetCompatibility = '17'
+            }
+          }
+          EOF
+
       - name: Build APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon --init-script /tmp/jvm17.init.gradle assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
