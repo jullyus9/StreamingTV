@@ -1,180 +1,470 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
 <title>StreamingTV</title>
 <style>
-:root{--bg:#05090d;--panel:#0b141c;--line:#263744;--text:#f4f7fa;--muted:#aab7c2;--yellow:#ffd21c;--cyan:#1d9aa8}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Arial,system-ui,sans-serif}
-body{overflow-x:hidden}
-button{cursor:pointer;font:inherit}
-button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.app{min-height:100vh;display:flex}
-.sidebar{width:220px;flex:0 0 220px;background:#08111a;border-right:1px solid var(--line);padding:22px 13px;display:flex;flex-direction:column;gap:20px}
-.brand{font-size:25px;font-weight:900;letter-spacing:-.7px;padding:3px 8px 17px;border-bottom:1px solid var(--line)}
-.brand span{color:var(--yellow)}
-.menu-title{font-size:11px;color:var(--muted);font-weight:bold;letter-spacing:1.2px;padding:0 9px}
-nav{display:grid;gap:7px}
-.tab,.settings-button{width:100%;text-align:left;background:transparent;color:#e4ebf0;border:1px solid transparent;border-radius:8px;padding:13px 12px;font-weight:800}
-.tab.active,.tab:hover{background:#292717;border-color:var(--yellow);color:var(--yellow)}
-.settings-button{margin-top:auto;background:var(--yellow);color:#151515;text-align:center}
-.main{flex:1;min-width:0;display:flex;flex-direction:column}
-.topline{height:60px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;background:#08111a;border-bottom:1px solid var(--line)}
-.topline small{color:var(--muted)}
-.content{padding:24px;min-width:0;flex:1}
-.hero{position:relative;overflow:hidden;padding:32px;border:1px solid #285064;border-radius:16px;background:radial-gradient(circle at 80% 25%,#14778a55,transparent 35%),linear-gradient(110deg,#071724,#0b5361);min-height:245px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
-.hero:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #ffffff22;border-radius:50%;right:8%;top:10%;box-shadow:0 0 0 25px #ffffff08,0 0 0 55px #ffffff05}
-.hero h1{font-size:clamp(32px,5vw,52px);margin:5px 0 8px;position:relative;z-index:1}
-.hero p{color:#d0e0e8;max-width:520px;line-height:1.5;position:relative;z-index:1}
-.eyebrow{font-size:12px;letter-spacing:2px;color:#bcebf0;font-weight:bold}
-.primary{background:var(--yellow);color:#151515;border:0;border-radius:8px;padding:13px 17px;font-weight:900;margin-top:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:13px;margin-top:20px}
-.tile{background:linear-gradient(145deg,#16475b,#101923);border:1px solid var(--line);border-radius:11px;padding:30px 12px;min-height:115px;color:white;font-weight:900}
-.panel{max-width:740px;padding:21px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-h1{font-size:24px;margin:0 0 17px}
-label{display:block;margin:14px 0 6px;font-size:13px;font-weight:bold;color:#dce5eb}
-input{width:100%;padding:13px;border-radius:7px;border:1px solid #405463;background:#050b10;color:white;font-size:16px}
-.status{min-height:24px;margin-top:12px;color:#b8d8df;font-size:13px;line-height:1.5}
-.small{font-size:12px;color:var(--muted);line-height:1.5}
-.secondary{background:transparent;color:white;border:1px solid #526574;border-radius:8px;padding:12px 15px;margin:10px 0 0 7px;font-weight:bold}
-.channel{display:block;width:100%;text-align:left;padding:13px;margin:7px 0;border:1px solid var(--line);border-radius:7px;background:#101b25;color:white}
-video{width:100%;max-height:380px;background:#000;margin-top:12px}
-#intro{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 45%,#123c4c,#05090d 65%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:13px;animation:introOut .7s ease 2.7s forwards}
-.intro-mark{font-size:clamp(38px,8vw,66px);font-weight:900;letter-spacing:-2px;animation:markIn 1s ease both}
-.intro-mark span{color:var(--yellow)}
-.intro-line{height:3px;width:0;background:var(--yellow);border-radius:5px;animation:lineIn 1.3s ease .5s forwards}
-.intro-caption{font-size:11px;letter-spacing:4px;color:#b9d4dd;opacity:0;animation:fadeIn .8s ease 1.1s forwards}
-@keyframes markIn{from{opacity:0;transform:scale(.75);filter:blur(9px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
-@keyframes lineIn{to{width:min(270px,65vw)}}
-@keyframes fadeIn{to{opacity:1}}
-@keyframes introOut{to{opacity:0;visibility:hidden;pointer-events:none}}
-@media(max-width:680px){.sidebar{width:150px;flex-basis:150px;padding:16px 8px;gap:15px}.brand{font-size:19px;padding-left:5px}.tab,.settings-button{font-size:11px;padding:11px 7px}.content{padding:15px 11px}.topline{height:48px;padding:0 13px}.hero{padding:19px;min-height:215px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){.sidebar{width:126px;flex-basis:126px}.brand{font-size:17px}.content{padding:12px 8px}}
+:root {
+ --bg:#05090d;
+ --panel:#101b27;
+ --yellow:#ffd21c;
+ --white:#ffffff;
+ --muted:#aab7c2;
+ --line:#263744;
+}
+* {box-sizing:border-box}
+html,body {
+ margin:0;
+ min-height:100%;
+ background:var(--bg);
+ color:var(--white);
+ font-family:Arial,sans-serif;
+}
+body {overflow-x:hidden}
+button,input {font:inherit}
+button {cursor:pointer}
+button:focus-visible,input:focus-visible {
+ outline:3px solid var(--yellow);
+ outline-offset:3px;
+}
+.app {min-height:100vh;display:flex}
+.sidebar {
+ width:220px;
+ flex:0 0 220px;
+ background:#08111a;
+ border-right:1px solid var(--line);
+ padding:20px 12px;
+ display:flex;
+ flex-direction:column;
+ gap:18px;
+}
+.brand {
+ font-size:25px;
+ font-weight:900;
+ padding:5px 8px 20px;
+ border-bottom:1px solid var(--line);
+}
+.brand span,.logo span {color:var(--yellow)}
+.menu-title {
+ font-size:11px;
+ color:var(--muted);
+ font-weight:bold;
+ letter-spacing:1.2px;
+ padding:0 9px;
+}
+nav {display:grid;gap:8px}
+.tab,.settings-button {
+ width:100%;
+ text-align:left;
+ background:transparent;
+ color:white;
+ border:2px solid transparent;
+ border-radius:8px;
+ padding:14px 10px;
+ font-weight:800;
+}
+.tab.active,.tab:focus,.tab:hover {
+ background:#292717;
+ border-color:var(--yellow);
+ color:var(--yellow);
+}
+.settings-button {
+ margin-top:auto;
+ background:var(--yellow);
+ color:#151515;
+ text-align:center;
+}
+.main {
+ flex:1;
+ min-width:0;
+ display:flex;
+ flex-direction:column;
+}
+.topline {
+ height:60px;
+ padding:0 24px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ background:#08111a;
+ border-bottom:1px solid var(--line);
+}
+.topline small {color:var(--muted)}
+.content {padding:24px;flex:1;min-width:0}
+.hero {
+ padding:32px;
+ border:1px solid #285064;
+ border-radius:16px;
+ background:
+ radial-gradient(circle at 80% 25%,#14778a88,transparent 38%),
+ linear-gradient(110deg,#071724,#0b5361);
+ min-height:250px;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:flex-start;
+}
+.hero h1 {
+ font-size:clamp(32px,5vw,52px);
+ margin:8px 0;
+}
+.hero p {color:#d0e0e8;max-width:520px;line-height:1.5}
+.eyebrow {
+ font-size:12px;
+ letter-spacing:2px;
+ color:#bcebf0;
+ font-weight:bold;
+}
+.primary {
+ background:var(--yellow);
+ color:#151515;
+ border:0;
+ border-radius:8px;
+ padding:14px 18px;
+ font-weight:900;
+ margin-top:10px;
+}
+.grid {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:13px;
+ margin-top:20px;
+}
+.tile {
+ background:linear-gradient(145deg,#16475b,#101923);
+ border:1px solid var(--line);
+ border-radius:11px;
+ padding:25px 12px;
+ min-height:115px;
+ color:white;
+ font-weight:900;
+}
+.panel {
+ max-width:740px;
+ padding:21px;
+ background:var(--panel);
+ border:1px solid var(--line);
+ border-radius:12px;
+}
+h1 {font-size:24px;margin:0 0 17px}
+label {
+ display:block;
+ margin:14px 0 6px;
+ font-size:13px;
+ font-weight:bold;
+ color:#dce5eb;
+}
+input {
+ width:100%;
+ padding:13px;
+ border-radius:7px;
+ border:1px solid #405463;
+ background:#050b10;
+ color:white;
+ font-size:16px;
+}
+.status {
+ min-height:24px;
+ margin-top:12px;
+ color:#b8d8df;
+ font-size:13px;
+ line-height:1.5;
+}
+.small {font-size:12px;color:var(--muted);line-height:1.5}
+.secondary {
+ background:transparent;
+ color:white;
+ border:1px solid #526574;
+ border-radius:8px;
+ padding:12px 15px;
+ margin:10px 0 0 7px;
+ font-weight:bold;
+}
+.channel {
+ display:block;
+ width:100%;
+ text-align:left;
+ padding:13px;
+ margin:7px 0;
+ border:1px solid var(--line);
+ border-radius:7px;
+ background:#101b25;
+ color:white;
+}
+video {width:100%;max-height:380px;background:#000;margin-top:12px}
 </style>
 </head>
 <body>
-<div id="intro" aria-label="Abertura StreamingTV">
-  <div class="intro-mark">Streaming<span>TV</span></div>
-  <div class="intro-line"></div>
-  <div class="intro-caption">SUA PROGRAMAÇÃO EM UM SÓ LUGAR</div>
+
+HTML
+  
+<div id="intro">
+ <div class="logo">Streaming<span>TV</span></div>
+ <div class="intro-line"></div>
+ <div class="intro-caption">TECNOLOGIA E ENTRETENIMENTO</div>
 </div>
+
 <div class="app">
-  <aside class="sidebar">
-    <div class="brand">Streaming<span>TV</span></div>
-    <div class="menu-title">MENU PRINCIPAL</div>
-    <nav aria-label="Menu principal">
-      <button class="tab active" data-tab="home">⌂ &nbsp; HOME</button>
-      <button class="tab" data-tab="filmes">🎬 &nbsp; FILMES</button>
-      <button class="tab" data-tab="series">▣ &nbsp; SÉRIES</button>
-      <button class="tab" data-tab="kids">★ &nbsp; KIDS</button>
-      <button class="tab" data-tab="canais">▶ &nbsp; CANAIS</button>
-    </nav>
-    <button class="settings-button" id="settingsBtn">⚙ &nbsp; CONFIGURAÇÕES</button>
-  </aside>
-  <main class="main">
-    <div class="topline"><strong id="pageLabel">INÍCIO</strong><small>StreamingTV</small></div>
-    <section class="content" id="content"></section>
-  </main>
+<aside class="sidebar">
+ <div class="brand">Streaming<span>TV</span></div>
+ <div class="menu-title">MENU PRINCIPAL</div>
+ <nav>
+  <button class="tab active" data-tab="home">⌂ HOME</button>
+  <button class="tab" data-tab="filmes">🎬 FILMES</button>
+  <button class="tab" data-tab="series">▣ SÉRIES</button>
+  <button class="tab" data-tab="kids">★ KIDS</button>
+  <button class="tab" data-tab="canais">▶ CANAIS</button>
+ </nav>
+ <button class="settings-button" id="settingsBtn">⚙ CONFIGURAÇÕES</button>
+</aside>
+
+<main class="main">
+ <div class="topline">
+  <strong id="pageLabel">INÍCIO</strong>
+  <small>StreamingTV</small>
+ </div>
+ <section class="content" id="content"></section>
+</main>
 </div>
+
+<style>
+.logo {
+ font-size:clamp(40px,8vw,70px);
+ font-weight:900;
+ letter-spacing:-2px;
+}
+.logo span {color:var(--yellow)}
+#intro {
+ position:fixed;
+ inset:0;
+ z-index:9999;
+ background:radial-gradient(circle at 50% 45%,#123c4c,#05090d 70%);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ flex-direction:column;
+ gap:15px;
+ animation:introOut .8s ease 3.5s forwards;
+}
+.intro-line {
+ height:4px;
+ width:0;
+ background:var(--yellow);
+ border-radius:5px;
+ animation:lineIn 1.4s ease .5s forwards;
+}
+.intro-caption {
+ font-size:11px;
+ letter-spacing:4px;
+ color:#b9d4dd;
+ opacity:0;
+ animation:fadeIn 1s ease 1.2s forwards;
+}
+@keyframes lineIn {to {width:min(280px,70vw)}}
+@keyframes fadeIn {to {opacity:1}}
+@keyframes introOut {
+ to {opacity:0;visibility:hidden;pointer-events:none}
+}
+</style>
+
 <script>
 "use strict";
+
 let currentTab="home";
 let playlistItems=[];
+
 const content=document.getElementById("content");
 const pageLabel=document.getElementById("pageLabel");
-function setTab(tab){
-  currentTab=tab;
-  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
-  pageLabel.textContent=({home:"INÍCIO",filmes:"FILMES",series:"SÉRIES",kids:"KIDS",canais:"CANAIS",settings:"CONFIGURAÇÕES"})[tab]||"STREAMINGTV";
-  render();
+
+function setTab(tab) {
+ currentTab=tab;
+
+ document.querySelectorAll("[data-tab]").forEach(b=>{
+  b.classList.toggle("active",b.dataset.tab===tab);
+ });
+
+ pageLabel.textContent={
+  home:"INÍCIO",
+  filmes:"FILMES",
+  series:"SÉRIES",
+  kids:"KIDS",
+  canais:"CANAIS",
+  settings:"CONFIGURAÇÕES"
+ }[tab]||"STREAMINGTV";
+
+ render();
 }
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
-document.getElementById("settingsBtn").addEventListener("click",()=>setTab("settings"));
-function renderHome(){
- content.innerHTML=`<div class="hero"><div class="eyebrow">BEM-VINDO AO</div><h1>StreamingTV</h1><p>Filmes, séries, programação infantil e canais em um só lugar.</p><button class="primary" id="heroSettings">CONFIGURAR SERVIDOR</button></div>
- <div class="grid"><button class="tile" data-go="filmes">🎬<br>FILMES</button><button class="tile" data-go="series">▣<br>SÉRIES</button><button class="tile" data-go="kids">★<br>KIDS</button><button class="tile" data-go="canais">▶<br>CANAIS</button></div>`;
- document.getElementById("heroSettings").onclick=()=>setTab("settings");
- content.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>setTab(b.dataset.go));
-}
-function renderCategory(title){
- content.innerHTML=`<h1>${title}</h1><p class="small">Esta área está pronta para receber os conteúdos da sua programação.</p><button class="primary" id="categorySettings">CONFIGURAR SERVIDOR</button>`;
- document.getElementById("categorySettings").onclick=()=>setTab("settings");
-}
-function renderSettings(){
- content.innerHTML=`<h1>Configurar servidor</h1><div class="panel">
- <p class="small">Informe os dados fornecidos pelo seu serviço autorizado. Você pode usar uma lista M3U ou os dados do servidor.</p>
- <label for="m3uUrl">URL da lista M3U (opcional)</label><input id="m3uUrl" type="url" placeholder="http://servidor/lista.m3u">
- <label for="xtServer">Servidor / endereço com porta</label><input id="xtServer" type="text" placeholder="http://servidor:porta">
- <label for="xtUser">Usuário</label><input id="xtUser" type="text" autocomplete="username">
- <label for="xtPass">Senha</label><input id="xtPass" type="password" autocomplete="current-password">
- <button class="primary" id="connectBtn">SALVAR E CONECTAR</button><button class="secondary" id="backHome">VOLTAR</button>
- <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
- <p class="small">O endereço, usuário e lista ficam guardados localmente neste aparelho. A senha é usada para conectar e não é exibida novamente.</p>
+
+document.querySelectorAll("[data-tab]").forEach(b=>{
+ b.onclick=()=>setTab(b.dataset.tab);
+});
+
+document.getElementById("settingsBtn").onclick=()=>{
+ setTab("settings");
+};
+
+function renderHome() {
+ content.innerHTML=`
+ <div class="hero">
+  <div class="eyebrow">BEM-VINDO AO</div>
+  <h1>StreamingTV</h1>
+  <p>Filmes, séries, programação infantil e canais em um só lugar.</p>
+  <button class="primary" id="heroSettings">CONFIGURAR SERVIDOR</button>
+ </div>
+ <div class="grid">
+  <button class="tile" data-go="filmes">🎬<br>FILMES</button>
+  <button class="tile" data-go="series">▣<br>SÉRIES</button>
+  <button class="tile" data-go="kids">★<br>KIDS</button>
+  <button class="tile" data-go="canais">▶<br>CANAIS</button>
  </div>`;
+
+ document.getElementById("heroSettings").onclick=()=>{
+  setTab("settings");
+ };
+
+ content.querySelectorAll("[data-go]").forEach(b=>{
+  b.onclick=()=>setTab(b.dataset.go);
+ });
+}
+
+function renderCategory(title) {
+ content.innerHTML=`
+ <h1>${title}</h1>
+ <p class="small">Área de programação ${title}.</p>
+ <button class="primary" id="categorySettings">CONFIGURAR SERVIDOR</button>`;
+ document.getElementById("categorySettings").onclick=()=>{
+  setTab("settings");
+ };
+}
+
+function renderSettings() {
+ content.innerHTML=`
+ <h1>Configurações do servidor</h1>
+ <div class="panel">
+ <p class="small">Informe os dados do seu serviço autorizado.</p>
+ <label for="m3uUrl">URL da lista M3U (opcional)</label>
+ <input id="m3uUrl" type="url" placeholder="http://servidor/lista.m3u">
+ <label for="xtServer">Servidor / endereço com porta</label>
+ <input id="xtServer" type="text" placeholder="http://servidor:porta">
+ <label for="xtUser">Usuário</label>
+ <input id="xtUser" type="text" autocomplete="username">
+ <label for="xtPass">Senha</label>
+ <input id="xtPass" type="password" autocomplete="current-password">
+ <button class="primary" id="connectBtn">SALVAR E CONECTAR</button>
+ <button class="secondary" id="backHome">VOLTAR</button>
+ <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
+ <p class="small">A senha não é armazenada pelo aplicativo.</p>
+ </div>`;
+
  let saved={};
- try{saved=JSON.parse(localStorage.getItem("streamingtv_source")||"{}")}catch(e){}
+ try {
+  saved=JSON.parse(localStorage.getItem("streamingtv_source")||"{}");
+ } catch(e) {}
+
  document.getElementById("m3uUrl").value=saved.m3u||"";
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
+
  document.getElementById("backHome").onclick=()=>setTab("home");
+
  document.getElementById("connectBtn").onclick=()=>{
   const m3u=document.getElementById("m3uUrl").value.trim();
   const server=document.getElementById("xtServer").value.trim();
   const user=document.getElementById("xtUser").value.trim();
   const pass=document.getElementById("xtPass").value;
+
   let address=m3u;
-  if(!address&&server&&user&&pass){
-   address=server.replace(/\/+$/,"")+"/get.php?username="+encodeURIComponent(user)+"&password="+encodeURIComponent(pass)+"&type=m3u_plus&output=ts";
+
+  if(!address&&server&&user&&pass) {
+   address=server.replace(/\/+$/,"")+
+    "/get.php?username="+encodeURIComponent(user)+
+    "&password="+encodeURIComponent(pass)+
+    "&type=m3u_plus&output=ts";
   }
+
   const status=document.getElementById("connectionStatus");
-  if(!address){status.textContent="Preencha a URL M3U ou os campos servidor, usuário e senha.";return;}
-  localStorage.setItem("streamingtv_source",JSON.stringify({m3u,server,user}));
-  status.textContent="Dados salvos. Verificando integração com o aplicativo…";
-  const bridge=window.PlaylistBridge||window.StreamingBridge;
-  if(bridge&&typeof bridge.loadPlaylist==="function"){
-   try{bridge.loadPlaylist(address);status.textContent="Solicitação enviada ao aplicativo. Aguarde o retorno da lista.";}
-   catch(err){status.textContent="Não foi possível iniciar a conexão pelo aplicativo: "+(err.message||"erro desconhecido");}
-  }else{
-   status.textContent="Dados salvos neste aparelho, mas a integração Android não foi encontrada. A conexão só funcionará quando a ponte do APK estiver configurada.";
+
+  if(!address) {
+   status.textContent="Preencha a URL M3U ou os campos servidor, usuário e senha.";
+   return;
   }
+
+  localStorage.setItem("streamingtv_source",
+   JSON.stringify({m3u,server,user}));
+
+  const bridge=window.StreamingBridge;
+
+  if(!bridge||typeof bridge.loadPlaylist!=="function") {
+   status.textContent="Integração Android indisponível.";
+   return;
+  }
+
+  status.textContent="Conectando ao servidor...";
+  bridge.loadPlaylist(address);
  };
 }
-window.onPlaylistLoaded=function(raw){
- try{
+
+window.onPlaylistLoaded=function(raw) {
+ try {
   const result=typeof raw==="string"?JSON.parse(raw):raw;
   const status=document.getElementById("connectionStatus");
-  if(status)status.textContent=result.message||(result.ok?"Lista carregada.":"Falha ao carregar a lista.");
-  if(result.ok){playlistItems=Array.isArray(result.items)?result.items:[];setTab("canais");}
- }catch(e){
-  const status=document.getElementById("connectionStatus");
-  if(status)status.textContent="Não foi possível interpretar a resposta da lista.";
+
+  if(status) status.textContent=result.message||
+   (result.ok?"Lista carregada.":"Falha ao carregar.");
+
+  if(result.ok) {
+   playlistItems=Array.isArray(result.items)?result.items:[];
+   setTab("canais");
+  }
+ } catch(e) {
+  const s=document.getElementById("connectionStatus");
+  if(s) s.textContent="Erro ao interpretar resposta.";
  }
 };
-function renderChannels(){
- content.innerHTML="<h1>Canais</h1><div id='channelList'></div><video id='player' controls playsinline></video><p class='small' id='playerStatus'>Selecione um canal da lista.</p>";
+
+function renderChannels() {
+ content.innerHTML=`
+ <h1>Canais</h1>
+ <div id="channelList"></div>
+ <video id="player" controls playsinline></video>
+ <p class="small" id="playerStatus">Selecione um canal.</p>`;
+
  const list=document.getElementById("channelList");
- if(!playlistItems.length){list.innerHTML="<p class='small'>Nenhum canal carregado. Abra Configurações para inserir os dados do servidor.</p>";return;}
+
+ if(!playlistItems.length) {
+  list.innerHTML="<p class='small'>Nenhum canal carregado. Abra Configurações.</p>";
+  return;
+ }
+
  playlistItems.forEach(item=>{
-  const b=document.createElement("button");b.className="channel";b.textContent=item.name||"Canal";
+  const b=document.createElement("button");
+  b.className="channel";
+  b.textContent=item.name||"Canal";
+
   b.onclick=()=>{
-   const player=document.getElementById("player");
-   player.src=item.url||"";
-   player.play().catch(()=>{});
-   document.getElementById("playerStatus").textContent="Carregando "+(item.name||"canal")+"…";
+   const p=document.getElementById("player");
+   p.src=item.url||"";
+   p.play().catch(()=>{});
+   document.getElementById("playerStatus").textContent=
+    "Carregando "+(item.name||"canal")+"...";
   };
+
   list.appendChild(b);
  });
 }
-function render(){
- if(currentTab==="home")renderHome();
- else if(currentTab==="settings")renderSettings();
- else if(currentTab==="canais")renderChannels();
+
+function render() {
+ if(currentTab==="home") renderHome();
+ else if(currentTab==="settings") renderSettings();
+ else if(currentTab==="canais") renderChannels();
  else renderCategory(currentTab.toUpperCase());
 }
+
 render();
 </script>
+
 </body>
 </html>
