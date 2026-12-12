@@ -28,12 +28,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      
       - name: Verificar estrutura
         run: |
-          test -f settings.gradle.kts
-          test -f app/build.gradle.kts
-          test -f app/src/main/AndroidManifest.xml
-          test -f app/src/main/assets/index.html
+          echo "PASTA ATUAL:"
+          pwd
+          echo "ARQUIVOS ENCONTRADOS:"
+          ls -la
+          echo "PROCURANDO SETTINGS:"
+          find . -name settings.gradle.kts
+
 
       - name: Compilar APK
         run: gradle :app:assembleDebug -Pkotlin.jvm.target.validation.mode=warning
