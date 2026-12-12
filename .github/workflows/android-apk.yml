@@ -30,28 +30,48 @@ jobs:
 
       - name: Verificar estrutura
         run: |
-          echo "PASTA ATUAL:"
           pwd
-          echo "ARQUIVOS ENCONTRADOS:"
-          ls -la
-          echo "PROCURANDO SETTINGS:"
+          find . -name AndroidManifest.xml
           find . -name settings.gradle.kts
+
+      - name: Corrigir declaracao XML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("app/src/main/AndroidManifest.xml")
+          content = path.read_text(encoding="utf-8-sig")
+
+          content = re.sub(
+              r'<\?xml\s+[^?]*\?>',
+              '',
+              content,
+              flags=re.IGNORECASE
+          )
+
+          content = content.lstrip('\ufeff \t\r\n')
+
+          declaration = '<?xml version="1.0" encoding="utf-8"?>\n'
+          path.write_text(
+              declaration + content,
+              encoding="utf-8"
+          )
+
+          print("Manifest normalizado.")
+          print(repr(path.read_text(encoding="utf-8")[:150]))
+          PY
 
       - name: Validar AndroidManifest.xml
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
-          arquivo = "app/src/main/AndroidManifest.xml"
-          try:
-              ET.parse(arquivo)
-              print("MANIFEST XML VALIDO")
-          except ET.ParseError as erro:
-              print("ERRO NO MANIFEST:", erro)
-              raise
+          ET.parse("app/src/main/AndroidManifest.xml")
+          print("MANIFEST XML VALIDO")
           PY
 
       - name: Compilar APK
-        run: gradle :app:assembleDebug -Pkotlin.jvm.target.validation.mode=warning --stacktrace --info
+        run: gradle :app:assembleDebug -Pkotlin.jvm.target.validation.mode=warning --stacktrace
 
       - name: Salvar APK
         uses: actions/upload-artifact@v4
