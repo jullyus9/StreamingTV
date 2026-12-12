@@ -45,10 +45,24 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Forçar Java e Kotlin para JVM 17
+        run: |
+          cat > /tmp/force-jvm17.gradle <<'EOF'
+          allprojects {
+              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                  sourceCompatibility = JavaVersion.VERSION_17.toString()
+                  targetCompatibility = JavaVersion.VERSION_17.toString()
+              }
+              tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+                  kotlinOptions.jvmTarget = "17"
+              }
+          }
+          EOF
+
       - name: Compilar APK
         run: |
           cd "$PROJECT_DIR"
-          gradle assembleDebug
+          gradle -I /tmp/force-jvm17.gradle assembleDebug
 
       - name: Salvar APK
         uses: actions/upload-artifact@v4
