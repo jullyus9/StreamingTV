@@ -17,48 +17,29 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Extrair projeto
+      - name: Instalar componentes Android
         run: |
-          unzip -q StreamingTV_GitHub_Actions.zip -d /tmp/stv
-          cp -a /tmp/stv/StreamingTV_Projeto/. .
+          sdkmanager --install "platform-tools"
+          sdkmanager --install "platforms;android-35"
+          sdkmanager --install "build-tools;35.0.0"
 
-      - name: Instalar SDK
-        run: |
-          sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
-
-      - name: Configurar Java 17 no projeto
-        run: |
-          cat > /tmp/jvm17.init.gradle <<'EOF'
-          allprojects {
-            afterEvaluate { project ->
-              def androidExt = project.extensions.findByName("android")
-              if (androidExt != null) {
-                androidExt.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
-                androidExt.compileOptions.targetCompatibility = JavaVersion.VERSION_17
-              }
-            }
-          }
-          EOF
+      - name: Dar permissão ao Gradle
+        run: chmod +x ./gradlew
 
       - name: Compilar APK
-        run: gradle --no-daemon --init-script /tmp/jvm17.init.gradle assembleDebug
+        run: ./gradlew assembleDebug
 
-      - name: Disponibilizar APK
+      - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
           name: StreamingTV-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/*.apk
