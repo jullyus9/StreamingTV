@@ -36,13 +36,19 @@ jobs:
       - name: Install SDK
         run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
 
-      - name: Configure Java 17 compatibility
+      - name: Configure Java and Kotlin 17
         run: |
           cat > /tmp/jvm17.init.gradle <<'EOF'
           allprojects {
-            tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-              sourceCompatibility = '17'
-              targetCompatibility = '17'
+            afterEvaluate { project ->
+              def androidExt = project.extensions.findByName("android")
+              if (androidExt != null) {
+                androidExt.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+                androidExt.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+              }
+              project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+                kotlinOptions.jvmTarget = '17'
+              }
             }
           }
           EOF
