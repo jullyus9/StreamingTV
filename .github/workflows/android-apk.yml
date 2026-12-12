@@ -1,3 +1,4 @@
+
 name: Build StreamingTV APK
 
 on:
@@ -27,22 +28,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extrair projeto
+      - name: Verificar estrutura
         run: |
-          unzip -o StreamingTV_GitHub_Actions.zip -d ./extraido
-          PROJECT_DIR="$(find ./extraido -name settings.gradle.kts -printf '%h\n' | head -n 1)"
-          test -n "$PROJECT_DIR"
-          test -f "$PROJECT_DIR/app/build.gradle.kts"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          test -f settings.gradle.kts
+          test -f app/build.gradle.kts
+          test -f app/src/main/AndroidManifest.xml
+          test -f app/src/main/assets/index.html
 
       - name: Compilar APK
-        run: |
-          cd "$PROJECT_DIR"
-          gradle assembleDebug -Pkotlin.jvm.target.validation.mode=warning
+        run: gradle :app:assembleDebug -Pkotlin.jvm.target.validation.mode=warning
 
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
           name: StreamingTV-APK
-          path: extraido/**/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
