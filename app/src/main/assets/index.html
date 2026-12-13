@@ -114,6 +114,25 @@ button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:
 #intro{animation:none!important;transition:opacity .7s ease,visibility .7s ease}
 #intro.intro-exit{opacity:0;visibility:hidden;pointer-events:none}
 @media(max-width:650px){.poster-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}.poster-card{padding:6px}.poster-name{font-size:11px}.channel.live-name{font-size:13px;padding:11px}}
+
+/* Ajuste de navegação e botão de configurações */
+#settingsFab{
+ gap:5px;
+ padding:10px 13px;
+ min-height:40px;
+ font-size:12px;
+ border-width:1px;
+ box-shadow:0 0 12px #ff3bd455,0 4px 14px #0008;
+}
+#settingsFab:focus-visible{outline:2px solid var(--neon-cyan);outline-offset:3px}
+.main-nav{scrollbar-width:thin;scrollbar-color:#60408a transparent;scroll-behavior:smooth}
+.main-nav .tab{flex:0 0 auto;min-height:42px}
+.main-nav .tab.active{outline:1px solid #ff3bd466;outline-offset:-2px}
+@media(max-width:650px){
+ #settingsFab{right:10px;bottom:12px;padding:8px 11px;min-height:36px;font-size:11px;gap:4px}
+ .main-nav{padding:2px 1px 6px;gap:4px}
+ .main-nav .tab{padding:9px 8px;min-height:38px}
+}
 </style>
 </head>
 
