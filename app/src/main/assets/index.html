@@ -226,7 +226,7 @@ function renderSettings() {
    return;
   }
   let normalized=server.trim();
-  if(!/^https?:\\/\\//i.test(normalized)) normalized="http://"+normalized;
+  if(!/^https?:\/\//i.test(normalized)) normalized="http://"+normalized;
   normalized=normalized.replace(/\\/+$/,"");
   try {
    const parsed=new URL(normalized);
