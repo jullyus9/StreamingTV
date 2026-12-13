@@ -8,6 +8,7 @@
 <title>StreamingTV</title>
 
 <style>
+html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
 :root{--bg:#05090d;--panel:#101b27;--yellow:#ffd21c;--white:#fff;--muted:#aab7c2;--line:#263744}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:Arial,sans-serif}
 body{background:#05090d!important}#intro{opacity:1;visibility:visible;pointer-events:auto}#intro[hidden]{display:none!important}
@@ -40,7 +41,7 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:bold;color:#dce
 .channel img{width:38px;height:38px;object-fit:contain;border-radius:5px;background:#07111a}.empty{padding:20px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
 video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .logo{font-size:clamp(40px,8vw,70px);font-weight:900;letter-spacing:-2px}.logo span{color:var(--yellow)}
-#intro{position:fixed;inset:0;z-index:9999;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14536a 0%,#092333 42%,#05090d 78%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;animation:introOut .9s ease 6.4s forwards}
+#intro{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;z-index:99999;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14536a 0%,#092333 42%,#05090d 78%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;animation:introOut .8s ease 6.2s forwards}
 .intro-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#ffd21c 1px,transparent 2px);background-size:73px 83px,117px 109px;background-position:0 0,30px 40px;opacity:.35;animation:starsDrift 8s linear infinite}
 .intro-orbit{position:absolute;width:min(76vw,360px);aspect-ratio:1;border:1px solid #65d9ed55;border-radius:50%;animation:orbitSpin 8s linear infinite}
 .intro-orbit:before,.intro-orbit:after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--yellow);box-shadow:0 0 18px #ffd21c;top:12%;left:17%}
@@ -111,6 +112,10 @@ let currentTab="home";
 // A tela inicial é sempre a primeira tela após a animação; nunca abrir configurações automaticamente.
 let selectedGenre="Todos";
 let playlistItems=[];
+let xtreamCategories={live:[],movie:[],series:[]};
+let xtreamCache={};
+let selectedCategoryId=null;
+let loadingCategory=false;
 
 const content=document.getElementById("content");
 
@@ -206,36 +211,73 @@ function renderHome() {
 }
 
 function renderCategory(title) {
- const relevant=playlistItems.filter(item=>{
-  const group=(item.group||"Outros").toLowerCase();
-  if(currentTab==="filmes") return item.type==="movie" || /filme|movie|cinema/.test(group);
-  if(currentTab==="series") return item.type==="series" || /série|serie|series/.test(group);
-  if(currentTab==="kids") return /kids|infantil|criança/.test(group);
-  if(item.type==="movie"||item.type==="series") return false;
-  return true;
- });
- const groups=["Todos",...new Set(relevant.map(x=>x.group||"Outros"))];
- if(!groups.includes(selectedGenre)) selectedGenre="Todos";
- const shown=relevant.filter(x=>selectedGenre==="Todos"||(x.group||"Outros")===selectedGenre);
+ const section=currentTab==="filmes"?"movie":currentTab==="series"?"series":"live";
+ const categories=xtreamCategories[section]||[];
+ if(!categories.length){
+  content.innerHTML=`<div class="empty">Conecte seu servidor para carregar as categorias de ${title}.</div>`;
+  return;
+ }
+ if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId)) selectedCategoryId=categories[0].id;
+ const selected=categories.find(c=>c.id===selectedCategoryId);
  content.innerHTML=`<div class="catalog">
   <aside class="genres"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
-  <section class="catalog-items"><h1>${title}</h1><div class="small">${shown.length} conteúdo(s)</div><div id="catalogItems"></div></section>
+  <section class="catalog-items"><h1>${title}</h1><div class="small" id="categoryStatus">Escolha uma categoria para carregar os conteúdos.</div><div id="catalogItems"></div></section>
  </div>`;
  const genreList=document.getElementById("genreList");
- groups.forEach(group=>{
-  const b=document.createElement("button");b.className="genre"+(group===selectedGenre?" active":"");b.textContent=group;
-  b.onclick=()=>{selectedGenre=group;renderCategory(title);};genreList.appendChild(b);
+ categories.forEach(category=>{
+  const b=document.createElement("button");
+  b.className="genre"+(category.id===selectedCategoryId?" active":"");
+  b.textContent=category.name;
+  b.onclick=()=>{selectedCategoryId=category.id;renderCategory(title);};
+  genreList.appendChild(b);
  });
  const items=document.getElementById("catalogItems");
- if(!shown.length){items.innerHTML="<div class='empty'>Nenhum conteúdo nesta categoria. Conecte o servidor ou escolha outro gênero.</div>";return;}
- shown.slice(0,300).forEach(item=>{
+ const cacheKey=section+":"+selectedCategoryId;
+ const cached=xtreamCache[cacheKey];
+ if(cached){showCategoryItems(cached,section);return;}
+ document.getElementById("categoryStatus").textContent="Carregando "+selected.name+"...";
+ items.innerHTML="<div class='empty'>Buscando conteúdos desta categoria...</div>";
+ loadingCategory=true;
+ if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")
+  window.StreamingBridge.loadXtreamCategory(section,selectedCategoryId);
+}
+function showCategoryItems(data,section) {
+ const items=document.getElementById("catalogItems");
+ const status=document.getElementById("categoryStatus");
+ if(!items)return;
+ if(status)status.textContent=data.length+" conteúdo(s)";
+ items.innerHTML="";
+ if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
+ data.forEach(item=>{
   const b=document.createElement("button");b.className="channel";
   if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="";img.onerror=()=>img.remove();b.appendChild(img);}
   const label=document.createElement("span");label.textContent=item.name||"Conteúdo";b.appendChild(label);
-  b.onclick=()=>{let player=document.getElementById("player");if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;items.appendChild(player);}player.src=item.url||"";player.play().catch(()=>{});};
+  if(section==="series"){b.onclick=()=>{const st=document.getElementById("categoryStatus");if(st)st.textContent="Série selecionada. A reprodução de episódios será carregada na próxima etapa.";};}
+  else b.onclick=()=>{let player=document.getElementById("player");if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;items.appendChild(player);}player.src=item.url||"";player.play().catch(()=>{});};
   items.appendChild(b);
  });
 }
+window.onXtreamCategories=function(raw){
+ try{
+  const data=typeof raw==="string"?JSON.parse(raw):raw;
+  xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;
+  const status=document.getElementById("connectionStatus");
+  if(status)status.textContent="Conectado! Categorias carregadas. Escolha uma categoria.";
+  setTab("canais");
+ }catch(e){console.error(e);}
+};
+window.onXtreamCategoryItems=function(section,categoryId,raw){
+ try{
+  const data=typeof raw==="string"?JSON.parse(raw):raw;
+  xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
+  if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
+   showCategoryItems(xtreamCache[section+":"+categoryId],section);
+ }catch(e){console.error("Falha ao exibir categoria",e);}
+};
+window.onXtreamCategoryError=function(section,categoryId,message){
+ const status=document.getElementById("categoryStatus");
+ if(status)status.textContent=message||"Erro ao carregar categoria.";
+};
 
 function renderSettings() {
  content.innerHTML=`
@@ -329,9 +371,7 @@ window.onPlaylistLoaded=function(raw) {
   console.error(e);
  }
 };
-function renderChannels() {
- renderCategory("TV AO VIVO");
-}
+function renderChannels() { renderCategory("TV AO VIVO"); }
 
 function render() {
  if(currentTab==="home") renderHome();
@@ -341,6 +381,8 @@ function render() {
 }
 
 render();
+// Mantém a abertura como uma camada independente e em tela cheia.
+window.addEventListener("load",()=>{const splash=document.getElementById("intro");if(splash){splash.style.display="flex";setTimeout(()=>{splash.style.opacity="0";splash.style.visibility="hidden";splash.style.pointerEvents="none";},7000);}});
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
