@@ -10,6 +10,7 @@ import android.util.JsonToken
 import java.io.InputStreamReader
 import android.os.Bundle
 import android.view.View
+import android.view.KeyEvent
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -97,13 +98,32 @@ class MainActivity : Activity() {
             .toString()
     }
 
+    private fun dispatchBackToWebApp(): Boolean {
+        if (!::webView.isInitialized || isFinishing) return false
+        webView.post {
+            if (!isFinishing && !isDestroyed) {
+                webView.evaluateJavascript("if (window.handleSystemBack) window.handleSystemBack();", null)
+            }
+        }
+        return true
+    }
+
+    // Alguns aparelhos Android TV não encaminham o botão VOLTAR para onBackPressed.
+    // Intercepta o evento físico do controle e entrega ao fluxo de confirmação do app.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if ((event.keyCode == KeyEvent.KEYCODE_BACK ||
+             event.keyCode == KeyEvent.KEYCODE_ESCAPE ||
+             event.keyCode == KeyEvent.KEYCODE_BUTTON_B) &&
+            event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) dispatchBackToWebApp()
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     @Deprecated("Use the in-app confirmation flow for the Back action")
     override fun onBackPressed() {
-        if (::webView.isInitialized && !isFinishing) {
-            webView.evaluateJavascript("window.handleSystemBack && window.handleSystemBack();", null)
-        } else {
-            super.onBackPressed()
-        }
+        if (!dispatchBackToWebApp()) super.onBackPressed()
     }
 
     @Suppress("SetJavaScriptEnabled")
