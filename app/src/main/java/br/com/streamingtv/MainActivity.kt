@@ -111,11 +111,8 @@ class MainActivity : Activity() {
 
                                 out.append(buffer, 0, count)
 
-                                if (out.length > 20_000_000) {
-                                    throw IllegalStateException(
-                                        "A lista ultrapassa o limite de 20 MB."
-                                    )
-                                }
+                                // Não impor limite artificial de 20 MB à lista do servidor.
+                                // A leitura continua em blocos para evitar carregar o fluxo de uma só vez.
                             }
 
                             out.toString()
