@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#05090d">
-<title>Neon Play | StreamingTV</title>
+<meta name="theme-color" content="#090909">
+<title>Neon Play | Black Premium</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
@@ -182,6 +182,60 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
 }
 @media(min-width:761px){body.connected .sidebar{display:flex}}
 
+
+/* NEON PLAY BLACK PREMIUM — acabamento preto e dourado */
+:root{
+ --bg:#090909;--panel:#151515;--yellow:#d8b35a;--white:#f7f4ed;
+ --muted:#b8b1a3;--line:#3b3428;
+ --neon-pink:#d8b35a;--neon-cyan:#f1d58a;--neon-purple:#8f7440;
+}
+html,body{background:#090909!important;color:#f7f4ed}
+body{background:radial-gradient(ellipse at 50% 0%,#211b10 0%,#090909 54%,#050505 100%)!important}
+.topline,.sidebar{background:linear-gradient(180deg,#171511,#090909 88%);border-color:#4a3c22}
+.sidebar{box-shadow:8px 0 28px #0009}
+.sidebar-brand,.brand-word span,.hero-brand-name span{color:#e5c477;text-shadow:0 0 12px #d8b35a44}
+.sidebar-brand b{color:#e5c477}
+.side-nav .tab.active,.side-nav .tab:hover,.tab.active,.tab:hover{
+ background:linear-gradient(100deg,#332817,#17130c)!important;
+ border-color:#c6a052!important;color:#f8e7bd!important;
+ box-shadow:0 0 12px #d8b35a33,inset 3px 0 #d8b35a;
+}
+.settings-button,.primary,#settingsFab{
+ background:linear-gradient(110deg,#f0d58f,#b68a3c)!important;
+ color:#17130c!important;border:1px solid #f4dfaa!important;
+ box-shadow:0 0 14px #d8b35a33!important;
+}
+.hero{
+ border:1px solid #705a31;
+ background:radial-gradient(circle at 82% 18%,#8a682b33,transparent 34%),linear-gradient(115deg,#11100d,#211b10 58%,#11100d);
+ box-shadow:0 12px 36px #0009,inset 0 0 24px #d8b35a0d;
+}
+.eyebrow,.status{color:#e5c477;text-shadow:none}
+.grid .tile,.poster-card,.panel,.genres,.channel{
+ background:linear-gradient(145deg,#1b1915,#101010 70%);
+ border-color:#51432a;color:#f7f4ed;
+}
+.grid .tile:hover,.grid .tile:focus,.poster-card:hover,.poster-card:focus,
+.channel:hover,.channel:focus,.channel.live-name:hover{
+ border-color:#d8b35a;box-shadow:0 0 14px #d8b35a33;
+}
+.genre.active,.genre:hover{
+ background:linear-gradient(100deg,#332817,#17130c);border-color:#d8b35a;color:#f8e7bd;
+}
+input{background:#0b0b0b;border-color:#5a492c;color:#f7f4ed}
+input:focus{border-color:#e2c276;box-shadow:0 0 0 2px #d8b35a33,0 0 12px #d8b35a33}
+#intro{background:radial-gradient(ellipse at 50% 42%,#352817 0%,#17130d 40%,#050505 82%)}
+.intro-stars{background-image:radial-gradient(circle,#f7e4b5 1px,transparent 1.8px),radial-gradient(circle,#d8b35a 1px,transparent 2px);opacity:.34}
+.intro-orbit{border-color:#d8b35a66;box-shadow:0 0 26px #d8b35a22}
+.intro-orbit:before,.intro-orbit:after{background:#e7c675;box-shadow:0 0 18px #d8b35a}
+.intro-logo div span,.intro-tag{color:#e7c675}
+.intro-logo svg{filter:drop-shadow(0 0 16px #d8b35a55)}
+.intro-line{background:linear-gradient(90deg,#8f7440,#f1d58a,#b68a3c);box-shadow:0 0 16px #d8b35a66}
+.intro-bubble{border-color:#d8b35a66;box-shadow:0 0 12px #d8b35a22}
+.intro-bubble.two{border-color:#f1d58a88}
+button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:#e7c675;box-shadow:0 0 0 3px #d8b35a44}
+@media(prefers-reduced-motion:reduce){#intro{transition-duration:.2s!important}}
+
 </style>
 </head>
 
@@ -194,11 +248,11 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
  <div class="intro-bubble one"></div><div class="intro-bubble two"></div><div class="intro-bubble three"></div>
  <div class="intro-logo">
   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play">
-   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#b34cff"/></linearGradient></defs>
-   <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/>
-   <rect x="9" y="42" width="102" height="52" rx="15" fill="#081722" stroke="url(#streamGlow)" stroke-width="5"/>
+   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7e5b2"/><stop offset="1" stop-color="#b68a3c"/></linearGradient></defs>
+   <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#d8b35a" stroke-width="7" stroke-linecap="round"/>
+   <rect x="9" y="42" width="102" height="52" rx="15" fill="#11100d" stroke="url(#streamGlow)" stroke-width="5"/>
    <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
-   <circle cx="98" cy="54" r="4" fill="#4bdcf4"/>
+   <circle cx="98" cy="54" r="4" fill="#f1d58a"/>
   </svg>
   <div>NEON<span> PLAY</span></div>
  </div>
@@ -316,8 +370,8 @@ function renderHome() {
  content.innerHTML=`
  <div class="hero">
   <div class="hero-brand">
-   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#35e8ff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#35e8ff"/></svg>
-   <div class="hero-brand-name">Streaming<span>TV</span></div>
+   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#d8b35a" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#11100d" stroke="#d8b35a" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#f1d58a"/></svg>
+   <div class="hero-brand-name">NEON<span> PLAY</span></div>
   </div>
   <div class="eyebrow">BEM-VINDO AO</div>
   <p>Filmes, séries, programação infantil e canais em um só lugar.</p>
@@ -380,11 +434,13 @@ function showCategoryItems(data,section) {
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
  if(section==="live"){
-  data.forEach(item=>{
+  data.forEach((item,index)=>{
    const b=document.createElement("button");b.className="channel live-name";
    b.textContent=item.name||"Canal";
    b.onclick=()=>{
-    if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
+    if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")
+     window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
+    else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
      window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
     else if(status)status.textContent="Player nativo indisponível nesta versão.";
    };
@@ -577,8 +633,38 @@ function render() {
 }
 
 render();
-// Mantém a abertura como uma camada independente e em tela cheia.
-(()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.display="flex";const finish=()=>{splash.classList.add("intro-exit");window.setTimeout(()=>splash.remove(),750);};const video=document.getElementById("introVideo");if(video){video.addEventListener("ended",finish,{once:true});video.addEventListener("error",()=>{video.style.display="none";window.setTimeout(finish,6200);},{once:true});const p=video.play();if(p&&p.catch)p.catch(()=>{video.style.display="none";window.setTimeout(finish,6200);});}else window.setTimeout(finish,6200);})();
+// Abertura resiliente: o vídeo pode terminar, falhar ou não responder.
+(()=> {
+ const splash=document.getElementById("intro");
+ if(!splash) return;
+ splash.style.display="flex";
+ let finished=false;
+ let watchdog=null;
+ const finish=()=>{
+  if(finished) return;
+  finished=true;
+  if(watchdog!==null) window.clearTimeout(watchdog);
+  splash.classList.add("intro-exit");
+  window.setTimeout(()=>{if(splash.isConnected)splash.remove();},750);
+ };
+ // Limite absoluto: a abertura nunca pode bloquear o acesso ao app.
+ watchdog=window.setTimeout(finish,8000);
+ const video=document.getElementById("introVideo");
+ if(!video) return;
+ const fallback=()=>{
+  video.pause();
+  video.style.display="none";
+  window.setTimeout(finish,5200);
+ };
+ video.addEventListener("ended",finish,{once:true});
+ video.addEventListener("error",fallback,{once:true});
+ try {
+  const playPromise=video.play();
+  if(playPromise && typeof playPromise.catch==="function") playPromise.catch(fallback);
+ } catch(error) {
+  fallback();
+ }
+})();
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
