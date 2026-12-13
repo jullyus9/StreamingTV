@@ -377,27 +377,49 @@ input:focus{border-color:#8fc8ff;box-shadow:0 0 0 2px #168bff33,0 0 14px #168bff
 <script>
 (function(){
  var lastError="";
- window.addEventListener("error",function(e){lastError=e&&e.message?e.message:"Falha ao iniciar a interface";});
- window.addEventListener("unhandledrejection",function(e){lastError=e&&e.reason&&e.reason.message?e.reason.message:"Falha inesperada ao iniciar";});
+ window.__neonRecoveryState="aguardando-script-principal";
+ function describeError(e){
+  var detail=e&&e.error&&e.error.stack?e.error.stack:(e&&e.message?e.message:"Erro JavaScript sem descrição");
+  if(e&&e.filename)detail+="\\nArquivo: "+e.filename+" · linha: "+(e.lineno||"?");
+  return String(detail);
+ }
+ window.addEventListener("error",function(e){lastError=describeError(e);window.__neonRecoveryState="erro-javascript";});
+ window.addEventListener("unhandledrejection",function(e){
+  var reason=e&&e.reason;
+  lastError=reason&&reason.stack?reason.stack:(reason&&reason.message?reason.message:String(reason||"Falha inesperada ao iniciar"));
+  window.__neonRecoveryState="promessa-rejeitada";
+ });
  function showRecovery(){
   var area=document.getElementById("content");
   if(!area||area.children.length)return;
-  area.innerHTML='<section style="max-width:680px;margin:8vh auto;padding:28px;background:#10233a;border:1px solid #168bff;border-radius:16px;color:#fff;font-family:Arial,sans-serif"><div style="font-size:12px;letter-spacing:3px;color:#9bcfff;font-weight:bold">NEON PLAY · RECUPERAÇÃO</div><h1 style="margin:12px 0">A interface está demorando para abrir</h1><p style="line-height:1.5;color:#c9d8e8">O aplicativo continua aberto. Tente reconstruir a tela sem reiniciar todo o aplicativo.</p><p id="neonBootError" style="font-size:13px;color:#ffd1a8;overflow-wrap:anywhere">'+String(lastError||"A tela inicial não foi montada no primeiro carregamento.").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</p><button id="neonRetry" style="padding:13px 20px;border:0;border-radius:8px;background:#168bff;color:white;font-weight:bold">TENTAR NOVAMENTE</button></section>';
+  var state=window.__neonRecoveryState||"estado-desconhecido";
+  var diagnostic=lastError||("Estado: "+state+". O script principal "+(window.__neonMainScriptStarted?"foi executado, mas não montou a tela.":"não chegou a iniciar."));
+  area.innerHTML='<section style="max-width:680px;margin:8vh auto;padding:28px;background:#10233a;border:1px solid #168bff;border-radius:16px;color:#fff;font-family:Arial,sans-serif"><div style="font-size:12px;letter-spacing:3px;color:#9bcfff;font-weight:bold">NEON PLAY · DIAGNÓSTICO</div><h1 style="margin:12px 0">Não foi possível montar a interface</h1><p style="line-height:1.5;color:#c9d8e8">A abertura terminou, mas a tela principal não foi carregada. O diagnóstico abaixo ajuda a localizar a falha.</p><pre id="neonBootError" style="white-space:pre-wrap;font-size:12px;color:#ffd1a8;overflow-wrap:anywhere;max-height:34vh;overflow:auto">'+String(diagnostic).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</pre><button id="neonRetry" style="padding:13px 20px;border:0;border-radius:8px;background:#168bff;color:white;font-weight:bold">TENTAR NOVAMENTE</button></section>';
   var retry=document.getElementById("neonRetry");
   if(retry)retry.onclick=function(){
-   retry.disabled=true;retry.textContent="REABRINDO...";
+   retry.disabled=true;retry.textContent="TENTANDO...";
    try{
-    if(typeof render==="function"){area.innerHTML="";render();}
-    else {window.location.reload();return;}
+    if(typeof render==="function"){
+     area.innerHTML="";
+     render();
+     window.__neonRecoveryState="render-manual-concluido";
+     window.setTimeout(function(){
+      if(area.children.length)return;
+      var detail=document.getElementById("neonBootError");
+      if(detail)detail.textContent=lastError||"A função render() foi chamada, mas não gerou conteúdo. Estado: "+window.__neonRecoveryState;
+      retry.disabled=false;retry.textContent="TENTAR NOVAMENTE";
+     },900);
+    }else{
+     var detail=document.getElementById("neonBootError");
+     if(detail)detail.textContent="A função principal render() não está disponível. O JavaScript principal não foi carregado. Estado: "+state;
+     retry.disabled=false;retry.textContent="TENTAR NOVAMENTE";
+    }
    }catch(error){
     lastError=error&&error.stack?error.stack:String(error);
-   }
-   window.setTimeout(function(){
-    if(area.children.length)return;
     var detail=document.getElementById("neonBootError");
-    if(detail)detail.textContent=lastError||"A interface ainda não conseguiu iniciar.";
+    if(detail)detail.textContent=lastError;
     retry.disabled=false;retry.textContent="TENTAR NOVAMENTE";
-   },900);
+   }
   };
  }
  window.setTimeout(showRecovery,8000);
@@ -429,6 +451,8 @@ input:focus{border-color:#8fc8ff;box-shadow:0 0 0 2px #168bff33,0 0 14px #168bff
 
 <script>
 "use strict";
+window.__neonMainScriptStarted=true;
+window.__neonRecoveryState="script-principal-iniciado";
 
 let currentTab="connect";
 // A tela inicial é sempre a primeira tela após a animação; nunca abrir configurações automaticamente.
@@ -896,7 +920,8 @@ function render() {
  else renderCategory(currentTab.toUpperCase());
 }
 
-render();
+try{render();window.__neonRecoveryState="render-inicial-concluido";}
+catch(bootError){window.__neonRecoveryState="falha-no-render-inicial";console.error("Neon Play: falha ao montar a tela inicial",bootError);throw bootError;}
 // Reconecta automaticamente com as credenciais protegidas pelo Android.
 // Se a autenticação falhar, a tela de conexão permanece disponível com os campos preenchidos.
 (()=>{
