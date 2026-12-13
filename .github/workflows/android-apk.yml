@@ -26,11 +26,13 @@ jobs:
           java-version: '17'
 
       
-      - name: Configurar Android SDK
+      -       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools,platforms;android-35,build-tools;35.0.0
+          packages: ''
 
+      - name: Instalar pacotes Android
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Dar permissão ao Gradle
         run: chmod +x gradlew
 
