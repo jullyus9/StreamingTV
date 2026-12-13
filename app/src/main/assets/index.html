@@ -532,8 +532,17 @@ function renderSettings(isInitial=false) {
   saved=JSON.parse(localStorage.getItem("streamingtv_source")||"{}");
  } catch(e) {}
 
+ // O Android mantém as credenciais no armazenamento privado, protegidas pelo Android Keystore.
+ try {
+  if(window.StreamingBridge && typeof window.StreamingBridge.getSavedConnection==="function") {
+   const nativeSaved=JSON.parse(window.StreamingBridge.getSavedConnection()||"{}");
+   saved={...saved,...nativeSaved};
+  }
+ } catch(e) { console.warn("Não foi possível recuperar os dados salvos",e); }
+
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
+ document.getElementById("xtPass").value=saved.password||"";
 
  const backHome=document.getElementById("backHome");
  if(backHome)backHome.onclick=()=>setTab(previousTab||"home",false);
@@ -558,13 +567,14 @@ function renderSettings(isInitial=false) {
    status.textContent="Informe um endereço válido, com ou sem porta.";
    return;
   }
-  localStorage.setItem("streamingtv_source",JSON.stringify({server:normalized,user}));
   const bridge=window.StreamingBridge;
   if(!bridge||typeof bridge.connectXtream!=="function") {
    status.textContent="Integração Xtream Codes indisponível nesta versão do aplicativo.";
    return;
   }
-  status.textContent="Autenticando no servidor Xtream Codes...";
+  // Mantém uma cópia não sensível para compatibilidade e grava a senha no armazenamento nativo protegido.
+  localStorage.setItem("streamingtv_source",JSON.stringify({server:normalized,user}));
+  status.textContent="Salvando acesso e autenticando no servidor Xtream Codes...";
   try { bridge.connectXtream(normalized,user,pass); }
   catch(e) { status.textContent="Não foi possível iniciar a conexão. Tente novamente."; }
  };
