@@ -38,7 +38,9 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:bold;color:#dce
 .genres h2{font-size:13px;letter-spacing:1px;color:var(--muted);margin:2px 8px 12px}.genre{display:block;width:100%;text-align:left;padding:11px 10px;margin:4px 0;background:transparent;color:#fff;border:1px solid transparent;border-radius:7px}
 .genre.active,.genre:hover{background:#292717;border-color:var(--yellow);color:var(--yellow)}
 .catalog-items{min-width:0}.channel{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px;margin:7px 0;border:1px solid var(--line);border-radius:7px;background:#101b25;color:white}
-.channel img{width:38px;height:38px;object-fit:contain;border-radius:5px;background:#07111a}.empty{padding:20px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.channel img{width:30px;height:30px;object-fit:contain;border-radius:5px;background:#07111a}.empty{padding:20px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.player-wrap{position:relative;width:100%;margin-top:14px;background:#000;border-radius:10px;overflow:hidden}.player-wrap video{display:block;width:100%;max-height:380px;background:#000;margin:0}.player-title{position:absolute;top:14px;left:14px;z-index:2;max-width:85%;padding:9px 13px;border-radius:7px;background:#05090ddd;color:#fff;font-size:16px;font-weight:800;box-shadow:0 2px 12px #0008;opacity:1;transition:opacity .35s}.player-title.hidden{opacity:0;pointer-events:none}
+.detail-card{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr);gap:18px;align-items:start;padding:16px;background:#101b27;border:1px solid var(--line);border-radius:12px}.detail-cover{width:100%;max-height:270px;object-fit:contain;background:#07111a;border-radius:8px}.detail-copy h2{margin:0 0 10px;font-size:22px}.detail-meta{color:#aab7c2;font-size:13px;margin:8px 0}.detail-plot{line-height:1.55;color:#e0e8ed;white-space:pre-wrap}.episode-list{display:grid;gap:8px;margin-top:14px}.episode-button{width:100%;padding:12px;text-align:left;border:1px solid var(--line);border-radius:8px;background:#101b25;color:white}.back-button{margin:0 0 12px;background:transparent;color:#fff;border:1px solid #526574;border-radius:8px;padding:10px 14px;font-weight:bold}
 video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .logo{font-size:clamp(40px,8vw,70px);font-weight:900;letter-spacing:-2px}.logo span{color:var(--yellow)}
 #intro{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;z-index:99999;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14536a 0%,#092333 42%,#05090d 78%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;animation:introOut .8s ease 6.2s forwards}
@@ -55,7 +57,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .intro-bubble.one{width:46px;height:46px;left:12%;top:24%;animation-delay:.2s}.intro-bubble.two{width:24px;height:24px;right:14%;top:31%;border-color:#ffd21c88;animation-delay:1s}.intro-bubble.three{width:64px;height:64px;right:12%;bottom:18%;animation-delay:1.8s}
 @keyframes lineIn{to{width:min(300px,72vw)}}@keyframes fadeIn{to{opacity:1}}@keyframes captionIn{to{opacity:1;transform:translateY(0)}}@keyframes logoPop{to{opacity:1;transform:scale(1) translateY(0)}}@keyframes introOut{to{opacity:0;visibility:hidden;pointer-events:none}}@keyframes orbitSpin{to{transform:rotate(360deg)}}@keyframes starsDrift{to{background-position:73px 83px,147px 149px}}@keyframes bubbleFloat{0%,100%{transform:translateY(0) scale(1);opacity:.45}50%{transform:translateY(-26px) scale(1.18);opacity:1}}
 @media(prefers-reduced-motion:reduce){#intro{animation-duration:.9s!important;animation-delay:6.4s!important}.intro-stars,.intro-orbit,.intro-logo,.intro-line,.intro-caption,.intro-tag,.intro-bubble{animation-duration:.01ms!important;animation-delay:0ms!important}}
-@media(max-width:650px){.topline{padding:9px 10px;gap:9px;flex-wrap:wrap}.brand{font-size:17px}.brand-mark{width:28px;height:28px}.main-nav{order:3;flex-basis:100%;width:100%}.tab{font-size:11px;padding:10px 9px}.settings-button{font-size:11px;padding:10px 11px}.content{padding:13px}.hero{padding:22px 15px}.grid{gap:8px}.tile{font-size:12px;padding:18px 5px}.panel{padding:14px}.catalog{grid-template-columns:112px minmax(0,1fr);gap:9px}.genres{padding:7px}.genre{font-size:11px;padding:9px 5px}.catalog-items h1{font-size:19px}.channel{font-size:12px;padding:9px}.channel img{width:30px;height:30px}}
+@media(max-width:650px){.topline{padding:9px 10px;gap:9px;flex-wrap:wrap}.brand{font-size:17px}.brand-mark{width:28px;height:28px}.main-nav{order:3;flex-basis:100%;width:100%}.tab{font-size:11px;padding:10px 9px}.settings-button{font-size:11px;padding:10px 11px}.content{padding:13px}.hero{padding:22px 15px}.grid{gap:8px}.tile{font-size:12px;padding:18px 5px}.panel{padding:14px}.catalog{grid-template-columns:112px minmax(0,1fr);gap:9px}.genres{padding:7px}.genre{font-size:11px;padding:9px 5px}.catalog-items h1{font-size:19px}.channel{font-size:12px;padding:9px}.channel img{width:24px;height:24px}}
 
 /* Acesso permanente às configurações em telas pequenas */
 #settingsFab{position:fixed;right:14px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;background:#ffd21c;color:#151515;border:2px solid #fff;border-radius:999px;padding:14px 18px;font-weight:900;box-shadow:0 5px 22px #0009;min-height:50px}
@@ -252,10 +254,71 @@ function showCategoryItems(data,section) {
   const b=document.createElement("button");b.className="channel";
   if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="";img.onerror=()=>img.remove();b.appendChild(img);}
   const label=document.createElement("span");label.textContent=item.name||"Conteúdo";b.appendChild(label);
-  if(section==="series"){b.onclick=()=>{const st=document.getElementById("categoryStatus");if(st)st.textContent="Série selecionada. A reprodução de episódios será carregada na próxima etapa.";};}
-  else b.onclick=()=>{let player=document.getElementById("player");if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;items.appendChild(player);}player.src=item.url||"";player.play().catch(()=>{});};
+  if(section==="movie"||section==="series") b.onclick=()=>openContentDetails(item,section);
+  else b.onclick=()=>playCatalogItem(item,items);
   items.appendChild(b);
  });
+}
+let selectedContentItem=null;
+let selectedContentSection="movie";
+function escapeHtml(value){
+ return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+}
+function openContentDetails(item,section){
+ selectedContentItem=item;selectedContentSection=section;
+ const area=document.getElementById("catalogItems");
+ if(!area)return;
+ area.innerHTML="<div class='empty'>Carregando informações do servidor...</div>";
+ if(window.StreamingBridge&&typeof window.StreamingBridge.getXtreamDetails==="function")
+  window.StreamingBridge.getXtreamDetails(section,item.id);
+ else area.innerHTML="<div class='empty'>Não foi possível consultar os detalhes deste conteúdo.</div>";
+}
+function renderContentDetails(raw){
+ const data=typeof raw==="string"?JSON.parse(raw):raw;
+ const item=selectedContentItem;
+ const area=document.getElementById("catalogItems");
+ if(!item||!area)return;
+ const info=data.info||{};
+ const title=item.name||info.name||"Conteúdo";
+ const plot=info.plot||info.description||"Sinopse não disponível neste servidor.";
+ const year=info.releaseDate||info.releasedate||info.year||"";
+ const genre=info.genre||"";
+ const cover=info.movie_image||info.cover_big||info.cover||item.logo||"";
+ const meta=[year,genre].filter(Boolean).map(escapeHtml).join(" • ");
+ area.innerHTML=`<button class="back-button" id="detailsBack">← VOLTAR À LISTA</button>
+ <div class="detail-card">${cover?`<img class="detail-cover" src="${escapeHtml(cover)}" alt="">`:""}
+ <div class="detail-copy"><h2>${escapeHtml(title)}</h2><div class="detail-meta">${meta}</div><div class="detail-plot">${escapeHtml(plot)}</div>
+ ${selectedContentSection==="movie"?'<button class="primary" id="detailWatch">▶ ASSISTIR</button>':""}</div></div>
+ ${selectedContentSection==="series"?'<h3>Episódios</h3><div class="episode-list" id="episodeList"></div>':""}`;
+ document.getElementById("detailsBack").onclick=()=>renderCategory(currentTab.toUpperCase());
+ if(selectedContentSection==="movie"){
+  document.getElementById("detailWatch").onclick=()=>playCatalogItem(item,area);
+ }else{
+  const list=document.getElementById("episodeList");
+  const episodes=Array.isArray(data.episodes)?data.episodes:[];
+  if(!episodes.length){list.innerHTML="<div class='empty'>Este servidor não retornou episódios para esta série.</div>";}
+  episodes.forEach(ep=>{
+   const b=document.createElement("button");b.className="episode-button";
+   b.textContent=(ep.season?"Temporada "+ep.season+" · ":"")+(ep.name||ep.title||"Episódio");
+   b.onclick=()=>playCatalogItem(ep,area);list.appendChild(b);
+  });
+ }
+}
+window.onXtreamDetails=function(raw){
+ try{renderContentDetails(raw);}catch(e){console.error("Falha ao exibir detalhes",e);const a=document.getElementById("catalogItems");if(a)a.innerHTML="<div class='empty'>Não foi possível exibir os detalhes deste conteúdo.</div>";}
+};
+function playCatalogItem(item,area){
+ if(!area)return;
+ area.innerHTML="";
+ const wrap=document.createElement("div");wrap.className="player-wrap";
+ const title=document.createElement("div");title.className="player-title";title.textContent=item.name||item.title||"Reproduzindo";
+ const player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;player.setAttribute("playsinline","");
+ player.src=item.url||"";
+ wrap.appendChild(title);wrap.appendChild(player);area.appendChild(wrap);
+ player.play().catch(()=>{});
+ window.clearTimeout(window.streamingTitleTimer);
+ window.streamingTitleTimer=window.setTimeout(()=>title.classList.add("hidden"),4000);
+ player.addEventListener("play",()=>{title.classList.remove("hidden");window.clearTimeout(window.streamingTitleTimer);window.streamingTitleTimer=window.setTimeout(()=>title.classList.add("hidden"),4000);},{once:true});
 }
 window.onXtreamCategories=function(raw){
  try{
