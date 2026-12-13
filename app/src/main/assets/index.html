@@ -446,7 +446,7 @@ function render() {
 
 render();
 // Mantém a abertura como uma camada independente e em tela cheia.
-window.addEventListener("load",()=>{const splash=document.getElementById("intro");if(splash){splash.style.display="flex";setTimeout(()=>{splash.style.opacity="0";splash.style.visibility="hidden";splash.style.pointerEvents="none";},7000);}});
+window.addEventListener("load",()=>{const splash=document.getElementById("intro");if(splash){splash.style.display="flex";setTimeout(()=>{splash.style.opacity="0";splash.style.visibility="hidden";splash.style.pointerEvents="none";},7000);}try{if(window.StreamingBridge&&typeof window.StreamingBridge.autoConnectSaved==="function")window.StreamingBridge.autoConnectSaved();}catch(e){console.error("Falha ao restaurar conexão salva",e);}});
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
