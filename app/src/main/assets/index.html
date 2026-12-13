@@ -482,6 +482,15 @@ content.addEventListener("pointerover",event=>{
 
 
 // Navegação espacial por controle remoto (D-pad): move o foco entre botões e campos.
+function activateRemoteFocusedElement() {
+ const active=document.activeElement;
+ if(active&&active.tagName==="BUTTON"&&!active.disabled){active.click();return true;}
+ const focused=document.querySelector(".live-category:focus,.genre:focus");
+ if(focused&&!focused.disabled){focused.click();return true;}
+ return false;
+}
+window.activateRemoteFocusedElement=activateRemoteFocusedElement;
+
 function moveRemoteFocus(direction) {
  const candidates=[...document.querySelectorAll("button,input,[tabindex]")].filter(el=>{
   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
