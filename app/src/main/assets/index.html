@@ -434,11 +434,13 @@ function showCategoryItems(data,section) {
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
  if(section==="live"){
-  data.forEach(item=>{
+  data.forEach((item,index)=>{
    const b=document.createElement("button");b.className="channel live-name";
    b.textContent=item.name||"Canal";
    b.onclick=()=>{
-    if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
+    if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")
+     window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
+    else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
      window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
     else if(status)status.textContent="Player nativo indisponível nesta versão.";
    };
