@@ -372,7 +372,7 @@ input:focus{border-color:#8fc8ff;box-shadow:0 0 0 2px #168bff33,0 0 14px #168bff
 
 <div id="intro" role="img" aria-label="Neon Play Black Premium">
  <img id="introArtwork" src="intro-static.svg" alt="NEON PLAY PREMIUM">
- <script>(function(){var node=document.getElementById("intro");if(!node)return;var done=false;function closeIntro(){if(done)return;done=true;node.classList.add("intro-exit");window.setTimeout(function(){if(node&&node.parentNode)node.parentNode.removeChild(node);},650);}window.setTimeout(closeIntro,2400);var art=document.getElementById("introArtwork");if(art)art.addEventListener("error",closeIntro,{once:true});})();</script>
+ <script>(function(){var node=document.getElementById("intro");if(!node)return;var done=false;function closeIntro(){if(done)return;done=true;node.classList.add("intro-exit");window.setTimeout(function(){if(node&&node.parentNode)node.parentNode.removeChild(node);},650);}window.setTimeout(closeIntro,1600);var art=document.getElementById("introArtwork");if(art)art.addEventListener("error",closeIntro,{once:true});})();</script>
 
 <script>
 (function(){
@@ -642,7 +642,7 @@ function renderHome(items=[]) {
  const grid=document.getElementById("homePromoGrid");
  promos.slice(0,10).forEach((item,index)=>{
   const card=document.createElement("button");card.className="cinema-poster";card.type="button";
-  const image=document.createElement("img");image.src=item.logo;image.alt="";image.loading="lazy";image.onerror=()=>image.remove();
+  const image=document.createElement("img");image.src=item.logo;image.alt="";image.loading="lazy";image.decoding="async";image.onerror=()=>image.remove();
   const label=document.createElement("span");label.textContent=item.name||"Filme";
   card.append(image,label);
   card.onclick=()=>{
@@ -717,37 +717,56 @@ function showCategoryItems(data,section) {
  if(status)status.textContent=data.length+" conteúdo(s)";
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
- if(section==="live"){
-  const list=document.createElement("div");list.className="live-channel-list";items.appendChild(list);
-  const count=document.getElementById("categoryStatus");if(count)count.textContent=data.length+" CANAIS";
-  const batchSize=60;let rendered=0;
-  const renderNextBatch=()=>{
-   const limit=Math.min(rendered+batchSize,data.length);
-   for(let index=rendered;index<limit;index++){
-    const item=data[index],button=document.createElement("button");button.className="live-channel";
-    button.setAttribute("type","button");button.setAttribute("aria-label","Canal "+(index+1)+": "+(item.name||"Canal"));
+ const isLive=section==="live";
+ const list=document.createElement("div");
+ list.className=isLive?"live-channel-list":"poster-grid";
+ items.appendChild(list);
+ if(status)status.textContent=data.length+(isLive?" CANAIS":" CONTEÚDOS");
+ // Renderização em lotes: evita criar milhares de elementos e imagens de uma só vez.
+ const batchSize=isLive?60:36;
+ let rendered=0;
+ const renderNextBatch=()=>{
+  const limit=Math.min(rendered+batchSize,data.length);
+  const fragment=document.createDocumentFragment();
+  for(let index=rendered;index<limit;index++){
+   const item=data[index];
+   if(isLive){
+    const button=document.createElement("button");button.className="live-channel";button.type="button";
+    button.setAttribute("aria-label","Canal "+(index+1)+": "+(item.name||"Canal"));
     const number=document.createElement("span");number.className="channel-number";number.textContent=String(index+1).padStart(2,"0");
     const name=document.createElement("span");name.className="channel-name";name.textContent=item.name||"Canal";
     const play=document.createElement("span");play.className="channel-play";play.textContent="▶";button.append(number,name,play);
     button.onclick=()=>{
      if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
      else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
-     else if(count)count.textContent="Player nativo indisponível nesta versão.";
+     else if(status)status.textContent="Player nativo indisponível nesta versão.";
     };
-    list.appendChild(button);
+    fragment.appendChild(button);
+   }else{
+    const button=document.createElement("button");button.className="poster-card";button.type="button";
+    if(item.logo){
+     const img=document.createElement("img");img.src=item.logo;img.alt="Capa de "+(item.name||"conteúdo");
+     img.loading="lazy";img.decoding="async";
+     img.onerror=()=>{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";img.replaceWith(ph);};
+     button.appendChild(img);
+    }else{
+     const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";button.appendChild(ph);
+    }
+    const label=document.createElement("span");label.className="poster-name";label.textContent=item.name||"Conteúdo";
+    button.appendChild(label);button.onclick=()=>openContentDetails(item,section);fragment.appendChild(button);
    }
-   rendered=limit;
-   if(rendered<data.length){const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="CARREGAR MAIS CANAIS";more.onclick=()=>{more.remove();renderNextBatch();};list.appendChild(more);}
-  };
-  renderNextBatch();return;
- }
- const grid=document.createElement("div");grid.className="poster-grid";items.appendChild(grid);
- data.forEach(item=>{
-  const button=document.createElement("button");button.className="poster-card";
-  if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="Capa de "+(item.name||"conteúdo");img.loading="lazy";img.onerror=()=>{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";img.replaceWith(ph);};button.appendChild(img);}
-  else{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";button.appendChild(ph);}
-  const label=document.createElement("span");label.className="poster-name";label.textContent=item.name||"Conteúdo";button.appendChild(label);button.onclick=()=>openContentDetails(item,section);grid.appendChild(button);
- });
+  }
+  list.appendChild(fragment);
+  rendered=limit;
+  const previous=items.querySelector(".load-more-items");if(previous)previous.remove();
+  if(rendered<data.length){
+   const more=document.createElement("button");more.className="secondary load-more-items";more.type="button";
+   more.textContent=isLive?"CARREGAR MAIS CANAIS":"CARREGAR MAIS";
+   more.onclick=()=>{more.remove();renderNextBatch();};
+   items.appendChild(more);
+  }
+ };
+ renderNextBatch();
 }
 window.onXtreamCategories=function(raw){
  try{const data=typeof raw==="string"?JSON.parse(raw):raw;xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;selectedCategoryBySection={live:null,movie:null,series:null};const status=document.getElementById("connectionStatus");if(status)status.textContent="Conectado! Categorias carregadas.";document.body.classList.add("connected");setTab("home");}
