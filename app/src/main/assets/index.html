@@ -253,6 +253,21 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
 .home-promo-image{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#100b20;border:1px solid #493064;box-shadow:0 8px 22px #0007}
 @media(max-width:560px){.home-promo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.home-promo-image{border-radius:7px}}
 
+
+/* Modo TV: esconde a navegação principal; mantém as categorias de canais fixas à esquerda. */
+body.channels-mode .app>.sidebar{display:none!important}
+body.channels-mode .app>.main{width:100%;min-width:0}
+body.channels-mode .content{padding:14px 18px}
+body.channels-mode .live-catalog{grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:18px}
+body.channels-mode .live-categories{position:fixed;left:16px;top:16px;bottom:16px;width:250px;max-height:none;overflow-y:auto;z-index:30}
+body.channels-mode .live-list-panel{margin-left:268px}
+@media(max-width:760px){
+ body.channels-mode .content{padding:10px}
+ body.channels-mode .live-catalog{display:block}
+ body.channels-mode .live-categories{left:10px;top:10px;bottom:10px;width:clamp(145px,42vw,220px);padding:8px}
+ body.channels-mode .live-list-panel{margin-left:clamp(155px,44vw,230px)}
+}
+
 </style>
 </head>
 
@@ -362,6 +377,7 @@ document.addEventListener("keydown",event=>{
 function setTab(tab,remember=true) {
  if(currentTab!==tab){if(remember&&currentTab!=="settings")previousTab=currentTab;selectedGenre="Todos";detailViewOpen=false;}
  currentTab=tab;
+ document.body.classList.toggle("channels-mode",tab==="canais");
 
  document.querySelectorAll("[data-tab]").forEach(b=>{
   b.classList.toggle("active",b.dataset.tab===tab);
@@ -417,13 +433,13 @@ function renderCategory(title) {
   return;
  }
  selectedCategoryId=selectedCategoryBySection[section]||null;
- if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId)) selectedCategoryId=categories[0].id;
+ if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId)) selectedCategoryId=section==="live"?null:categories[0].id;
  selectedCategoryBySection[section]=selectedCategoryId;
  const selected=categories.find(c=>c.id===selectedCategoryId);
  if(section==="live"){
   content.innerHTML=`<div class="live-catalog">
-   <aside class="live-categories"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
-   <section class="live-list-panel"><div class="live-list-head"><h1>TV AO VIVO</h1><span class="live-count" id="categoryStatus">Escolha uma categoria</span></div><div id="catalogItems"></div></section>
+   <aside class="live-categories"><h2>CATEGORIAS DE CANAIS</h2><div id="genreList"></div></aside>
+   <section class="live-list-panel"><div class="live-list-head"><h1>TV AO VIVO</h1><span class="live-count" id="categoryStatus">${selected?"Carregando categoria":"Selecione uma categoria"}</span></div><div id="catalogItems">${selected?"<div class='empty'>Carregando canais...</div>":"<div class='empty'>Escolha uma categoria para visualizar os canais.</div>"}</div></section>
   </div>`;
  }else{
   content.innerHTML=`<div class="catalog">
