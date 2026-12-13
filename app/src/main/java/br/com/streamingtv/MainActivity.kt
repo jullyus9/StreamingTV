@@ -320,8 +320,6 @@ class MainActivity : Activity() {
         }
     }
 
-    }
-
 
     @JavascriptInterface
     fun playStream(url: String, title: String) {
