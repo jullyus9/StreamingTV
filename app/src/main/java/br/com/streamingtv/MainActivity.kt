@@ -155,6 +155,17 @@ class MainActivity : Activity() {
     @Volatile private var xtreamPassword: String = ""
 
     @JavascriptInterface
+    fun autoConnectSaved() {
+        val prefs = getSharedPreferences("streamingtv_xtream", MODE_PRIVATE)
+        val server = prefs.getString("server", "") ?: ""
+        val username = prefs.getString("username", "") ?: ""
+        val password = prefs.getString("password", "") ?: ""
+        if (server.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
+            connectXtream(server, username, password)
+        }
+    }
+
+    @JavascriptInterface
     fun connectXtream(serverInput: String, username: String, password: String) {
         val normalized = serverInput.trim().trimEnd('/')
         val base = if (normalized.startsWith("http://", true) || normalized.startsWith("https://", true)) normalized else "http://$normalized"
@@ -185,6 +196,11 @@ class MainActivity : Activity() {
                 xtreamBase = base
                 xtreamUsername = username
                 xtreamPassword = password
+                getSharedPreferences("streamingtv_xtream", MODE_PRIVATE).edit()
+                    .putString("server", base)
+                    .putString("username", username)
+                    .putString("password", password)
+                    .apply()
                 val result = JSONObject()
                     .put("live", normalizeCategories(live))
                     .put("movie", normalizeCategories(movies))
