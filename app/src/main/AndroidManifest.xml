@@ -9,6 +9,7 @@
     <application
         android:allowBackup="true"
         android:label="StreamingTV"
+        android:banner="@drawable/tv_banner"
         android:usesCleartextTraffic="true"
         android:supportsRtl="true">
 
