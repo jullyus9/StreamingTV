@@ -625,7 +625,7 @@ function render() {
 
 render();
 // Mantém a abertura como uma camada independente e em tela cheia.
-(()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.display="flex";const finish=()=>{splash.classList.add("intro-exit");window.setTimeout(()=>splash.remove(),750);};const video=document.getElementById("introVideo");if(video){video.addEventListener("ended",finish,{once:true});video.addEventListener("error",()=>{video.style.display="none";window.setTimeout(finish,6200);},{once:true});const p=video.play();if(p&&p.catch)p.catch(()=>{video.style.display="none";window.setTimeout(finish,6200);});}else window.setTimeout(finish,6200);})();
+(()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.display="flex";let finished=false;let removeTimer=0;const finish=()=>{if(finished)return;finished=true;window.clearTimeout(watchdog);splash.classList.add("intro-exit");removeTimer=window.setTimeout(()=>splash.remove(),750);};const video=document.getElementById("introVideo");const fallback=()=>{if(video)video.style.display="none";finish();};const watchdog=window.setTimeout(fallback,8000);if(video){video.addEventListener("ended",finish,{once:true});video.addEventListener("error",fallback,{once:true});const p=video.play();if(p&&p.catch)p.catch(fallback);}else window.setTimeout(finish,1200);window.addEventListener("pagehide",()=>{window.clearTimeout(watchdog);window.clearTimeout(removeTimer);},{once:true});})();
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
