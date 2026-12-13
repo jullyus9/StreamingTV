@@ -176,7 +176,8 @@ class MainActivity : Activity() {
                         names[c.optString("category_id")] = c.optString("category_name", "Outros")
                     }
                     val streams = api(action) as? JSONArray ?: throw IllegalStateException("O servidor não retornou a lista de $prefix.")
-                    for (i in 0 until minOf(streams.length(), 10000)) {
+                    // Limite defensivo por seção para evitar esgotamento de memória no Android.
+                    for (i in 0 until minOf(streams.length(), 1200)) {
                         val s = streams.optJSONObject(i) ?: continue
                         val id = s.optString(if (type == "series") "series_id" else "stream_id")
                         if (id.isBlank() || id == "null") continue
@@ -202,6 +203,7 @@ class MainActivity : Activity() {
                 if (items.length() == 0) throw IllegalStateException("Login aceito, mas o servidor não retornou conteúdos.")
                 notifyPage(true, "Conectado! ${items.length()} itens carregados.", items)
             } catch (e: Exception) {
+                android.util.Log.e("StreamingTV", "Falha na conexão Xtream Codes", e)
                 val message = when (e) {
                     is java.net.SocketTimeoutException -> "Tempo limite esgotado. Confira o endereço e tente novamente."
                     is java.net.UnknownHostException -> "Servidor não encontrado. Confira o domínio ou IP."
@@ -218,8 +220,8 @@ class MainActivity : Activity() {
         var connection: HttpURLConnection? = null
         try {
             connection = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
-                readTimeout = 25000
+                connectTimeout = 20000
+                readTimeout = 30000
                 requestMethod = "GET"
                 instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "StreamingTV/1.1 (Android)")
@@ -236,8 +238,9 @@ class MainActivity : Activity() {
                     val count = reader.read(buffer)
                     if (count < 0) break
                     out.append(buffer, 0, count)
-                    if (out.length > 25_000_000) {
-                        throw IllegalStateException("Resposta do servidor muito grande. Tente novamente ou contate o suporte do serviço.")
+                    // Impede que respostas enormes consumam memória excessiva após o parse JSON.
+                    if (out.length > 8_000_000) {
+                        throw IllegalStateException("O catálogo recebido é muito grande para este aparelho. Peça ao servidor uma lista reduzida e tente novamente.")
                     }
                 }
                 out.toString()
