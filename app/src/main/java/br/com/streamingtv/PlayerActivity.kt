@@ -47,13 +47,12 @@ class PlayerActivity : Activity() {
             val bar = seekBar
             if (exo != null && bar != null) {
                 val duration = exo.duration.coerceAtLeast(0L)
-                bar.max = 1000
                 if (!bar.isPressed && duration > 0) {
                     bar.progress = ((exo.currentPosition * 1000L) / duration).toInt().coerceIn(0, 1000)
                 }
-                titleView?.contentDescription = "${titleView?.text ?: "Reproduzindo"} — ${formatTime(exo.currentPosition)} / ${formatTime(duration)}"
             }
-            handler.postDelayed(this, 1000)
+            // Canais ao vivo não exibem barra de progresso; não precisam de polling.
+            if (channelItems.length() == 0) handler.postDelayed(this, 1000)
         }
     }
 
@@ -136,7 +135,7 @@ class PlayerActivity : Activity() {
         exo.setMediaItem(MediaItem.fromUri(url))
         exo.prepare()
         exo.playWhenReady = true
-        handler.post(updateProgress)
+        if (channelItems.length() == 0) handler.post(updateProgress)
         scheduleHide()
     }
 
