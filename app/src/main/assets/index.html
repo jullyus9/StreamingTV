@@ -478,6 +478,27 @@ button:focus{transform:none!important}
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
+
+/* Categorias de TV, filmes, séries e infantil: abas mais compridas e painel em altura total. */
+.catalog{grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:20px;min-height:calc(100vh - 112px)}
+.genres,.live-categories{width:100%;min-height:calc(100vh - 112px);max-height:calc(100vh - 36px);height:calc(100vh - 112px);overflow-y:auto;overscroll-behavior:contain}
+.genre,.live-category{width:100%;min-height:58px;padding:14px 15px;margin:6px 0;font-size:14px;line-height:1.25;border-radius:9px}
+.live-catalog{grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:20px}
+.live-category .cat-mark{width:30px;height:30px;flex-basis:30px}
+@media(max-width:850px){
+ .catalog{grid-template-columns:minmax(165px,210px) minmax(0,1fr);gap:12px}
+ .genres,.live-categories{min-height:calc(100vh - 90px);height:calc(100vh - 90px);max-height:calc(100vh - 24px)}
+ .genre,.live-category{min-height:54px;padding:12px 10px;font-size:12px}
+ .live-catalog{grid-template-columns:minmax(165px,210px) minmax(0,1fr);gap:12px}
+}
+@media(max-width:560px){
+ .catalog{grid-template-columns:minmax(138px,40vw) minmax(0,1fr);gap:8px}
+ .genres,.live-categories{min-height:calc(100vh - 80px);height:calc(100vh - 80px);max-height:calc(100vh - 18px);padding:7px}
+ .genre,.live-category{min-height:50px;padding:10px 7px;margin:4px 0;font-size:11px;white-space:normal}
+ .live-catalog{grid-template-columns:minmax(138px,40vw) minmax(0,1fr);gap:8px}
+ .live-category .cat-mark{width:24px;height:24px;flex-basis:24px}
+}
+
 </style>
 </head>
 
