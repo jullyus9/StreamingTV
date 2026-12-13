@@ -122,9 +122,10 @@ function renderHome() {
 function renderCategory(title) {
  const relevant=playlistItems.filter(item=>{
   const group=(item.group||"Outros").toLowerCase();
-  if(currentTab==="filmes") return /filme|movie|cinema/.test(group);
-  if(currentTab==="series") return /série|serie|series/.test(group);
+  if(currentTab==="filmes") return item.type==="movie" || /filme|movie|cinema/.test(group);
+  if(currentTab==="series") return item.type==="series" || /série|serie|series/.test(group);
   if(currentTab==="kids") return /kids|infantil|criança/.test(group);
+  if(item.type==="movie"||item.type==="series") return false;
   return true;
  });
  const groups=["Todos",...new Set(relevant.map(x=>x.group||"Outros"))];
@@ -155,8 +156,8 @@ function renderSettings() {
  <h1>Configurações do servidor</h1>
  <div class="panel">
  <p class="small">Informe os dados do seu serviço autorizado.</p>
- <label for="xtServer">Servidor / endereço com porta</label>
- <input id="xtServer" type="text" placeholder="http://servidor:porta">
+ <label for="xtServer">Servidor (com ou sem porta)</label>
+ <input id="xtServer" type="text" placeholder="http://servidor.com ou https://servidor.com:8080">
  <label for="xtUser">Usuário</label>
  <input id="xtUser" type="text" autocomplete="username">
  <label for="xtPass">Senha</label>
@@ -164,7 +165,7 @@ function renderSettings() {
  <button class="primary" id="connectBtn">SALVAR E CONECTAR</button>
  <button class="secondary" id="backHome">VOLTAR</button>
  <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
- <p class="small">Conexão exclusiva Xtream Codes. A senha não é armazenada pelo aplicativo.</p>
+ <p class="small">Conexão Xtream Codes. A porta é opcional: HTTP usa 80 e HTTPS usa 443 por padrão.</p>
  </div>`;
 
  let saved={};
@@ -182,34 +183,30 @@ function renderSettings() {
   const user=document.getElementById("xtUser").value.trim();
   const pass=document.getElementById("xtPass").value;
 
-  let address="";
-
-  if(server&&user&&pass) {
-   address=server.replace(/\/+$/,"")+
-    "/get.php?username="+encodeURIComponent(user)+
-    "&password="+encodeURIComponent(pass)+
-    "&type=m3u_plus&output=mpegts";
-  }
-
   const status=document.getElementById("connectionStatus");
-
-  if(!address) {
+  if(!server||!user||!pass) {
    status.textContent="Preencha servidor, usuário e senha do Xtream Codes.";
    return;
   }
-
-  localStorage.setItem("streamingtv_source",
-   JSON.stringify({server,user}));
-
-  const bridge=window.StreamingBridge;
-
-  if(!bridge||typeof bridge.loadPlaylist!=="function") {
-   status.textContent="Integração Android indisponível.";
+  let normalized=server.trim();
+  if(!/^https?:\\/\\//i.test(normalized)) normalized="http://"+normalized;
+  normalized=normalized.replace(/\\/+$/,"");
+  try {
+   const parsed=new URL(normalized);
+   if(!parsed.hostname || !["http:","https:"].includes(parsed.protocol)) throw new Error("Endereço inválido");
+  } catch(e) {
+   status.textContent="Informe um endereço válido, com ou sem porta.";
    return;
   }
-
-  status.textContent="Conectando ao servidor...";
-  bridge.loadPlaylist(address);
+  localStorage.setItem("streamingtv_source",JSON.stringify({server:normalized,user}));
+  const bridge=window.StreamingBridge;
+  if(!bridge||typeof bridge.connectXtream!=="function") {
+   status.textContent="Integração Xtream Codes indisponível nesta versão do aplicativo.";
+   return;
+  }
+  status.textContent="Autenticando no servidor Xtream Codes...";
+  try { bridge.connectXtream(normalized,user,pass); }
+  catch(e) { status.textContent="Não foi possível iniciar a conexão. Tente novamente."; }
  };
 }
 
@@ -239,13 +236,14 @@ function renderChannels() {
  <p class="small" id="playerStatus">Selecione um canal.</p>`;
 
  const list=document.getElementById("channelList");
+ const liveItems=playlistItems.filter(item=>!item.type || item.type==="live");
 
- if(!playlistItems.length) {
+ if(!liveItems.length) {
   list.innerHTML="<p class='small'>Nenhum canal carregado. Abra Configurações.</p>";
   return;
  }
 
- playlistItems.forEach(item=>{
+ liveItems.forEach(item=>{
   const b=document.createElement("button");
   b.className="channel";
   b.textContent=item.name||"Canal";
