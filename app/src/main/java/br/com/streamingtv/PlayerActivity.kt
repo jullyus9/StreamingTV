@@ -146,7 +146,7 @@ class PlayerActivity : Activity() {
             setPadding(dp(18), dp(14), dp(18), dp(18))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x00100A20, 0xEE080713.toInt(), 0xF5080713.toInt())
+                intArrayOf(0x00101A2A, 0xEE071321.toInt(), 0xF5071321.toInt())
             )
             isFocusable = false
         }
@@ -172,9 +172,9 @@ class PlayerActivity : Activity() {
 
         val progress = SeekBar(this).apply {
             max = 1000
-            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(54, 244, 255))
-            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(255, 59, 212))
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(22, 139, 255))
+            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(220, 236, 255))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x668DA6C4)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
                     if (fromUser) {
@@ -224,8 +224,8 @@ class PlayerActivity : Activity() {
             isFocusable = true
             isClickable = true
             background = GradientDrawable().apply {
-                setColor(0xCC21133A.toInt())
-                setStroke(dp(1), 0xFF36F4FF.toInt())
+                setColor(0xCC10243B.toInt())
+                setStroke(dp(1), 0xFF168BFF.toInt())
                 cornerRadius = dp(10).toFloat()
             }
             setOnClickListener {
@@ -235,12 +235,12 @@ class PlayerActivity : Activity() {
             }
             setOnFocusChangeListener { view, focused ->
                 if (focused) view.background = GradientDrawable().apply {
-                    setColor(0xFF432052.toInt())
-                    setStroke(dp(2), 0xFFFF3BD4.toInt())
+                    setColor(0xFF183B60.toInt())
+                    setStroke(dp(2), 0xFFDCEBFA.toInt())
                     cornerRadius = dp(10).toFloat()
                 } else view.background = GradientDrawable().apply {
-                    setColor(0xCC21133A.toInt())
-                    setStroke(dp(1), 0xFF36F4FF.toInt())
+                    setColor(0xCC10243B.toInt())
+                    setStroke(dp(1), 0xFF168BFF.toInt())
                     cornerRadius = dp(10).toFloat()
                 }
             }
@@ -288,7 +288,7 @@ class PlayerActivity : Activity() {
 
     private fun scheduleHide() {
         handler.removeCallbacks(hideControls)
-        if (player?.isPlaying == true) handler.postDelayed(hideControls, 4500)
+        if (player?.isPlaying == true) handler.postDelayed(hideControls, 3000)
     }
 
     private fun formatTime(milliseconds: Long): String {
