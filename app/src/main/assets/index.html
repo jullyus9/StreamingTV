@@ -61,6 +61,46 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 #settingsFab{position:fixed;right:14px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;background:#ffd21c;color:#151515;border:2px solid #fff;border-radius:999px;padding:14px 18px;font-weight:900;box-shadow:0 5px 22px #0009;min-height:50px}
 #settingsFab:active{transform:scale(.97)}
 @media(min-width:900px){#settingsFab{display:none}}
+
+/* NEON PLAY — identidade visual escolhida */
+:root{
+ --bg:#080514;--panel:#140d27;--yellow:#dfff4f;--white:#fff;--muted:#b9b1d2;--line:#39245b;
+ --neon-pink:#ff3bd4;--neon-cyan:#36f4ff;--neon-purple:#9b5cff;
+}
+html,body{background:radial-gradient(ellipse at 12% 0%,#241044 0%,#080514 48%,#05030d 100%);color:var(--white)}
+body{background-color:#080514!important}
+.topline{background:linear-gradient(100deg,#100821,#160d2d 55%,#091a2a);border-bottom:1px solid #56317b;box-shadow:0 8px 28px #0008}
+.brand-mark{filter:drop-shadow(0 0 7px #36f4ff) drop-shadow(0 0 13px #ff3bd455)}
+.brand-word span,.hero-brand-name span{color:var(--neon-cyan);text-shadow:0 0 14px #36f4ff88}
+.tab{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease}
+.tab.active,.tab:hover{background:linear-gradient(120deg,#32104d,#17234a);border-color:var(--neon-pink);color:#fff;box-shadow:0 0 12px #ff3bd466,inset 0 0 12px #9b5cff33}
+.settings-button,.primary{background:linear-gradient(110deg,#ff3bd4,#9b5cff 58%,#36bfff);color:#fff;border:1px solid #ff9bea;box-shadow:0 0 16px #ff3bd455,0 0 28px #713dff33}
+.hero{border:1px solid #713d9b;background:radial-gradient(circle at 82% 18%,#ff3bd455,transparent 32%),radial-gradient(circle at 15% 100%,#36f4ff33,transparent 38%),linear-gradient(115deg,#100821,#21103b 55%,#101d3b);box-shadow:0 12px 36px #0008,inset 0 0 28px #9b5cff12}
+.eyebrow{color:var(--neon-cyan);text-shadow:0 0 10px #36f4ff77}
+.grid .tile{background:linear-gradient(145deg,#241044,#111a38 65%,#101126);border:1px solid #60408a;box-shadow:inset 0 0 20px #9b5cff16,0 8px 20px #0005;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.grid .tile:hover,.grid .tile:focus{border-color:var(--neon-cyan);box-shadow:0 0 16px #36f4ff66,inset 0 0 24px #9b5cff33}
+.panel,.genres{background:linear-gradient(150deg,#160d2b,#0e1024);border:1px solid #523273;box-shadow:0 10px 26px #0005}
+input{background:#090719;border-color:#56377a}
+input:focus{border-color:var(--neon-cyan);box-shadow:0 0 0 2px #36f4ff33,0 0 14px #36f4ff44}
+.genre.active,.genre:hover{background:linear-gradient(100deg,#35104c,#17294b);border-color:var(--neon-pink);color:#fff;box-shadow:0 0 12px #ff3bd455}
+.channel{background:linear-gradient(100deg,#17102d,#10172d);border-color:#3c2a5b;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.channel:hover,.channel:focus{background:linear-gradient(100deg,#28103e,#112b43);border-color:var(--neon-cyan);box-shadow:0 0 14px #36f4ff44}
+.channel img{background:#0b0920;border:1px solid #493064}
+.empty{background:#100b20;border-color:#624183;color:#c9c0df}
+.status{color:#9efaff}
+#intro{background:radial-gradient(ellipse at 50% 42%,#3a145e 0%,#15102e 42%,#05030d 82%)}
+.intro-stars{background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#ff3bd4 1px,transparent 2px);opacity:.48}
+.intro-orbit{border-color:#36f4ff88;box-shadow:0 0 28px #9b5cff22}
+.intro-orbit:before{background:var(--neon-pink);box-shadow:0 0 18px var(--neon-pink)}
+.intro-orbit:after{background:var(--neon-cyan);box-shadow:0 0 18px var(--neon-cyan)}
+.intro-line{background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink),var(--yellow));box-shadow:0 0 18px #ff3bd488}
+.intro-tag{color:var(--neon-cyan);text-shadow:0 0 12px #36f4ff77}
+.intro-bubble{border-color:#36f4ff99;box-shadow:0 0 12px #36f4ff22}
+.intro-bubble.two{border-color:#ff3bd4aa}
+#settingsFab{background:linear-gradient(110deg,#ff3bd4,#9b5cff 58%,#36bfff);color:#fff;border-color:#ffb2ed;box-shadow:0 0 18px #ff3bd466,0 5px 22px #0009}
+button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:var(--neon-cyan);box-shadow:0 0 0 3px #36f4ff44}
+@media(prefers-reduced-motion:reduce){.grid .tile,.tab,.channel{transition:none}}
+
 </style>
 </head>
 
