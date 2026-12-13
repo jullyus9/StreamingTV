@@ -268,7 +268,17 @@ body.channels-mode .live-list-panel{margin-left:268px}
  body.channels-mode .live-list-panel{margin-left:clamp(155px,44vw,230px)}
 }
 
-</style>
+
+#exitConfirm{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:20px;background:#02030bd9;backdrop-filter:blur(7px)}
+.exit-confirm-card{width:min(440px,100%);padding:25px;border:1px solid #168bff;border-radius:16px;background:linear-gradient(145deg,#17102d,#080d1b);box-shadow:0 0 28px #168bff44;text-align:center}
+.exit-confirm-card h2{margin:0 0 10px;font-size:22px;color:#fff}
+.exit-confirm-card p{margin:0 0 22px;color:#c6d5eb;line-height:1.5}
+.exit-confirm-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.exit-confirm-actions button{min-width:120px;min-height:46px;border-radius:9px;font-weight:900}
+.exit-no{background:#17243a;color:#fff;border:1px solid #54708f}
+.exit-yes{background:linear-gradient(110deg,#168bff,#9b5cff);color:#fff;border:1px solid #8edfff}
+#backPressNotice{position:fixed;left:50%;bottom:28px;z-index:100000;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:13px 18px;border:1px solid #36f4ff;border-radius:10px;background:#10172d;color:#fff;font-size:14px;font-weight:800;text-align:center;box-shadow:0 0 18px #168bff55;white-space:nowrap}
+\n</style>
 </head>
 
 <body>
@@ -353,7 +363,47 @@ function moveRemoteFocus(direction) {
  if(best)best.focus();
 }
 
-// Voltar/Escape retorna à tela anterior/inicial quando usado pelo controle remoto.
+// Exige dois comandos de voltar e confirmação antes de encerrar o aplicativo.
+let backPressPending=false;
+let backPressReset=null;
+function showExitConfirmation(){
+ if(document.getElementById("exitConfirm"))return;
+ const dialog=document.createElement("div");
+ dialog.id="exitConfirm";
+ dialog.setAttribute("role","dialog");
+ dialog.setAttribute("aria-modal","true");
+ dialog.setAttribute("aria-labelledby","exitConfirmTitle");
+ dialog.innerHTML=`<div class="exit-confirm-card"><h2 id="exitConfirmTitle">Deseja realmente sair?</h2><p>Tem certeza de que deseja fechar o Neon Play?</p><div class="exit-confirm-actions"><button type="button" id="exitNo" class="exit-no">NÃO</button><button type="button" id="exitYes" class="exit-yes">SIM, FECHAR</button></div></div>`;
+ document.body.appendChild(dialog);
+ document.getElementById("exitNo").onclick=()=>{dialog.remove();backPressPending=false;clearTimeout(backPressReset);};
+ document.getElementById("exitYes").onclick=()=>{
+  if(window.StreamingBridge&&typeof window.StreamingBridge.closeApp==="function")window.StreamingBridge.closeApp();
+  else dialog.remove();
+ };
+ document.getElementById("exitNo").focus();
+}
+function handleBackPress(){
+ const active=document.activeElement;
+ if(active&&active.tagName==="INPUT")return;
+ if(document.getElementById("exitConfirm"))return;
+ if(detailViewOpen){detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
+ if(currentTab==="settings"){setTab(previousTab||"home",false);return;}
+ if(currentTab==="connect")return;
+ if(currentTab!=="home"){setTab("home");return;}
+ if(!backPressPending){
+  backPressPending=true;
+  const notice=document.createElement("div");
+  notice.id="backPressNotice";notice.textContent="Pressione VOLTAR novamente para sair";
+  document.body.appendChild(notice);
+  clearTimeout(backPressReset);
+  backPressReset=setTimeout(()=>{backPressPending=false;document.getElementById("backPressNotice")?.remove();},2200);
+  return;
+ }
+ backPressPending=false;clearTimeout(backPressReset);
+ document.getElementById("backPressNotice")?.remove();
+ showExitConfirmation();
+}
+window.handleSystemBack=handleBackPress;
 document.addEventListener("keydown",event=>{
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)){
   const active=document.activeElement;
@@ -366,11 +416,7 @@ document.addEventListener("keydown",event=>{
  }
 
  if(event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack"){
-  if(document.activeElement&&document.activeElement.tagName==="INPUT")return;
-  if(detailViewOpen){event.preventDefault();detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
-  if(currentTab==="settings"){event.preventDefault();setTab(previousTab||"home",false);return;}
-  if(currentTab==="connect"){event.preventDefault();return;}
-  if(currentTab!=="home"){event.preventDefault();setTab("home");}
+  event.preventDefault();handleBackPress();
  }
 });
 
