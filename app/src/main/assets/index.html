@@ -169,16 +169,16 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
 #backHome[hidden]{display:none!important}
 #settingsFab{display:none!important}
 @media(max-width:760px){
- body.connected .app{flex-direction:column}
- body.connected .sidebar{position:relative;top:auto;width:100%;height:auto;min-height:0;flex:0 0 auto;padding:10px 10px 8px;border-right:0;border-bottom:1px solid #234a70;gap:8px}
- .sidebar-brand{padding:0 6px 8px;border-bottom:0;font-size:16px}
- .sidebar-brand svg{width:34px;height:30px}
- .side-nav{flex-direction:row;gap:5px;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
- .side-nav .tab{flex:0 0 auto;width:auto;min-height:38px;padding:8px 10px;font-size:10px;gap:6px}
- .side-nav .tab span{font-size:14px;width:auto}
- .sidebar-bottom{border-top:0;padding:0}
- .sidebar-bottom .settings-button{width:auto;min-height:30px;padding:6px 9px;font-size:10px}
- .content{padding:14px}
+ body.connected .app{flex-direction:row}
+ body.connected .sidebar{position:sticky;top:0;width:136px;height:100vh;min-height:100vh;flex:0 0 136px;padding:12px 7px 10px;border-right:1px solid #234a70;border-bottom:0;gap:14px}
+ .sidebar-brand{padding:2px 3px 12px;border-bottom:1px solid #263b5a;font-size:13px;gap:5px}
+ .sidebar-brand svg{width:28px;height:26px}
+ .side-nav{flex-direction:column;gap:5px;overflow-x:hidden;overflow-y:auto;padding-bottom:4px}
+ .side-nav .tab{flex:0 0 auto;width:100%;min-height:40px;padding:8px 6px;font-size:9px;gap:5px}
+ .side-nav .tab span{font-size:13px;width:16px}
+ .sidebar-bottom{border-top:1px solid #263b5a;padding-top:9px}
+ .sidebar-bottom .settings-button{width:100%;min-height:30px;padding:6px 5px;font-size:9px;gap:4px}
+ .content{padding:12px}
 }
 @media(min-width:761px){body.connected .sidebar{display:flex}}
 
