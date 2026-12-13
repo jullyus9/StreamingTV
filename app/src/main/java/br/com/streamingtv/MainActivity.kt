@@ -276,7 +276,6 @@ class MainActivity : Activity() {
             }
         }
     }
-    }
 
     @JavascriptInterface
     fun playXtreamStream(streamUrl: String, title: String) {
@@ -333,6 +332,8 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
     }
 
     // Processa respostas JSON em fluxo para reduzir o uso de memória.
@@ -541,12 +542,10 @@ class MainActivity : Activity() {
             exoPlayer?.release()
             playerView?.let { rootLayout.removeView(it) }
             val player = ExoPlayer.Builder(this).build()
-            val view = PlayerView(this).apply {
-                useController = true
-                controllerAutoShow = true
-                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                player = player
-            }
+            val view = PlayerView(this)
+            view.useController = true
+            view.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+            view.player = player
             exoPlayer = player
             playerView = view
             webView.visibility = View.GONE
