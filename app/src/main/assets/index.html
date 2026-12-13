@@ -249,28 +249,41 @@ function renderSettings() {
  };
 }
 
+window.onPlaylistStart=function(message) {
+ playlistItems=[];
+ const status=document.getElementById("connectionStatus");
+ if(status) status.textContent=message||"Recebendo catálogo...";
+};
+window.onPlaylistChunk=function(raw) {
+ try {
+  const batch=typeof raw==="string"?JSON.parse(raw):raw;
+  if(Array.isArray(batch)) playlistItems.push(...batch);
+ } catch(e) {
+  console.error("Falha ao processar lote do catálogo",e);
+ }
+};
+window.onPlaylistComplete=function(ok,message) {
+ const status=document.getElementById("connectionStatus");
+ if(status) status.textContent=message||(ok?"Catálogo carregado.":"Falha ao carregar catálogo.");
+ if(ok) setTab("canais");
+};
 window.onPlaylistLoaded=function(raw) {
  try {
   const result=typeof raw==="string"?JSON.parse(raw):raw;
-  const status=document.getElementById("connectionStatus");
-
-  if(status) status.textContent=result.message||
-   (result.ok?"Lista carregada.":"Falha ao carregar.");
-
   if(result.ok) {
    playlistItems=Array.isArray(result.items)?result.items:[];
    setTab("canais");
   }
+  const status=document.getElementById("connectionStatus");
+  if(status) status.textContent=result.message||(result.ok?"Lista carregada.":"Falha ao carregar.");
  } catch(e) {
-  const s=document.getElementById("connectionStatus");
-  if(s) s.textfunction renderChannels() {
+  const status=document.getElementById("connectionStatus");
+  if(status) status.textContent="Não foi possível interpretar a resposta do servidor.";
+  console.error(e);
+ }
+};
+function renderChannels() {
  renderCategory("TV AO VIVO");
-}
-al")+"...";
-  };
-
-  list.appendChild(b);
- });
 }
 
 function render() {
