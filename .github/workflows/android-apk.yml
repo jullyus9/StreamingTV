@@ -40,29 +40,12 @@ jobs:
       - name: Instalar pacotes Android
         run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
 
-      - name: Preparar assinatura permanente
-        env:
-          NEON_KEYSTORE_BASE64: ${{ secrets.NEON_KEYSTORE_BASE64 }}
-          NEON_STORE_PASSWORD: ${{ secrets.NEON_STORE_PASSWORD }}
-          NEON_KEY_ALIAS: ${{ secrets.NEON_KEY_ALIAS }}
-          NEON_KEY_PASSWORD: ${{ secrets.NEON_KEY_PASSWORD }}
-        run: |
-          if [ -z "$NEON_KEYSTORE_BASE64" ] || [ -z "$NEON_STORE_PASSWORD" ] || [ -z "$NEON_KEY_ALIAS" ] || [ -z "$NEON_KEY_PASSWORD" ]; then
-            echo "::error::Configure os quatro segredos de assinatura NEON_* no GitHub antes de compilar o APK de atualização."
-            exit 1
-          fi
-          echo "$NEON_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/neon-play-release.jks"
-          echo "NEON_STORE_FILE=$RUNNER_TEMP/neon-play-release.jks" >> "$GITHUB_ENV"
-          echo "NEON_STORE_PASSWORD=$NEON_STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "NEON_KEY_ALIAS=$NEON_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "NEON_KEY_PASSWORD=$NEON_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Compilar APK de teste
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
 
-      - name: Compilar APK de atualização assinado
-        run: gradle --no-daemon :app:assembleRelease --stacktrace
-
-      - name: Salvar APK
+      - name: Salvar APK de teste
         uses: actions/upload-artifact@v4
         with:
-          name: Neon-Play-APK-Update
-          path: app/build/outputs/apk/release/app-release.apk
+          name: Neon-Play-APK-Teste
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
