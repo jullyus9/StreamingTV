@@ -101,6 +101,19 @@ input:focus{border-color:var(--neon-cyan);box-shadow:0 0 0 2px #36f4ff33,0 0 14p
 button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:var(--neon-cyan);box-shadow:0 0 0 3px #36f4ff44}
 @media(prefers-reduced-motion:reduce){.grid .tile,.tab,.channel{transition:none}}
 
+
+/* Catálogo: canais em nomes; filmes/séries em capas verticais com título curto. */
+.catalog-items{min-width:0}
+.channel.live-name{display:flex;align-items:center;width:100%;min-height:54px;padding:13px 18px;margin:7px 0;text-align:left;font-weight:800;font-size:16px;border-left:3px solid #35e8ff;background:linear-gradient(100deg,#17102d,#10172d)}
+.poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px;margin-top:16px}
+.poster-card{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;padding:8px;background:linear-gradient(145deg,#241044,#111a38);border:1px solid #60408a;border-radius:12px;color:#fff;text-align:left;overflow:hidden}
+.poster-card img,.poster-placeholder{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:7px;background:#0b0920}
+.poster-placeholder{display:grid;place-items:center;background:linear-gradient(145deg,#32104c,#112c43);font-size:30px}
+.poster-name{font-size:12px;line-height:1.3;font-weight:800;min-height:30px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.poster-card:hover,.poster-card:focus{border-color:#35e8ff;box-shadow:0 0 15px #35e8ff55}
+#intro{animation:none!important;transition:opacity .7s ease,visibility .7s ease}
+#intro.intro-exit{opacity:0;visibility:hidden;pointer-events:none}
+@media(max-width:650px){.poster-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}.poster-card{padding:6px}.poster-name{font-size:11px}.channel.live-name{font-size:13px;padding:11px}}
 </style>
 </head>
 
@@ -251,7 +264,7 @@ function renderHome() {
 }
 
 function renderCategory(title) {
- const section=currentTab==="filmes"?"movie":currentTab==="series"?"series":"live";
+ const section=currentTab==="filmes"?"movie":(currentTab==="series"||currentTab==="kids")?"series":"live";
  const categories=xtreamCategories[section]||[];
  if(!categories.length){
   content.innerHTML=`<div class="empty">Conecte seu servidor para carregar as categorias de ${title}.</div>`;
@@ -288,10 +301,30 @@ function showCategoryItems(data,section) {
  if(status)status.textContent=data.length+" conteúdo(s)";
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
+ if(section==="live"){
+  data.forEach(item=>{
+   const b=document.createElement("button");b.className="channel live-name";
+   b.textContent=item.name||"Canal";
+   b.onclick=()=>{
+    if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
+     window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
+    else if(status)status.textContent="Player nativo indisponível nesta versão.";
+   };
+   items.appendChild(b);
+  });
+  return;
+ }
+ const grid=document.createElement("div");grid.className="poster-grid";items.appendChild(grid);
  data.forEach(item=>{
-  const b=document.createElement("button");b.className="channel";
-  if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="";img.onerror=()=>img.remove();b.appendChild(img);}
-  const label=document.createElement("span");label.textContent=item.name||"Conteúdo";b.appendChild(label);
+  const b=document.createElement("button");b.className="poster-card";
+  if(item.logo){
+   const img=document.createElement("img");img.src=item.logo;img.alt="Capa de "+(item.name||"conteúdo");img.loading="lazy";
+   img.onerror=()=>{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";img.replaceWith(ph);};
+   b.appendChild(img);
+  }else{
+   const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";b.appendChild(ph);
+  }
+  const label=document.createElement("span");label.className="poster-name";label.textContent=item.name||"Conteúdo";b.appendChild(label);
   if(section==="series"){
    b.onclick=()=>{
     const st=document.getElementById("categoryStatus");
@@ -300,17 +333,14 @@ function showCategoryItems(data,section) {
      window.StreamingBridge.loadXtreamSeriesEpisodes(item.id);
     else if(st)st.textContent="Consulta de episódios indisponível nesta versão.";
    };
-  } else {
+  }else{
    b.onclick=()=>{
     if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
-     window.StreamingBridge.playStream(item.url||"",item.name||"Reproduzindo");
-    else {
-     const st=document.getElementById("categoryStatus");
-     if(st)st.textContent="Player nativo indisponível nesta versão.";
-    }
+     window.StreamingBridge.playStream(item.url||"",item.name||"Filme");
+    else if(status)status.textContent="Player nativo indisponível nesta versão.";
    };
   }
-  items.appendChild(b);
+  grid.appendChild(b);
  });
 }
 window.onXtreamCategories=function(raw){
@@ -467,7 +497,7 @@ function render() {
 
 render();
 // Mantém a abertura como uma camada independente e em tela cheia.
-window.addEventListener("load",()=>{const splash=document.getElementById("intro");if(splash){splash.style.display="flex";setTimeout(()=>{splash.style.opacity="0";splash.style.visibility="hidden";splash.style.pointerEvents="none";},7000);}});
+(()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.display="flex";const finish=()=>{splash.classList.add("intro-exit");window.setTimeout(()=>splash.remove(),750);};window.setTimeout(finish,6200);})();
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
