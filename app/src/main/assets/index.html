@@ -105,6 +105,7 @@ let playlistItems=[];
 const content=document.getElementById("content");
 
 function setTab(tab) {
+ if(currentTab!==tab) selectedGenre="Todos";
  currentTab=tab;
 
  document.querySelectorAll("[data-tab]").forEach(b=>{
@@ -170,7 +171,7 @@ function renderCategory(title) {
  if(!groups.includes(selectedGenre)) selectedGenre="Todos";
  const shown=relevant.filter(x=>selectedGenre==="Todos"||(x.group||"Outros")===selectedGenre);
  content.innerHTML=`<div class="catalog">
-  <aside class="genres"><h2>GÊNEROS</h2><div id="genreList"></div></aside>
+  <aside class="genres"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
   <section class="catalog-items"><h1>${title}</h1><div class="small">${shown.length} conteúdo(s)</div><div id="catalogItems"></div></section>
  </div>`;
  const genreList=document.getElementById("genreList");
@@ -262,36 +263,10 @@ window.onPlaylistLoaded=function(raw) {
   }
  } catch(e) {
   const s=document.getElementById("connectionStatus");
-  if(s) s.textContent="Erro ao interpretar resposta.";
- }
-};
-
-function renderChannels() {
- content.innerHTML=`
- <h1>Canais</h1>
- <div id="channelList"></div>
- <video id="player" controls playsinline></video>
- <p class="small" id="playerStatus">Selecione um canal.</p>`;
-
- const list=document.getElementById("channelList");
- const liveItems=playlistItems.filter(item=>!item.type || item.type==="live");
-
- if(!liveItems.length) {
-  list.innerHTML="<p class='small'>Nenhum canal carregado. Abra Configurações.</p>";
-  return;
- }
-
- liveItems.forEach(item=>{
-  const b=document.createElement("button");
-  b.className="channel";
-  b.textContent=item.name||"Canal";
-
-  b.onclick=()=>{
-   const p=document.getElementById("player");
-   p.src=item.url||"";
-   p.play().catch(()=>{});
-   document.getElementById("playerStatus").textContent=
-    "Carregando "+(item.name||"canal")+"...";
+  if(s) s.textfunction renderChannels() {
+ renderCategory("TV AO VIVO");
+}
+al")+"...";
   };
 
   list.appendChild(b);
