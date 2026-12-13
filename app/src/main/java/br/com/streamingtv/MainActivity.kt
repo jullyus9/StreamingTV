@@ -265,6 +265,62 @@ class MainActivity : Activity() {
     }
     }
 
+    @JavascriptInterface
+    fun getXtreamDetails(section: String, contentId: String) {
+        if (section != "movie" && section != "series") return
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        worker.execute {
+            try {
+                val action = if (section == "movie") "get_vod_info" else "get_series_info"
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=$action&${if (section == "movie") "vod_id" else "series_id"}=${java.net.URLEncoder.encode(contentId, "UTF-8")}"
+                val response = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
+                    ?: throw IllegalStateException("Resposta de detalhes inválida.")
+                val info = response.optJSONObject("info") ?: JSONObject()
+                val result = JSONObject().put("info", info)
+                if (section == "movie") {
+                    val movieData = response.optJSONObject("movie_data") ?: JSONObject()
+                    val extension = movieData.optString("container_extension", "mp4").ifBlank { "mp4" }
+                    result.put("url", "$base/movie/$username/$password/$contentId.$extension")
+                } else {
+                    val episodesOut = JSONArray()
+                    val seasons = response.optJSONObject("episodes") ?: JSONObject()
+                    val seasonKeys = seasons.keys()
+                    while (seasonKeys.hasNext()) {
+                        val seasonKey = seasonKeys.next()
+                        val seasonEpisodes = seasons.optJSONArray(seasonKey) ?: continue
+                        for (i in 0 until seasonEpisodes.length()) {
+                            val episode = seasonEpisodes.optJSONObject(i) ?: continue
+                            val episodeId = episode.optString("id")
+                            if (episodeId.isBlank() || episodeId == "null") continue
+                            val extension = episode.optString("container_extension", "mp4").ifBlank { "mp4" }
+                            val episodeTitle = episode.optString("title", episode.optString("name", "Episódio"))
+                            episodesOut.put(JSONObject()
+                                .put("id", episodeId)
+                                .put("name", episodeTitle)
+                                .put("season", seasonKey)
+                                .put("url", "$base/series/$username/$password/$episodeId.$extension"))
+                        }
+                    }
+                    result.put("episodes", episodesOut)
+                }
+                val payload = JSONObject.quote(result.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamDetails && window.onXtreamDetails($payload);", null)
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Não foi possível carregar os detalhes."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamDetails && window.onXtreamDetails(${JSONObject.quote(JSONObject().put("error", message).toString())});", null)
+                }
+            }
+        }
+    }
+
     // Processa respostas JSON em fluxo para reduzir o uso de memória.
     private fun requestJson(url: URL, maxArrayItems: Int? = null): Any {
         var connection: HttpURLConnection? = null
