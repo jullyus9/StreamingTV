@@ -316,10 +316,9 @@ function playCatalogItem(item,area){
  const player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;player.setAttribute("playsinline","");
  player.src=item.url||"";
  wrap.appendChild(title);wrap.appendChild(player);area.appendChild(wrap);
- player.play().catch(()=>{});
  window.clearTimeout(window.streamingTitleTimer);
- window.streamingTitleTimer=window.setTimeout(()=>title.classList.add("hidden"),4000);
- player.addEventListener("play",()=>{title.classList.remove("hidden");window.clearTimeout(window.streamingTitleTimer);window.streamingTitleTimer=window.setTimeout(()=>title.classList.add("hidden"),4000);},{once:true});
+ window.streamingTitleTimer=window.setTimeout(()=>title.classList.add("hidden"),3000);
+ player.play().catch(()=>{});
 }
 window.onXtreamCategories=function(raw){
  try{
