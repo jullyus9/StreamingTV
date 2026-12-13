@@ -51,6 +51,11 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 @keyframes lineIn{to{width:min(300px,72vw)}}@keyframes fadeIn{to{opacity:1}}@keyframes captionIn{to{opacity:1;transform:translateY(0)}}@keyframes logoPop{to{opacity:1;transform:scale(1) translateY(0)}}@keyframes introOut{to{opacity:0;visibility:hidden;pointer-events:none}}@keyframes orbitSpin{to{transform:rotate(360deg)}}@keyframes starsDrift{to{background-position:73px 83px,147px 149px}}@keyframes bubbleFloat{0%,100%{transform:translateY(0) scale(1);opacity:.45}50%{transform:translateY(-26px) scale(1.18);opacity:1}}
 @media(prefers-reduced-motion:reduce){#intro,.intro-stars,.intro-orbit,.intro-logo,.intro-line,.intro-caption,.intro-tag,.intro-bubble{animation-duration:.01ms!important;animation-delay:0ms!important}}
 @media(max-width:650px){.topline{padding:9px 10px;gap:9px;flex-wrap:wrap}.brand{font-size:17px}.brand-mark{width:28px;height:28px}.main-nav{order:3;flex-basis:100%;width:100%}.tab{font-size:11px;padding:10px 9px}.settings-button{font-size:11px;padding:10px 11px}.content{padding:13px}.hero{padding:22px 15px}.grid{gap:8px}.tile{font-size:12px;padding:18px 5px}.panel{padding:14px}.catalog{grid-template-columns:112px minmax(0,1fr);gap:9px}.genres{padding:7px}.genre{font-size:11px;padding:9px 5px}.catalog-items h1{font-size:19px}.channel{font-size:12px;padding:9px}.channel img{width:30px;height:30px}}
+
+/* Acesso permanente às configurações em telas pequenas */
+#settingsFab{position:fixed;right:14px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;background:#ffd21c;color:#151515;border:2px solid #fff;border-radius:999px;padding:14px 18px;font-weight:900;box-shadow:0 5px 22px #0009;min-height:50px}
+#settingsFab:active{transform:scale(.97)}
+@media(min-width:900px){#settingsFab{display:none}}
 </style>
 </head>
 
@@ -115,6 +120,10 @@ document.querySelectorAll("[data-tab]").forEach(b=>{
 document.getElementById("settingsBtn").onclick=()=>{
  setTab("settings");
 };
+
+
+const settingsFab=document.getElementById("settingsFab");
+if(settingsFab) settingsFab.addEventListener("click",()=>setTab("settings"));
 
 function renderHome() {
  content.innerHTML=`
@@ -298,6 +307,7 @@ function render() {
 render();
 </script>
 
+<button id="settingsFab" type="button" aria-label="Abrir configurações">⚙ CONFIGURAÇÕES</button>
 </body>
 </html>
 
