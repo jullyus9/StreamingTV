@@ -227,8 +227,9 @@ class MainActivity : Activity() {
             }
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("Servidor respondeu HTTP $status.")
+            // Xtream Codes pode retornar catálogos grandes. Removido o antigo
+            // limite fixo de 8 MB, que rejeitava respostas válidas do servidor.
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            if (body.length > 8 * 1024 * 1024) throw IllegalStateException("Resposta do servidor excede o limite de segurança.")
             val trimmed = body.trim()
             return when {
                 trimmed.startsWith("[") -> JSONArray(trimmed)
