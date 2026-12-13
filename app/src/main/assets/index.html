@@ -54,7 +54,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .intro-caption{font-size:clamp(10px,2.6vw,13px);letter-spacing:3px;color:#d8f2f8;opacity:0;transform:translateY(12px);animation:captionIn .8s ease 2.1s forwards}
 .intro-tag{font-size:12px;letter-spacing:2px;color:var(--yellow);font-weight:800;opacity:0;animation:fadeIn .8s ease 3s forwards}
 .intro-bubble{position:absolute;border:2px solid #55d9f266;border-radius:50%;animation:bubbleFloat 5s ease-in-out infinite}
-.intro-bubble.one{width:46px;height:46px;left:12%;top:24%;animation-delay:.2s}.intro-bubble.two{width:24px;height:24px;right:14%;top:31%;border-color:#ffd21c88;animation-delay:1s}.intro-bubble.three{width:64px;height:64px;right:12%;bottom:18%;animation-delay:1.8s}
+.intro-bubble.one{width:46px;height:46px;left:12%;top:24%;animation-delay:.2s}.intro-bubble.two{width:24px;height:24px;right:14%;top:31%;border-color:#29e7ff88;animation-delay:1s}.intro-bubble.three{width:64px;height:64px;right:12%;bottom:18%;animation-delay:1.8s}
 @keyframes lineIn{to{width:min(300px,72vw)}}@keyframes fadeIn{to{opacity:1}}@keyframes captionIn{to{opacity:1;transform:translateY(0)}}@keyframes logoPop{to{opacity:1;transform:scale(1) translateY(0)}}@keyframes introOut{to{opacity:0;visibility:hidden;pointer-events:none}}@keyframes orbitSpin{to{transform:rotate(360deg)}}@keyframes starsDrift{to{background-position:73px 83px,147px 149px}}@keyframes bubbleFloat{0%,100%{transform:translateY(0) scale(1);opacity:.45}50%{transform:translateY(-26px) scale(1.18);opacity:1}}
 @media(prefers-reduced-motion:reduce){#intro{animation-duration:.9s!important;animation-delay:6.4s!important}.intro-stars,.intro-orbit,.intro-logo,.intro-line,.intro-caption,.intro-tag,.intro-bubble{animation-duration:.01ms!important;animation-delay:0ms!important}}
 @media(max-width:650px){.topline{padding:9px 10px;gap:9px;flex-wrap:wrap}.brand{font-size:17px}.brand-mark{width:28px;height:28px}.main-nav{order:3;flex-basis:100%;width:100%}.tab{font-size:11px;padding:10px 9px}.settings-button{font-size:11px;padding:10px 11px}.content{padding:13px}.hero{padding:22px 15px}.grid{gap:8px}.tile{font-size:12px;padding:18px 5px}.panel{padding:14px}.catalog{grid-template-columns:112px minmax(0,1fr);gap:9px}.genres{padding:7px}.genre{font-size:11px;padding:9px 5px}.catalog-items h1{font-size:19px}.channel{font-size:12px;padding:9px}.channel img{width:24px;height:24px}}
@@ -74,7 +74,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
  <div class="intro-bubble one"></div><div class="intro-bubble two"></div><div class="intro-bubble three"></div>
  <div class="intro-logo">
   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV">
-   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#ff9d18"/></linearGradient></defs>
+   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#29e7ff"/><stop offset="1" stop-color="#477bff"/></linearGradient></defs>
    <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/>
    <rect x="9" y="42" width="102" height="52" rx="15" fill="#081722" stroke="url(#streamGlow)" stroke-width="5"/>
    <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
@@ -91,7 +91,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 <main class="main">
  <div class="topline">
   <div class="brand">
-   <svg class="brand-mark" viewBox="0 0 100 88" aria-label="Logotipo StreamingTV"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#ffd21c" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#ffd21c"/></svg>
+   <svg class="brand-mark" viewBox="0 0 100 88" aria-label="Logotipo StreamingTV"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#29e7ff" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#29e7ff"/></svg>
    <div class="brand-word">Streaming<span>TV</span></div>
   </div>
   <nav class="main-nav" aria-label="Menu principal">
@@ -189,7 +189,7 @@ function renderHome() {
  content.innerHTML=`
  <div class="hero">
   <div class="hero-brand">
-   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#ffd21c" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#ffd21c"/></svg>
+   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#29e7ff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#29e7ff"/></svg>
    <div class="hero-brand-name">Streaming<span>TV</span></div>
   </div>
   <div class="eyebrow">BEM-VINDO AO</div>
