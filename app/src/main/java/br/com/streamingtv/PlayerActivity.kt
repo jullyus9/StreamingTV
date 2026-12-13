@@ -53,7 +53,7 @@ class PlayerActivity : Activity() {
                 }
                 titleView?.contentDescription = "${titleView?.text ?: "Reproduzindo"} — ${formatTime(exo.currentPosition)} / ${formatTime(duration)}"
             }
-            handler.postDelayed(this, 500)
+            handler.postDelayed(this, 1000)
         }
     }
 
