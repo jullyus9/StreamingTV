@@ -190,6 +190,7 @@ class PlayerActivity : Activity() {
             })
         }
         seekBar = progress
+        if (channelItems.length() > 0) progress.visibility = View.GONE
         panel.addView(progress, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(34)
         ))
@@ -198,10 +199,16 @@ class PlayerActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        actions.addView(controlButton("−10s") { seekBy(-10_000L) })
+        val rewind = controlButton("−10s") { seekBy(-10_000L) }
+        val forward = controlButton("+10s") { seekBy(10_000L) }
+        if (channelItems.length() > 0) {
+            rewind.visibility = View.GONE
+            forward.visibility = View.GONE
+        }
+        actions.addView(rewind)
         playButton = controlButton("Ⅱ  PAUSAR") { togglePlayback() }
         actions.addView(playButton)
-        actions.addView(controlButton("+10s") { seekBy(10_000L) })
+        actions.addView(forward)
         panel.addView(actions)
         return panel
     }
