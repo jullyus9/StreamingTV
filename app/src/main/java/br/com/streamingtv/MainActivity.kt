@@ -229,7 +229,19 @@ class MainActivity : Activity() {
             if (status !in 200..299) throw IllegalStateException("Servidor respondeu HTTP $status.")
             // Xtream Codes pode retornar catálogos grandes. Removido o antigo
             // limite fixo de 8 MB, que rejeitava respostas válidas do servidor.
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val out = StringBuilder()
+                val buffer = CharArray(8192)
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    out.append(buffer, 0, count)
+                    if (out.length > 25_000_000) {
+                        throw IllegalStateException("Resposta do servidor muito grande. Tente novamente ou contate o suporte do serviço.")
+                    }
+                }
+                out.toString()
+            }
             val trimmed = body.trim()
             return when {
                 trimmed.startsWith("[") -> JSONArray(trimmed)
@@ -312,40 +324,68 @@ class MainActivity : Activity() {
         items: JSONArray
     ) {
         runOnUiThread {
+            if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
             if (!ok) {
-                webView.evaluateJavascript(
-                    "window.onPlaylistComplete && window.onPlaylistComplete(false, ${JSONObject.quote(message)});",
-                    null
-                )
+                runCatching {
+                    webView.evaluateJavascript(
+                        "window.onPlaylistComplete && window.onPlaylistComplete(false, ${JSONObject.quote(message)});",
+                        null
+                    )
+                }
                 return@runOnUiThread
             }
 
-            webView.evaluateJavascript(
-                "window.onPlaylistStart && window.onPlaylistStart(${JSONObject.quote("Recebendo catálogo...")});",
-                null
-            )
+            runCatching {
+                webView.evaluateJavascript(
+                    "window.onPlaylistStart && window.onPlaylistStart(${JSONObject.quote("Recebendo catálogo...")});",
+                    null
+                )
+            }.onFailure {
+                android.util.Log.e("StreamingTV", "Falha ao iniciar envio do catálogo", it)
+                return@runOnUiThread
+            }
 
-            // Envia lotes pequenos para não exceder o limite de avaliação do WebView.
-            val batchSize = 75
-            var start = 0
-            while (start < items.length()) {
+            // Envia um lote por vez. Evita enfileirar milhares de chamadas no WebView
+            // e reduz o risco de travamento/encerramento em celulares com pouca memória.
+            val batchSize = 40
+            fun sendNext(start: Int) {
+                if (isFinishing || isDestroyed || !::webView.isInitialized) return
+                if (start >= items.length()) {
+                    runCatching {
+                        webView.evaluateJavascript(
+                            "window.onPlaylistComplete && window.onPlaylistComplete(true, ${JSONObject.quote(message)});",
+                            null
+                        )
+                    }.onFailure {
+                        android.util.Log.e("StreamingTV", "Falha ao concluir catálogo", it)
+                    }
+                    return
+                }
+
                 val batch = JSONArray()
                 val end = minOf(start + batchSize, items.length())
                 for (index in start until end) {
-                    batch.put(items.optJSONObject(index) ?: continue)
+                    val item = items.optJSONObject(index) ?: continue
+                    batch.put(item)
                 }
                 val encoded = JSONObject.quote(batch.toString())
-                webView.evaluateJavascript(
-                    "window.onPlaylistChunk && window.onPlaylistChunk($encoded);",
-                    null
-                )
-                start = end
+                runCatching {
+                    webView.evaluateJavascript(
+                        "window.onPlaylistChunk && window.onPlaylistChunk($encoded);"
+                    ) {
+                        webView.post { sendNext(end) }
+                    }
+                }.onFailure {
+                    android.util.Log.e("StreamingTV", "Falha ao enviar lote do catálogo", it)
+                    runCatching {
+                        webView.evaluateJavascript(
+                            "window.onPlaylistComplete && window.onPlaylistComplete(false, ${JSONObject.quote("Falha ao exibir o catálogo. Tente novamente.")});",
+                            null
+                        )
+                    }
+                }
             }
-
-            webView.evaluateJavascript(
-                "window.onPlaylistComplete && window.onPlaylistComplete(true, ${JSONObject.quote(message)});",
-                null
-            )
+            sendNext(0)
         }
     }
 
