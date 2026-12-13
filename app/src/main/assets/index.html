@@ -461,6 +461,9 @@ function renderCategory(title) {
   genreList.appendChild(b);
  });
  const items=document.getElementById("catalogItems");
+ // Ao entrar em TV ao vivo, mostra apenas a lista fixa de categorias.
+ // Os canais só são buscados depois que o usuário escolhe uma categoria.
+ if(section==="live"&&!selectedCategory)return;
  const cacheKey=section+":"+selectedCategoryId;
  const cached=xtreamCache[cacheKey];
  if(cached){showCategoryItems(cached,section);return;}
