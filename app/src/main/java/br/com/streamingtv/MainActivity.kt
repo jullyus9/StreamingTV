@@ -78,12 +78,16 @@ class MainActivity : Activity() {
 
                     connection = activeConnection
 
-                    activeConnection.connectTimeout = 15000
-                    activeConnection.readTimeout = 20000
+                    activeConnection.connectTimeout = 30000
+                    activeConnection.readTimeout = 90000
                     activeConnection.requestMethod = "GET"
                     activeConnection.setRequestProperty(
                         "User-Agent",
-                        "StreamingTV/1.0 Android"
+                        "Mozilla/5.0 (Linux; Android) StreamingTV/1.0"
+                    )
+                    activeConnection.setRequestProperty(
+                        "Accept",
+                        "audio/mpeg, audio/x-mpegurl, application/vnd.apple.mpegurl, */*"
                     )
                     activeConnection.instanceFollowRedirects = true
 
