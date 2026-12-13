@@ -538,7 +538,7 @@ function handleBackPress(){
   notice.id="backPressNotice";notice.textContent="Pressione VOLTAR novamente para sair";
   document.body.appendChild(notice);
   clearTimeout(backPressReset);
-  backPressReset=setTimeout(()=>{backPressPending=false;document.getElementById("backPressNotice")?.remove();},2200);
+  backPressReset=setTimeout(()=>{backPressPending=false;(function(){var notice=document.getElementById("backPressNotice");if(notice&&notice.parentNode)notice.parentNode.removeChild(notice);})();},2200);
   return;
  }
  backPressPending=false;clearTimeout(backPressReset);
