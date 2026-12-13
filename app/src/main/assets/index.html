@@ -75,7 +75,6 @@ let currentTab="home";\nlet selectedGenre="Todos";
 let playlistItems=[];
 
 const content=document.getElementById("content");
-const pageLabel=document.getElementById("pageLabel");
 
 function setTab(tab) {
  currentTab=tab;
@@ -83,15 +82,6 @@ function setTab(tab) {
  document.querySelectorAll("[data-tab]").forEach(b=>{
   b.classList.toggle("active",b.dataset.tab===tab);
  });
-
- pageLabel.textContent={
-  home:"INÍCIO",
-  filmes:"FILMES",
-  series:"SÉRIES",
-  kids:"KIDS",
-  canais:"CANAIS",
-  settings:"CONFIGURAÇÕES"
- }[tab]||"STREAMINGTV";
 
  render();
 }
@@ -128,7 +118,6 @@ function renderHome() {
  });
 }
 
-let selectedGenre="Todos";
 function renderCategory(title) {
  const relevant=playlistItems.filter(item=>{
   const group=(item.group||"Outros").toLowerCase();
