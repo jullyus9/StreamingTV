@@ -703,51 +703,50 @@ function renderCategory(title) {
   window.StreamingBridge.loadXtreamCategory(section,selectedCategoryId);
 }
 function showCategoryItems(data,section) {
- const items=document.getElementById("catalogItems");
- const status=document.getElementById("categoryStatus");
+ const items=document.getElementById("catalogItems"),status=document.getElementById("categoryStatus");
  if(!items)return;
  if(status)status.textContent=data.length+" conteúdo(s)";
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
  if(section==="live"){
   const list=document.createElement("div");list.className="live-channel-list";items.appendChild(list);
-  const count=document.getElementById("categoryStatus");
-  if(count)count.textContent=data.length+" CANAIS";
-   // Renderização progressiva para reduzir o trabalho inicial do WebView.
-   const batchSize=60;
-   let rendered=0;
-   const renderNextBatch=()=>{
-    const limit=Math.min(rendered+batchSize,data.length);
-    for(let index=rendered;index<limit;index++){
-     const item=data[index];
-     const b=document.createElement("button");b.className="live-channel";
-     b.setAttribute("type","button");b.setAttribute("aria-label","Canal "+(index+1)+": "+(item.name||"Canal"));
-     const number=document.createElement("span");number.className="channel-number";number.textContent=String(index+1).padStart(2,"0");
-     const name=document.createElement("span");name.className="channel-name";name.textContent=item.name||"Canal";
-     const play=document.createElement("span");play.className="channel-play";play.textContent="▶";
-     b.append(number,name,play);
-     b.onclick=()=>{
-      if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")
-       window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
-      else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
-       window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
-      else if(count)count.textContent="Player nativo indisponível nesta versão.";
-     };
-     list.appendChild(b);
-    }
-    rendered=limit;
-    if(rendered<data.length){
-     const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="CARREGAR MAIS CANAIS";
-     more.onclick=()=>{more.remove();renderNextBatch();};
-     list.appendChild(more);
-    }
-   };
-   renderNextBatch();
-   return;
-  }
-  if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
-   showCategoryItems(xtreamCache[section+":"+categoryId],section);
- }catch(e){console.error("Falha ao exibir categoria",e);}
+  const count=document.getElementById("categoryStatus");if(count)count.textContent=data.length+" CANAIS";
+  const batchSize=60;let rendered=0;
+  const renderNextBatch=()=>{
+   const limit=Math.min(rendered+batchSize,data.length);
+   for(let index=rendered;index<limit;index++){
+    const item=data[index],button=document.createElement("button");button.className="live-channel";
+    button.setAttribute("type","button");button.setAttribute("aria-label","Canal "+(index+1)+": "+(item.name||"Canal"));
+    const number=document.createElement("span");number.className="channel-number";number.textContent=String(index+1).padStart(2,"0");
+    const name=document.createElement("span");name.className="channel-name";name.textContent=item.name||"Canal";
+    const play=document.createElement("span");play.className="channel-play";play.textContent="▶";button.append(number,name,play);
+    button.onclick=()=>{
+     if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
+     else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
+     else if(count)count.textContent="Player nativo indisponível nesta versão.";
+    };
+    list.appendChild(button);
+   }
+   rendered=limit;
+   if(rendered<data.length){const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="CARREGAR MAIS CANAIS";more.onclick=()=>{more.remove();renderNextBatch();};list.appendChild(more);}
+  };
+  renderNextBatch();return;
+ }
+ const grid=document.createElement("div");grid.className="poster-grid";items.appendChild(grid);
+ data.forEach(item=>{
+  const button=document.createElement("button");button.className="poster-card";
+  if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="Capa de "+(item.name||"conteúdo");img.loading="lazy";img.onerror=()=>{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";img.replaceWith(ph);};button.appendChild(img);}
+  else{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";button.appendChild(ph);}
+  const label=document.createElement("span");label.className="poster-name";label.textContent=item.name||"Conteúdo";button.appendChild(label);button.onclick=()=>openContentDetails(item,section);grid.appendChild(button);
+ });
+}
+window.onXtreamCategories=function(raw){
+ try{const data=typeof raw==="string"?JSON.parse(raw):raw;xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;selectedCategoryBySection={live:null,movie:null,series:null};const status=document.getElementById("connectionStatus");if(status)status.textContent="Conectado! Categorias carregadas.";document.body.classList.add("connected");setTab("home");}
+ catch(e){console.error(e);}
+};
+window.onXtreamCategoryItems=function(section,categoryId,raw){
+ try{const data=typeof raw==="string"?JSON.parse(raw):raw;xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];if(currentTab==="home"&&section==="movie"){renderHome(xtreamCache[section+":"+categoryId]);return;}if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)showCategoryItems(xtreamCache[section+":"+categoryId],section);}
+ catch(e){console.error("Falha ao exibir categoria",e);}
 };
 window.onXtreamCategoryError=function(section,categoryId,message){
   const status=document.getElementById("categoryStatus");
