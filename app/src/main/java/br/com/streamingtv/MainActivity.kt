@@ -2,6 +2,9 @@
 package br.com.streamingtv
 
 import android.app.Activity
+import android.util.JsonReader
+import android.util.JsonToken
+import java.io.InputStreamReader
 import android.os.Bundle
 import android.view.View
 import android.webkit.JavascriptInterface
@@ -160,11 +163,11 @@ class MainActivity : Activity() {
         }
         worker.execute {
             try {
-                fun api(action: String? = null, categoryId: String? = null): Any {
+                fun api(action: String? = null, categoryId: String? = null, maxArrayItems: Int? = null): Any {
                     val query = StringBuilder("username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}")
                     if (action != null) query.append("&action=").append(java.net.URLEncoder.encode(action, "UTF-8"))
                     if (!categoryId.isNullOrBlank()) query.append("&category_id=").append(java.net.URLEncoder.encode(categoryId, "UTF-8"))
-                    return requestJson(URL("$base/player_api.php?$query"))
+                    return requestJson(URL("$base/player_api.php?$query"), maxArrayItems)
                 }
                 val auth = api() as? JSONObject ?: throw IllegalStateException("Resposta de autenticação inválida.")
                 val userInfo = auth.optJSONObject("user_info")
@@ -182,11 +185,11 @@ class MainActivity : Activity() {
                         categories.optJSONObject(index)?.optString("category_id")?.takeIf { it.isNotBlank() && it != "null" }
                     }
                     val batches: List<Pair<String?, JSONArray>> = if (categoryIds.isEmpty()) {
-                        listOf(null to (api(action) as? JSONArray
+                        listOf(null to (api(action, null, 400) as? JSONArray
                             ?: throw IllegalStateException("O servidor não retornou a lista de $prefix.")))
                     } else {
                         categoryIds.map { categoryId ->
-                            categoryId to (api(action, categoryId) as? JSONArray
+                            categoryId to (api(action, categoryId, 400) as? JSONArray
                                 ?: JSONArray())
                         }
                     }
@@ -236,44 +239,69 @@ class MainActivity : Activity() {
 
     }
 
-    private fun requestJson(url: URL): Any {
+    // Processa listas grandes de forma incremental, mantendo somente 400 streams por categoria.
+    private fun requestJson(url: URL, maxArrayItems: Int? = null): Any {
         var connection: HttpURLConnection? = null
         try {
             connection = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 20000
-                readTimeout = 30000
+                readTimeout = 60000
                 requestMethod = "GET"
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "StreamingTV/1.1 (Android)")
+                setRequestProperty("User-Agent", "StreamingTV/1.2 (Android)")
                 setRequestProperty("Accept", "application/json")
             }
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("Servidor respondeu HTTP $status.")
-            // Xtream Codes pode retornar catálogos grandes. Removido o antigo
-            // limite fixo de 8 MB, que rejeitava respostas válidas do servidor.
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                val out = StringBuilder()
-                val buffer = CharArray(8192)
-                while (true) {
-                    val count = reader.read(buffer)
-                    if (count < 0) break
-                    out.append(buffer, 0, count)
-                    // Impede que respostas enormes consumam memória excessiva após o parse JSON.
-                    if (out.length > 8_000_000) {
-                        throw IllegalStateException("O catálogo recebido é muito grande para este aparelho. Peça ao servidor uma lista reduzida e tente novamente.")
+            val reader = JsonReader(InputStreamReader(connection.inputStream, Charsets.UTF_8))
+            reader.isLenient = true
+            val result: Any = when (reader.peek()) {
+                JsonToken.BEGIN_ARRAY -> {
+                    val array = JSONArray()
+                    var kept = 0
+                    reader.beginArray()
+                    while (reader.hasNext()) {
+                        if (maxArrayItems != null && kept >= maxArrayItems) reader.skipValue()
+                        else { array.put(readJsonValue(reader)); kept++ }
                     }
+                    reader.endArray()
+                    array
                 }
-                out.toString()
-            }
-            val trimmed = body.trim()
-            return when {
-                trimmed.startsWith("[") -> JSONArray(trimmed)
-                trimmed.startsWith("{") -> JSONObject(trimmed)
+                JsonToken.BEGIN_OBJECT -> readJsonValue(reader)
+                    ?: throw IllegalStateException("Resposta JSON vazia do servidor.")
                 else -> throw IllegalStateException("Resposta inesperada do servidor Xtream Codes.")
             }
-        } finally {
-            connection?.disconnect()
+            reader.close()
+            return result
+        } finally { connection?.disconnect() }
+    }
+
+    private fun readJsonValue(reader: JsonReader): Any? = when (reader.peek()) {
+        JsonToken.BEGIN_OBJECT -> {
+            val obj = JSONObject()
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val key = reader.nextName()
+                obj.put(key, readJsonValue(reader) ?: JSONObject.NULL)
+            }
+            reader.endObject()
+            obj
         }
+        JsonToken.BEGIN_ARRAY -> {
+            val array = JSONArray()
+            reader.beginArray()
+            while (reader.hasNext()) array.put(readJsonValue(reader) ?: JSONObject.NULL)
+            reader.endArray()
+            array
+        }
+        JsonToken.STRING -> reader.nextString()
+        JsonToken.NUMBER -> {
+            val value = reader.nextString()
+            value.toLongOrNull() ?: value.toDoubleOrNull() ?: value
+        }
+        JsonToken.BOOLEAN -> reader.nextBoolean()
+        JsonToken.NULL -> { reader.nextNull(); JSONObject.NULL }
+        else -> throw IllegalStateException("Valor JSON inválido recebido do servidor.")
     }
 
     private fun parseM3u(text: String): JSONArray {
