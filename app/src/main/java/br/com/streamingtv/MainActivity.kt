@@ -160,9 +160,10 @@ class MainActivity : Activity() {
         }
         worker.execute {
             try {
-                fun api(action: String? = null): Any {
+                fun api(action: String? = null, categoryId: String? = null): Any {
                     val query = StringBuilder("username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}")
                     if (action != null) query.append("&action=").append(java.net.URLEncoder.encode(action, "UTF-8"))
+                    if (!categoryId.isNullOrBlank()) query.append("&category_id=").append(java.net.URLEncoder.encode(categoryId, "UTF-8"))
                     return requestJson(URL("$base/player_api.php?$query"))
                 }
                 val auth = api() as? JSONObject ?: throw IllegalStateException("Resposta de autenticação inválida.")
@@ -175,23 +176,42 @@ class MainActivity : Activity() {
                         val c = categories.optJSONObject(i) ?: continue
                         names[c.optString("category_id")] = c.optString("category_name", "Outros")
                     }
-                    val streams = api(action) as? JSONArray ?: throw IllegalStateException("O servidor não retornou a lista de $prefix.")
-                    // Limite defensivo por seção para evitar esgotamento de memória no Android.
-                    for (i in 0 until minOf(streams.length(), 1200)) {
-                        val s = streams.optJSONObject(i) ?: continue
-                        val id = s.optString(if (type == "series") "series_id" else "stream_id")
-                        if (id.isBlank() || id == "null") continue
-                        val category = names[s.optString("category_id")] ?: "Outros"
-                        val item = JSONObject()
-                            .put("name", s.optString("name", prefix))
-                            .put("group", if (type == "live") category else "$prefix • $category")
-                            .put("logo", s.optString(if (type == "series") "cover" else "stream_icon"))
-                            .put("type", type)
-                        if (type != "series") {
-                            val ext = if (type == "live") "ts" else s.optString("container_extension", "mp4").ifBlank { "mp4" }
-                            item.put("url", "$base/$path/$username/$password/$id.$ext")
+                    // Busca por categoria: evita pedir ao servidor um JSON gigantesco
+                    // com todo o catálogo de uma só vez. Mantém no máximo 400 itens por seção.
+                    val categoryIds = (0 until categories.length()).mapNotNull { index ->
+                        categories.optJSONObject(index)?.optString("category_id")?.takeIf { it.isNotBlank() && it != "null" }
+                    }
+                    val batches: List<Pair<String?, JSONArray>> = if (categoryIds.isEmpty()) {
+                        listOf(null to (api(action) as? JSONArray
+                            ?: throw IllegalStateException("O servidor não retornou a lista de $prefix.")))
+                    } else {
+                        categoryIds.map { categoryId ->
+                            categoryId to (api(action, categoryId) as? JSONArray
+                                ?: JSONArray())
                         }
-                        items.put(item)
+                    }
+                    var loadedInSection = 0
+                    for ((requestedCategory, streams) in batches) {
+                        for (i in 0 until streams.length()) {
+                            if (loadedInSection >= 400) break
+                            val s = streams.optJSONObject(i) ?: continue
+                            val id = s.optString(if (type == "series") "series_id" else "stream_id")
+                            if (id.isBlank() || id == "null") continue
+                            val categoryId = s.optString("category_id").ifBlank { requestedCategory ?: "" }
+                            val category = names[categoryId] ?: "Outros"
+                            val item = JSONObject()
+                                .put("name", s.optString("name", prefix))
+                                .put("group", if (type == "live") category else "$prefix • $category")
+                                .put("logo", s.optString(if (type == "series") "cover" else "stream_icon"))
+                                .put("type", type)
+                            if (type != "series") {
+                                val ext = if (type == "live") "ts" else s.optString("container_extension", "mp4").ifBlank { "mp4" }
+                                item.put("url", "$base/$path/$username/$password/$id.$ext")
+                            }
+                            items.put(item)
+                            loadedInSection++
+                        }
+                        if (loadedInSection >= 400) break
                     }
                 }
                 val liveCats = api("get_live_categories") as? JSONArray ?: JSONArray()
