@@ -30,3 +30,8 @@ android {
     }
 }
 
+dependencies {
+    // Player nativo para HLS, MPEG-TS e vídeos VOD.
+    implementation("androidx.media3:media3-exoplayer:1.6.1")
+    implementation("androidx.media3:media3-ui:1.6.1")
+}
