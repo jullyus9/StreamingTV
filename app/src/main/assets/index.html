@@ -278,6 +278,7 @@ function renderContentDetails(raw){
  const item=selectedContentItem;
  const area=document.getElementById("catalogItems");
  if(!item||!area)return;
+ if(data.error){area.innerHTML="<div class='empty'>"+escapeHtml(data.error)+"</div><button class='back-button' id='detailsBack'>← VOLTAR À LISTA</button>";document.getElementById("detailsBack").onclick=()=>renderCategory(currentTab.toUpperCase());return;}
  const info=data.info||{};
  const title=item.name||info.name||"Conteúdo";
  const plot=info.plot||info.description||"Sinopse não disponível neste servidor.";
