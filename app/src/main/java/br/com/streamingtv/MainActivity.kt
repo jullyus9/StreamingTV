@@ -263,7 +263,6 @@ class MainActivity : Activity() {
             }
         }
     }
-    }
 
     @JavascriptInterface
     fun getXtreamDetails(section: String, contentId: String) {
@@ -319,6 +318,8 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
     }
 
     // Processa respostas JSON em fluxo para reduzir o uso de memória.
