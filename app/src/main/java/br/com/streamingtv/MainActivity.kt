@@ -145,6 +145,99 @@ class MainActivity : Activity() {
                 }
             }
         }
+    @JavascriptInterface
+    fun connectXtream(serverInput: String, username: String, password: String) {
+        val normalized = serverInput.trim().trimEnd('/')
+        val base = if (normalized.startsWith("http://", true) || normalized.startsWith("https://", true)) normalized else "http://$normalized"
+        val parsed = runCatching { URL(base) }.getOrNull()
+        if (parsed == null || parsed.host.isBlank() || (parsed.protocol != "http" && parsed.protocol != "https")) {
+            notifyPage(false, "Endereço do servidor inválido. Informe domínio ou IP, com ou sem porta.", JSONArray())
+            return
+        }
+        if (username.isBlank() || password.isBlank()) {
+            notifyPage(false, "Informe usuário e senha do Xtream Codes.", JSONArray())
+            return
+        }
+        worker.execute {
+            try {
+                fun api(action: String? = null): Any {
+                    val query = StringBuilder("username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}")
+                    if (action != null) query.append("&action=").append(java.net.URLEncoder.encode(action, "UTF-8"))
+                    return requestJson(URL("$base/player_api.php?$query"))
+                }
+                val auth = api() as? JSONObject ?: throw IllegalStateException("Resposta de autenticação inválida.")
+                val userInfo = auth.optJSONObject("user_info")
+                if (userInfo == null || userInfo.optInt("auth", 0) != 1) throw IllegalStateException("Usuário ou senha não aceitos pelo servidor.")
+                val items = JSONArray()
+                fun appendStreams(action: String, type: String, categories: JSONArray, prefix: String, path: String) {
+                    val names = mutableMapOf<String, String>()
+                    for (i in 0 until categories.length()) {
+                        val c = categories.optJSONObject(i) ?: continue
+                        names[c.optString("category_id")] = c.optString("category_name", "Outros")
+                    }
+                    val streams = api(action) as? JSONArray ?: throw IllegalStateException("O servidor não retornou a lista de $prefix.")
+                    for (i in 0 until minOf(streams.length(), 10000)) {
+                        val s = streams.optJSONObject(i) ?: continue
+                        val id = s.optString(if (type == "series") "series_id" else "stream_id")
+                        if (id.isBlank() || id == "null") continue
+                        val category = names[s.optString("category_id")] ?: "Outros"
+                        val item = JSONObject()
+                            .put("name", s.optString("name", prefix))
+                            .put("group", if (type == "live") category else "$prefix • $category")
+                            .put("logo", s.optString(if (type == "series") "cover" else "stream_icon"))
+                            .put("type", type)
+                        if (type != "series") {
+                            val ext = if (type == "live") "ts" else s.optString("container_extension", "mp4").ifBlank { "mp4" }
+                            item.put("url", "$base/$path/$username/$password/$id.$ext")
+                        }
+                        items.put(item)
+                    }
+                }
+                val liveCats = api("get_live_categories") as? JSONArray ?: JSONArray()
+                appendStreams("get_live_streams", "live", liveCats, "Canais", "live")
+                val movieCats = api("get_vod_categories") as? JSONArray ?: JSONArray()
+                appendStreams("get_vod_streams", "movie", movieCats, "Filmes", "movie")
+                val seriesCats = api("get_series_categories") as? JSONArray ?: JSONArray()
+                appendStreams("get_series", "series", seriesCats, "Séries", "series")
+                if (items.length() == 0) throw IllegalStateException("Login aceito, mas o servidor não retornou conteúdos.")
+                notifyPage(true, "Conectado! ${items.length()} itens carregados.", items)
+            } catch (e: Exception) {
+                val message = when (e) {
+                    is java.net.SocketTimeoutException -> "Tempo limite esgotado. Confira o endereço e tente novamente."
+                    is java.net.UnknownHostException -> "Servidor não encontrado. Confira o domínio ou IP."
+                    else -> e.message ?: "Não foi possível conectar ao servidor."
+                }
+                notifyPage(false, message, JSONArray())
+            }
+        }
+    }
+
+    }
+
+    private fun requestJson(url: URL): Any {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15000
+                readTimeout = 25000
+                requestMethod = "GET"
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "StreamingTV/1.1 (Android)")
+                setRequestProperty("Accept", "application/json")
+            }
+            val status = connection.responseCode
+            if (status !in 200..299) throw IllegalStateException("Servidor respondeu HTTP $status.")
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (body.length > 8 * 1024 * 1024) throw IllegalStateException("Resposta do servidor excede o limite de segurança.")
+            val trimmed = body.trim()
+            return when {
+                trimmed.startsWith("[") -> JSONArray(trimmed)
+                trimmed.startsWith("{") -> JSONObject(trimmed)
+                else -> throw IllegalStateException("Resposta inesperada do servidor Xtream Codes.")
+            }
+        } finally {
+            connection?.disconnect()
+        }
     }
 
     private fun parseM3u(text: String): JSONArray {
