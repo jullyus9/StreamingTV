@@ -227,7 +227,7 @@ function renderSettings() {
   }
   let normalized=server.trim();
   if(!/^https?:\/\//i.test(normalized)) normalized="http://"+normalized;
-  normalized=normalized.replace(/\\/+$/,"");
+  while(normalized.endsWith("/")) normalized=normalized.slice(0,-1);
   try {
    const parsed=new URL(normalized);
    if(!parsed.hostname || !["http:","https:"].includes(parsed.protocol)) throw new Error("Endereço inválido");
