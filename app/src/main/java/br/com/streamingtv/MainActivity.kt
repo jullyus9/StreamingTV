@@ -111,6 +111,23 @@ class MainActivity : Activity() {
     // Alguns aparelhos Android TV não encaminham o botão VOLTAR para onBackPressed.
     // Intercepta o evento físico do controle e entrega ao fluxo de confirmação do app.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Ativa o item focado com um único toque no botão central/OK do controle remoto.
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+            event.keyCode == KeyEvent.KEYCODE_ENTER ||
+            event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
+                ::webView.isInitialized && !isFinishing) {
+                webView.post {
+                    if (!isFinishing && !isDestroyed) {
+                        webView.evaluateJavascript(
+                            "if (window.activateRemoteFocusedElement) window.activateRemoteFocusedElement();",
+                            null
+                        )
+                    }
+                }
+            }
+            return true
+        }
         if ((event.keyCode == KeyEvent.KEYCODE_BACK ||
              event.keyCode == KeyEvent.KEYCODE_ESCAPE ||
              event.keyCode == KeyEvent.KEYCODE_BUTTON_B ||
