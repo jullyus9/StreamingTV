@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.view.KeyEvent
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -14,6 +15,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.ui.PlayerView
+import org.json.JSONArray
 
 /**
  * Reprodução nativa: WebView não decodifica de forma confiável MPEG-TS/HLS.
@@ -21,6 +23,9 @@ import androidx.media3.ui.PlayerView
  */
 class PlayerActivity : Activity() {
     private var player: ExoPlayer? = null
+    private var channelItems = JSONArray()
+    private var channelIndex = -1
+    private var channelTitleView: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +37,8 @@ class PlayerActivity : Activity() {
 
         val url = intent.getStringExtra(EXTRA_URL).orEmpty()
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        channelItems = runCatching { JSONArray(intent.getStringExtra(EXTRA_CHANNELS).orEmpty()) }.getOrDefault(JSONArray())
+        channelIndex = intent.getIntExtra(EXTRA_CHANNEL_INDEX, -1)
         if (url.isBlank() || !(url.startsWith("http://") || url.startsWith("https://"))) {
             Toast.makeText(this, "Endereço de reprodução inválido.", Toast.LENGTH_LONG).show()
             finish()
@@ -55,6 +62,7 @@ class PlayerActivity : Activity() {
             setPadding(20, 14, 20, 14)
             setBackgroundColor(0x99000000.toInt())
         }
+        channelTitleView = titleView
         root.addView(titleView, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT
@@ -85,6 +93,37 @@ class PlayerActivity : Activity() {
         exo.playWhenReady = true
     }
 
+
+    // No player ao vivo: seta para cima avança; seta para baixo volta um canal.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && channelItems.length() > 0 && channelIndex >= 0) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                    switchChannel(channelIndex + 1)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                    switchChannel(channelIndex - 1)
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun switchChannel(nextIndex: Int) {
+        if (nextIndex !in 0 until channelItems.length()) return
+        val item = channelItems.optJSONObject(nextIndex) ?: return
+        val nextUrl = item.optString("url").trim()
+        if (!(nextUrl.startsWith("http://") || nextUrl.startsWith("https://"))) return
+        val nextTitle = item.optString("name", "Canal").ifBlank { "Canal" }
+        channelIndex = nextIndex
+        channelTitleView?.text = nextTitle
+        player?.setMediaItem(MediaItem.fromUri(nextUrl))
+        player?.prepare()
+        player?.playWhenReady = true
+    }
+
     override fun onStop() {
         player?.release()
         player = null
@@ -94,5 +133,7 @@ class PlayerActivity : Activity() {
     companion object {
         const val EXTRA_URL = "stream_url"
         const val EXTRA_TITLE = "stream_title"
+        const val EXTRA_CHANNELS = "live_channels_json"
+        const val EXTRA_CHANNEL_INDEX = "live_channel_index"
     }
 }
