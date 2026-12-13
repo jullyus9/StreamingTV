@@ -542,7 +542,7 @@ function handleBackPress(){
   return;
  }
  backPressPending=false;clearTimeout(backPressReset);
- document.getElementById("backPressNotice")?.remove();
+ (function(){var notice=document.getElementById("backPressNotice");if(notice&&notice.parentNode)notice.parentNode.removeChild(notice);})();
  showExitConfirmation();
 }
 window.handleSystemBack=handleBackPress;
