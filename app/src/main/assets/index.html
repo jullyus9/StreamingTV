@@ -141,6 +141,10 @@ button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:
 
 
 /* Layout lateral Neon Play — azul neon */
+.intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#05030d}
+.intro-stars,.intro-orbit,.intro-logo,.intro-line,.intro-caption,.intro-tag,.intro-bubble{z-index:1}
+#intro:has(.intro-video:not([style*="display: none"])) .intro-video{opacity:.88}
+#intro:has(.intro-video:not([style*="display: none"])) .intro-stars{opacity:.18}
 .app{min-height:100vh;display:flex;flex-direction:row;background:transparent}
 .sidebar{display:none;flex:0 0 226px;width:226px;min-height:100vh;position:sticky;top:0;height:100vh;padding:22px 14px 16px;background:linear-gradient(180deg,#100821,#090b1c 75%,#071322);border-right:1px solid #234a70;box-shadow:8px 0 28px #0006;flex-direction:column;gap:26px;z-index:20}
 body.connected .sidebar{display:flex}
@@ -177,12 +181,14 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
  .content{padding:14px}
 }
 @media(min-width:761px){body.connected .sidebar{display:flex}}
-\n</style>
+
+</style>
 </head>
 
 <body>
 
 <div id="intro">
+ <video id="introVideo" class="intro-video" autoplay muted playsinline preload="auto"><source src="intro.mp4" type="video/mp4"></video>
  <div class="intro-stars"></div>
  <div class="intro-orbit"></div>
  <div class="intro-bubble one"></div><div class="intro-bubble two"></div><div class="intro-bubble three"></div>
@@ -277,7 +283,8 @@ document.addEventListener("keydown",event=>{
  if(event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack"){
   if(document.activeElement&&document.activeElement.tagName==="INPUT")return;
   if(detailViewOpen){event.preventDefault();detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
-  if(currentTab==="settings"){event.preventDefault();setTab(previousTab||"home",false);return;}\n  if(currentTab==="connect"){event.preventDefault();return;}
+  if(currentTab==="settings"){event.preventDefault();setTab(previousTab||"home",false);return;}
+  if(currentTab==="connect"){event.preventDefault();return;}
   if(currentTab!=="home"){event.preventDefault();setTab("home");}
  }
 });
@@ -405,8 +412,9 @@ window.onXtreamCategories=function(raw){
   const data=typeof raw==="string"?JSON.parse(raw):raw;
   xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;selectedCategoryBySection={live:null,movie:null,series:null};
   const status=document.getElementById("connectionStatus");
-  if(status)status.textContent="Conectado! Categorias carregadas. Escolha uma categoria.";
-  setTab("canais");
+  if(status)status.textContent="Conectado! Categorias carregadas.";
+  document.body.classList.add("connected");
+  setTab("home");
  }catch(e){console.error(e);}
 };
 window.onXtreamCategoryItems=function(section,categoryId,raw){
@@ -465,9 +473,9 @@ window.onXtreamSeriesError=function(seriesId,message){
  if(status)status.textContent=message||"Erro ao carregar episódios.";
 };
 
-function renderSettings() {
+function renderSettings(isInitial=false) {
  content.innerHTML=`
- <h1>Configurações do servidor</h1>
+ <div class="connection-heading"><div class="eyebrow">NEON PLAY · CONEXÃO</div><h1>${isInitial?"Conecte-se para continuar":"Configurações do servidor"}</h1><p class="small">${isInitial?"Informe os dados do seu servidor para acessar o aplicativo.":"Atualize os dados de acesso do seu servidor."}</p></div>
  <div class="panel">
  <p class="small">Informe os dados do seu serviço autorizado.</p>
  <label for="xtServer">Servidor (com ou sem porta)</label>
@@ -490,7 +498,8 @@ function renderSettings() {
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
 
- const backHome=document.getElementById("backHome");\n if(backHome)backHome.onclick=()=>setTab(previousTab||"home",false);
+ const backHome=document.getElementById("backHome");
+ if(backHome)backHome.onclick=()=>setTab(previousTab||"home",false);
 
  document.getElementById("connectBtn").onclick=()=>{
   const server=document.getElementById("xtServer").value.trim();
@@ -560,15 +569,16 @@ window.onPlaylistLoaded=function(raw) {
 function renderChannels() { renderCategory("TV AO VIVO"); }
 
 function render() {
- if(currentTab==="home") renderHome();
- else if(currentTab==="settings") renderSettings();
+ if(currentTab==="connect") renderSettings(true);
+ else if(currentTab==="home") renderHome();
+ else if(currentTab==="settings") renderSettings(false);
  else if(currentTab==="canais") renderChannels();
  else renderCategory(currentTab.toUpperCase());
 }
 
 render();
 // Mantém a abertura como uma camada independente e em tela cheia.
-(()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.display="flex";const finish=()=>{splash.classList.add("intro-exit");window.setTimeout(()=>splash.remove(),750);};window.setTimeout(finish,6200);})();
+(()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.display="flex";const finish=()=>{splash.classList.add("intro-exit");window.setTimeout(()=>splash.remove(),750);};const video=document.getElementById("introVideo");if(video){video.addEventListener("ended",finish,{once:true});video.addEventListener("error",()=>{video.style.display="none";window.setTimeout(finish,6200);},{once:true});const p=video.play();if(p&&p.catch)p.catch(()=>{video.style.display="none";window.setTimeout(finish,6200);});}else window.setTimeout(finish,6200);})();
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
