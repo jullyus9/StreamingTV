@@ -214,6 +214,39 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
 #intro #introArtwork{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#020202}
 #intro.intro-exit{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 @media(prefers-reduced-motion:reduce){#intro{transition:none!important}}
+
+/* Tela inicial: amostras visuais, sem botão redundante de configurar servidor. */
+.home-hero{min-height:190px;padding:24px 28px}
+.home-hero .hero-brand-name{font-size:clamp(28px,4vw,42px)}
+.home-samples{margin-top:26px}
+.sample-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sample-heading h2{margin:5px 0 0;font-size:clamp(18px,2.4vw,23px)}
+.sample-more{border:1px solid #60408a;border-radius:8px;padding:8px 11px;background:#15102a;color:#8feaff;font-size:11px;font-weight:900;white-space:nowrap}
+.sample-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.sample-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:7px;border:1px solid #493064;border-radius:12px;background:linear-gradient(145deg,#1c1234,#0d1226);color:#fff;text-align:left;overflow:hidden}
+.sample-art{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:2/2.35;min-height:130px;padding:12px;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 70% 25%,#35e8ff55,transparent 35%),linear-gradient(145deg,#182c55,#090817 70%)}
+.sample-art:before{content:"";position:absolute;inset:15% 12%;border:1px solid #ffffff44;border-radius:50%;transform:rotate(-25deg) scaleY(.45);box-shadow:0 0 28px #35e8ff22}
+.sample-art small,.sample-art strong,.sample-art em{position:relative;z-index:1}
+.sample-art small{font-size:8px;letter-spacing:1.2px;color:#b9efff}
+.sample-art strong{font-size:clamp(16px,2.2vw,25px);line-height:1.02;text-shadow:0 2px 12px #000}
+.sample-art em{font-size:8px;font-style:normal;letter-spacing:1.4px;color:#c5d8ff}
+.sample-space{background:radial-gradient(circle at 50% 38%,#f3c77a66,transparent 18%),radial-gradient(circle at 50% 45%,#35e8ff55,transparent 38%),linear-gradient(160deg,#08152f,#241044 65%,#05030d)}
+.sample-matrix{background:repeating-linear-gradient(90deg,#052b20 0 2px,transparent 2px 17px),linear-gradient(145deg,#061b17,#020504 75%)}
+.sample-dream{background:radial-gradient(circle at 50% 45%,#ff3bd477,transparent 28%),linear-gradient(145deg,#291348,#101a3c 65%,#070512)}
+.sample-chemistry{background:radial-gradient(circle at 72% 25%,#a6f45b66,transparent 25%),linear-gradient(145deg,#1c3526,#11152b 70%)}
+.sample-portal{background:radial-gradient(ellipse at 50% 45%,#ff3bd488,transparent 25%),radial-gradient(ellipse at 50% 45%,#35e8ff55,transparent 48%),linear-gradient(145deg,#121536,#080817)}
+.sample-last{background:radial-gradient(circle at 70% 28%,#d7a86b66,transparent 25%),linear-gradient(145deg,#263b2a,#101827 70%,#080b12)}
+.sample-caption{padding:2px 4px 4px;font-size:12px;font-weight:800}
+.sample-card:hover,.sample-card:focus-visible{border-color:#36f4ff;box-shadow:0 0 14px #36f4ff44}
+.sample-disclaimer{margin:14px 2px 0;color:#a99fc2;font-size:10px;line-height:1.5}
+@media(max-width:560px){.home-hero{min-height:150px;padding:18px 14px}.home-hero p{font-size:13px}.sample-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.sample-card{padding:5px}.sample-art{min-height:108px;padding:8px}.sample-art small{font-size:6px;letter-spacing:.5px}.sample-art strong{font-size:14px}.sample-art em{font-size:6px}.sample-caption{font-size:10px}.sample-heading h2{font-size:17px}.sample-more{font-size:9px;padding:7px 8px}}
+/* Ao focar/posicionar o cursor na lista da direita, recolhe as categorias da esquerda. */
+.live-catalog{grid-template-columns:minmax(0,250px) minmax(0,1fr);transition:grid-template-columns .22s ease}
+.live-categories{opacity:1;visibility:visible;transform:translateX(0);transition:opacity .18s ease,transform .22s ease,visibility .18s ease}
+.live-catalog.focus-right{grid-template-columns:minmax(0,0fr) minmax(0,1fr)}
+.live-catalog.focus-right .live-categories{opacity:0;visibility:hidden;transform:translateX(-10px);pointer-events:none;overflow:hidden;padding-left:0;padding-right:0;border-width:0}
+@media(max-width:560px){.live-catalog{grid-template-columns:minmax(0,116px) minmax(0,1fr)}.live-catalog.focus-right{grid-template-columns:minmax(0,0fr) minmax(0,1fr)}}
+
 </style>
 </head>
 
@@ -258,7 +291,22 @@ let selectedCategoryId=null;
 let selectedCategoryBySection={live:null,movie:null,series:null};
 let loadingCategory=false,selectedContentItem=null,selectedContentSection="movie",detailViewOpen=false,previousTab="home";
 
+
 const content=document.getElementById("content");
+function updateLivePanelFocus(target){
+ const catalog=target&&target.closest?target.closest(".live-catalog"):null;
+ if(!catalog)return;
+ const right=!!target.closest(".live-list-panel");
+ catalog.classList.toggle("focus-right",right);
+ const categories=catalog.querySelector(".live-categories");
+ if(categories)categories.setAttribute("aria-hidden",String(right));
+}
+content.addEventListener("focusin",event=>updateLivePanelFocus(event.target));
+content.addEventListener("pointerover",event=>{
+ if(event.target.closest&&event.target.closest(".live-list-panel"))updateLivePanelFocus(event.target);
+ else if(event.target.closest&&event.target.closest(".live-categories"))updateLivePanelFocus(event.target);
+});
+
 
 // Navegação espacial por controle remoto (D-pad): move o foco entre botões e campos.
 function moveRemoteFocus(direction) {
@@ -329,32 +377,41 @@ const settingsFab=document.getElementById("settingsFab");
 if(settingsFab) settingsFab.addEventListener("click",()=>setTab("settings"));
 
 function renderHome() {
+ const movieSamples=[
+  {title:"Interestelar",art:"sample-space",tag:"FICÇÃO CIENTÍFICA"},
+  {title:"Matrix",art:"sample-matrix",tag:"AÇÃO"},
+  {title:"A Origem",art:"sample-dream",tag:"SUSPENSE"}
+ ];
+ const seriesSamples=[
+  {title:"Breaking Bad",art:"sample-chemistry",tag:"DRAMA"},
+  {title:"Stranger Things",art:"sample-portal",tag:"MISTÉRIO"},
+  {title:"The Last of Us",art:"sample-last",tag:"AVENTURA"}
+ ];
+ const makeSamples=(items,section)=>items.map(item=>`
+  <button class="sample-card" type="button" data-go="${section}" aria-label="Explorar ${item.title} no catálogo">
+   <span class="sample-art ${item.art}"><small>NEON PLAY · AMOSTRA</small><strong>${item.title}</strong><em>${item.tag}</em></span>
+   <span class="sample-caption">${item.title}</span>
+  </button>`).join("");
  content.innerHTML=`
- <div class="hero">
-  <div class="hero-brand">
-   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#35e8ff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#35e8ff"/></svg>
-   <div class="hero-brand-name">Streaming<span>TV</span></div>
+  <div class="hero home-hero">
+   <div class="hero-brand">
+    <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#35e8ff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#35e8ff"/></svg>
+    <div class="hero-brand-name">NEON<span> PLAY</span></div>
+   </div>
+   <div class="eyebrow">SEU ENTRETENIMENTO COMEÇA AQUI</div>
+   <p>Explore filmes, séries, programação infantil e canais ao vivo em um só lugar.</p>
   </div>
-  <div class="eyebrow">BEM-VINDO AO</div>
-  <p>Filmes, séries, programação infantil e canais em um só lugar.</p>
-  <button class="primary" id="heroSettings">CONFIGURAR SERVIDOR</button>
- </div>
- <div class="grid">
-  <button class="tile" data-go="filmes">🎬<br>FILMES</button>
-  <button class="tile" data-go="series">▣<br>SÉRIES</button>
-  <button class="tile" data-go="kids">★<br>KIDS</button>
-  <button class="tile" data-go="canais">▶<br>CANAIS</button>
- </div>`;
-
- document.getElementById("heroSettings").onclick=()=>{
-  setTab("settings");
- };
-
- content.querySelectorAll("[data-go]").forEach(b=>{
-  b.onclick=()=>setTab(b.dataset.go);
- });
+  <section class="home-samples" aria-label="Amostras de filmes">
+   <div class="sample-heading"><div><span class="eyebrow">ESCOLHAS PARA VOCÊ</span><h2>Filmes em destaque</h2></div><button class="sample-more" data-go="filmes">VER CATÁLOGO →</button></div>
+   <div class="sample-row">${makeSamples(movieSamples,"filmes")}</div>
+  </section>
+  <section class="home-samples" aria-label="Amostras de séries">
+   <div class="sample-heading"><div><span class="eyebrow">MARATONE SUAS FAVORITAS</span><h2>Séries em destaque</h2></div><button class="sample-more" data-go="series">VER CATÁLOGO →</button></div>
+   <div class="sample-row">${makeSamples(seriesSamples,"series")}</div>
+  </section>
+  <p class="sample-disclaimer">As capas acima são amostras ilustrativas. O conteúdo disponível para reprodução aparece ao abrir o catálogo conectado ao seu servidor.</p>`;
+ content.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>setTab(b.dataset.go));
 }
-
 function renderCategory(title) {
  const section=currentTab==="filmes"?"movie":(currentTab==="series"||currentTab==="kids")?"series":"live";
  const categories=xtreamCategories[section]||[];
