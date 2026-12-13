@@ -261,9 +261,13 @@ class PlayerActivity : Activity() {
     }
 
     private fun setControlsVisible(visible: Boolean) {
+        val wasVisible = controlsVisible
         controlsVisible = visible
         controlsPanel?.visibility = if (visible) View.VISIBLE else View.GONE
-        if (visible) applyImmersiveMode()
+        if (visible) {
+            applyImmersiveMode()
+            if (!wasVisible) playButton?.requestFocus()
+        }
     }
 
     private fun toggleControls() {
@@ -319,22 +323,28 @@ class PlayerActivity : Activity() {
                 return true
             }
             val wasVisible = controlsVisible
+            val controlsHaveFocus = controlsPanel?.findFocus() != null
             setControlsVisible(true)
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    if (wasVisible && channelItems.length() == 0) seekBy(-10_000L)
-                    scheduleHide()
-                    return true
+                    if (wasVisible && !controlsHaveFocus && channelItems.length() == 0) {
+                        seekBy(-10_000L)
+                        return true
+                    }
                 }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (wasVisible && channelItems.length() == 0) seekBy(10_000L)
-                    scheduleHide()
-                    return true
+                    if (wasVisible && !controlsHaveFocus && channelItems.length() == 0) {
+                        seekBy(10_000L)
+                        return true
+                    }
                 }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
-                    togglePlayback()
-                    return true
+                    if (!controlsHaveFocus || event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ||
+                        event.keyCode == KeyEvent.KEYCODE_SPACE) {
+                        togglePlayback()
+                        return true
+                    }
                 }
             }
             if (event.keyCode == KeyEvent.KEYCODE_CHANNEL_UP && channelItems.length() > 0) {
