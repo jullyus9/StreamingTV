@@ -531,18 +531,27 @@ function handleBackPress(){
  if(detailViewOpen){detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
  if(currentTab==="settings"){setTab(previousTab||"home",false);return;}
  if(currentTab==="connect")return;
- if(currentTab!=="home"){setTab("home");return;}
+ if(currentTab!=="home"){
+  setTab("home");
+  backPressPending=true;
+  const notice=document.getElementById("backPressNotice")||document.createElement("div");
+  notice.id="backPressNotice";notice.textContent="Pressione VOLTAR novamente para sair";
+  if(!notice.parentNode)document.body.appendChild(notice);
+  clearTimeout(backPressReset);
+  backPressReset=setTimeout(()=>{backPressPending=false;const current=document.getElementById("backPressNotice");if(current&&current.parentNode)current.parentNode.removeChild(current);},2200);
+  return;
+ }
  if(!backPressPending){
   backPressPending=true;
   const notice=document.createElement("div");
   notice.id="backPressNotice";notice.textContent="Pressione VOLTAR novamente para sair";
   document.body.appendChild(notice);
   clearTimeout(backPressReset);
-  backPressReset=setTimeout(()=>{backPressPending=false;(function(){var notice=document.getElementById("backPressNotice");if(notice&&notice.parentNode)notice.parentNode.removeChild(notice);})();},2200);
+  backPressReset=setTimeout(()=>{backPressPending=false;const current=document.getElementById("backPressNotice");if(current&&current.parentNode)current.parentNode.removeChild(current);},2200);
   return;
  }
  backPressPending=false;clearTimeout(backPressReset);
- (function(){var notice=document.getElementById("backPressNotice");if(notice&&notice.parentNode)notice.parentNode.removeChild(notice);})();
+ const notice=document.getElementById("backPressNotice");if(notice&&notice.parentNode)notice.parentNode.removeChild(notice);
  showExitConfirmation();
 }
 window.handleSystemBack=handleBackPress;
@@ -760,8 +769,16 @@ window.onXtreamCategoryItems=function(section,categoryId,raw){
  }catch(e){console.error("Falha ao exibir categoria",e);}
 };
 window.onXtreamCategoryError=function(section,categoryId,message){
- const status=document.getElementById("categoryStatus");
- if(status)status.textContent=message||"Erro ao carregar categoria.";
+  const status=document.getElementById("categoryStatus");
+  const text=message||"Não foi possível carregar esta categoria.";
+  if(status)status.textContent=text;
+  const currentSection=currentTab==="canais"?"live":currentTab==="filmes"?"movie":(currentTab==="series"||currentTab==="kids")?"series":"";
+  if(currentSection===section&&selectedCategoryId===categoryId){
+   const items=document.getElementById("catalogItems");
+   if(items)items.innerHTML="<div class='empty'>"+escapeHtml(text)+"<br><br>Verifique a conexão com o servidor e tente novamente.</div><button class='secondary' type='button' id='retryCategory'>TENTAR NOVAMENTE</button>";
+   const retry=document.getElementById("retryCategory");
+   if(retry)retry.onclick=function(){if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")window.StreamingBridge.loadXtreamCategory(section,categoryId);};
+  }
 };
 
 
