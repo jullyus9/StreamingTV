@@ -339,6 +339,28 @@ class MainActivity : Activity() {
         }
     }
 
+    // Abre TV ao vivo levando a lista da categoria para permitir troca de canais no player.
+    @JavascriptInterface
+    fun playLiveChannel(url: String, title: String, channelsJson: String, channelIndex: Int) {
+        val channels = runCatching { JSONArray(channelsJson) }.getOrNull() ?: JSONArray()
+        val safeUrl = url.trim()
+        if (!(safeUrl.startsWith("http://") || safeUrl.startsWith("https://"))) {
+            runOnUiThread {
+                android.widget.Toast.makeText(this@MainActivity, "Endereço de reprodução inválido.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            startActivity(android.content.Intent(this@MainActivity, PlayerActivity::class.java).apply {
+                putExtra(PlayerActivity.EXTRA_URL, safeUrl)
+                putExtra(PlayerActivity.EXTRA_TITLE, title)
+                putExtra(PlayerActivity.EXTRA_CHANNELS, channels.toString())
+                putExtra(PlayerActivity.EXTRA_CHANNEL_INDEX, channelIndex)
+            })
+        }
+    }
+
     @JavascriptInterface
     fun loadXtreamSeriesEpisodes(seriesId: String) {
         val base = xtreamBase
