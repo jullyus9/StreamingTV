@@ -263,7 +263,9 @@ class MainActivity : Activity() {
             }
         }
     }
- de forma incremental, mantendo somente 400 streams por categoria.
+    }
+
+    // Processa respostas JSON em fluxo para reduzir o uso de memória.
     private fun requestJson(url: URL, maxArrayItems: Int? = null): Any {
         var connection: HttpURLConnection? = null
         try {
