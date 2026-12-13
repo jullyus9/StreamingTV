@@ -14,7 +14,10 @@ body{overflow-x:hidden}button,input{font:inherit}button{cursor:pointer}button:fo
 .app{min-height:100vh;display:flex;flex-direction:column}.sidebar{display:none}.main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topline{min-height:70px;padding:10px 22px;display:flex;align-items:center;gap:24px;background:#08111a;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:900;white-space:nowrap}.brand span,.logo span{color:var(--yellow)}
-.brand-mark{width:34px;height:34px;flex:none}.main-nav{display:flex;align-items:center;gap:5px;flex:1;overflow-x:auto}
+.brand-mark{width:42px;height:42px;flex:none;filter:drop-shadow(0 0 8px #ffd21c55)}
+.brand-word{font-size:24px;font-weight:900;letter-spacing:-1px;color:#fff}.brand-word span{color:var(--yellow)}
+.hero-brand{display:flex;align-items:center;gap:15px;margin-bottom:12px}.hero-brand svg{width:clamp(58px,9vw,86px);height:auto;filter:drop-shadow(0 0 12px #ffd21c55)}
+.hero-brand-name{font-size:clamp(30px,5vw,48px);font-weight:900;letter-spacing:-2px;color:#fff}.hero-brand-name span{color:var(--yellow)}.main-nav{display:flex;align-items:center;gap:5px;flex:1;overflow-x:auto}
 .tab,.settings-button{background:transparent;color:#fff;border:1px solid transparent;border-radius:8px;padding:12px 13px;font-weight:800;white-space:nowrap}
 .tab.active,.tab:hover{background:#292717;border-color:var(--yellow);color:var(--yellow)}
 .settings-button{margin-left:auto;background:var(--yellow);color:#151515;padding:12px 16px}
@@ -43,7 +46,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 <body>
 
 <div id="intro">
- <div class="logo"><svg viewBox="0 0 64 64" width="62" height="62" style="vertical-align:middle"><rect x="5" y="10" width="54" height="42" rx="7" fill="none" stroke="#ffd21c" stroke-width="4"/><path d="M27 20v22l18-11z" fill="#ffd21c"/></svg> Streaming<span>TV</span></div>
+ <div class="logo"><svg viewBox="0 0 100 100" width="76" height="76" style="vertical-align:middle"><rect x="8" y="18" width="84" height="60" rx="12" fill="#07131d" stroke="#ffd21c" stroke-width="6"/><path d="M42 32v32l27-16z" fill="#ffd21c"/><path d="M34 8l16 10M66 8L50 18" stroke="#ffd21c" stroke-width="5" stroke-linecap="round"/></svg> Streaming<span>TV</span></div>
  <div class="intro-line"></div>
  <div class="intro-caption">TECNOLOGIA E ENTRETENIMENTO</div>
 </div>
@@ -53,7 +56,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
  <div class="topline">
   <div class="brand">
    <svg class="brand-mark" viewBox="0 0 64 64" aria-label="Logotipo StreamingTV"><path d="M8 14h48v36H8z" fill="none" stroke="#ffd21c" stroke-width="5" rx="7"/><path d="M27 22v20l17-10z" fill="#ffd21c"/></svg>
-   <span>StreamingTV</span>
+   <div class="brand-word">Streaming<span>TV</span></div>
   </div>
   <nav class="main-nav" aria-label="Menu principal">
    <button class="tab active" data-tab="home">⌂ HOME</button>
@@ -98,8 +101,15 @@ document.getElementById("settingsBtn").onclick=()=>{
 function renderHome() {
  content.innerHTML=`
  <div class="hero">
+  <div class="hero-brand">
+   <svg viewBox="0 0 100 100" role="img" aria-label="Logotipo StreamingTV">
+    <rect x="8" y="18" width="84" height="60" rx="12" fill="#07131d" stroke="#ffd21c" stroke-width="6"/>
+    <path d="M42 32v32l27-16z" fill="#ffd21c"/>
+    <path d="M34 8l16 10M66 8L50 18" stroke="#ffd21c" stroke-width="5" stroke-linecap="round"/>
+   </svg>
+   <div class="hero-brand-name">Streaming<span>TV</span></div>
+  </div>
   <div class="eyebrow">BEM-VINDO AO</div>
-  <h1>StreamingTV</h1>
   <p>Filmes, séries, programação infantil e canais em um só lugar.</p>
   <button class="primary" id="heroSettings">CONFIGURAR SERVIDOR</button>
  </div>
