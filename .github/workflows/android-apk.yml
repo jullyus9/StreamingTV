@@ -4,7 +4,9 @@ name: Build StreamingTV APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
@@ -17,65 +19,24 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
-      - name: Configurar Java
+      - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Instalar Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Verificar estrutura
-        run: |
-          pwd
-          find . -name AndroidManifest.xml
-          find . -name settings.gradle.kts
+      - name: Dar permissão ao Gradle
+        run: chmod +x gradlew
 
-      - name: Corrigir declaracao XML
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          path = Path("app/src/main/AndroidManifest.xml")
-          content = path.read_text(encoding="utf-8-sig")
-
-          content = re.sub(
-              r'<\?xml\s+[^?]*\?>',
-              '',
-              content,
-              flags=re.IGNORECASE
-          )
-
-          content = content.lstrip('\ufeff \t\r\n')
-
-          declaration = '<?xml version="1.0" encoding="utf-8"?>\n'
-          path.write_text(
-              declaration + content,
-              encoding="utf-8"
-          )
-
-          print("Manifest normalizado.")
-          print(repr(path.read_text(encoding="utf-8")[:150]))
-          PY
-
-      - name: Validar AndroidManifest.xml
-        run: |
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          ET.parse("app/src/main/AndroidManifest.xml")
-          print("MANIFEST XML VALIDO")
-          PY
-
-      - name: Compilar APK
-        run: gradle :app:assembleDebug -Pkotlin.jvm.target.validation.mode=warning --stacktrace
+      - name: Compilar aplicativo
+        run: ./gradlew :app:assembleDebug --stacktrace
 
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
           name: StreamingTV-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
