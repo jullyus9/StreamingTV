@@ -361,8 +361,6 @@ function renderSettings() {
  <h1>Configurações do servidor</h1>
  <div class="panel">
  <p class="small">Informe os dados do seu serviço autorizado.</p>
- <label for="m3uUrl">URL da lista M3U (opcional)</label>
- <input id="m3uUrl" type="url" placeholder="http://servidor/lista.m3u">
  <label for="xtServer">Servidor / endereço com porta</label>
  <input id="xtServer" type="text" placeholder="http://servidor:porta">
  <label for="xtUser">Usuário</label>
@@ -372,7 +370,7 @@ function renderSettings() {
  <button class="primary" id="connectBtn">SALVAR E CONECTAR</button>
  <button class="secondary" id="backHome">VOLTAR</button>
  <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
- <p class="small">A senha não é armazenada pelo aplicativo.</p>
+ <p class="small">Conexão exclusiva Xtream Codes. A senha não é armazenada pelo aplicativo.</p>
  </div>`;
 
  let saved={};
@@ -380,36 +378,34 @@ function renderSettings() {
   saved=JSON.parse(localStorage.getItem("streamingtv_source")||"{}");
  } catch(e) {}
 
- document.getElementById("m3uUrl").value=saved.m3u||"";
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
 
  document.getElementById("backHome").onclick=()=>setTab("home");
 
  document.getElementById("connectBtn").onclick=()=>{
-  const m3u=document.getElementById("m3uUrl").value.trim();
   const server=document.getElementById("xtServer").value.trim();
   const user=document.getElementById("xtUser").value.trim();
   const pass=document.getElementById("xtPass").value;
 
-  let address=m3u;
+  let address="";
 
-  if(!address&&server&&user&&pass) {
+  if(server&&user&&pass) {
    address=server.replace(/\/+$/,"")+
     "/get.php?username="+encodeURIComponent(user)+
     "&password="+encodeURIComponent(pass)+
-    "&type=m3u_plus&output=ts";
+    "&type=m3u_plus&output=mpegts";
   }
 
   const status=document.getElementById("connectionStatus");
 
   if(!address) {
-   status.textContent="Preencha a URL M3U ou os campos servidor, usuário e senha.";
+   status.textContent="Preencha servidor, usuário e senha do Xtream Codes.";
    return;
   }
 
   localStorage.setItem("streamingtv_source",
-   JSON.stringify({m3u,server,user}));
+   JSON.stringify({server,user}));
 
   const bridge=window.StreamingBridge;
 
