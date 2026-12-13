@@ -312,16 +312,38 @@ class MainActivity : Activity() {
         items: JSONArray
     ) {
         runOnUiThread {
-
-            val payload = JSONObject()
-                .put("ok", ok)
-                .put("message", message)
-                .put("items", items)
+            if (!ok) {
+                webView.evaluateJavascript(
+                    "window.onPlaylistComplete && window.onPlaylistComplete(false, ${JSONObject.quote(message)});",
+                    null
+                )
+                return@runOnUiThread
+            }
 
             webView.evaluateJavascript(
-                "window.onPlaylistLoaded && " +
-                "window.onPlaylistLoaded(" +
-                "${JSONObject.quote(payload.toString())});",
+                "window.onPlaylistStart && window.onPlaylistStart(${JSONObject.quote("Recebendo catálogo...")});",
+                null
+            )
+
+            // Envia lotes pequenos para não exceder o limite de avaliação do WebView.
+            val batchSize = 75
+            var start = 0
+            while (start < items.length()) {
+                val batch = JSONArray()
+                val end = minOf(start + batchSize, items.length())
+                for (index in start until end) {
+                    batch.put(items.optJSONObject(index) ?: continue)
+                }
+                val encoded = JSONObject.quote(batch.toString())
+                webView.evaluateJavascript(
+                    "window.onPlaylistChunk && window.onPlaylistChunk($encoded);",
+                    null
+                )
+                start = end
+            }
+
+            webView.evaluateJavascript(
+                "window.onPlaylistComplete && window.onPlaylistComplete(true, ${JSONObject.quote(message)});",
                 null
             )
         }
