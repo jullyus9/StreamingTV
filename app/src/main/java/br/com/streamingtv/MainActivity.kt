@@ -150,6 +150,10 @@ class MainActivity : Activity() {
                 }
             }
         }
+    @Volatile private var xtreamBase: String = ""
+    @Volatile private var xtreamUsername: String = ""
+    @Volatile private var xtreamPassword: String = ""
+
     @JavascriptInterface
     fun connectXtream(serverInput: String, username: String, password: String) {
         val normalized = serverInput.trim().trimEnd('/')
@@ -165,68 +169,30 @@ class MainActivity : Activity() {
         }
         worker.execute {
             try {
-                fun api(action: String? = null, categoryId: String? = null, maxArrayItems: Int? = null): Any {
-                    val query = StringBuilder("username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}")
-                    if (action != null) query.append("&action=").append(java.net.URLEncoder.encode(action, "UTF-8"))
-                    if (!categoryId.isNullOrBlank()) query.append("&category_id=").append(java.net.URLEncoder.encode(categoryId, "UTF-8"))
-                    return requestJson(URL("$base/player_api.php?$query"), maxArrayItems)
-                }
-                val auth = api() as? JSONObject ?: throw IllegalStateException("Resposta de autenticação inválida.")
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
+                val auth = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
+                    ?: throw IllegalStateException("Resposta de autenticação inválida.")
                 val userInfo = auth.optJSONObject("user_info")
-                if (userInfo == null || userInfo.optInt("auth", 0) != 1) throw IllegalStateException("Usuário ou senha não aceitos pelo servidor.")
-                val items = JSONArray()
-                fun appendStreams(action: String, type: String, categories: JSONArray, prefix: String, path: String) {
-                    val names = mutableMapOf<String, String>()
-                    for (i in 0 until categories.length()) {
-                        val c = categories.optJSONObject(i) ?: continue
-                        names[c.optString("category_id")] = c.optString("category_name", "Outros")
-                    }
-                    // Busca por categoria: evita pedir ao servidor um JSON gigantesco
-                    // com todo o catálogo de uma só vez. Mantém no máximo 400 itens por seção.
-                    val categoryIds = (0 until categories.length()).mapNotNull { index ->
-                        categories.optJSONObject(index)?.optString("category_id")?.takeIf { it.isNotBlank() && it != "null" }
-                    }
-                    val batches: List<Pair<String?, JSONArray>> = if (categoryIds.isEmpty()) {
-                        listOf(null to (api(action, null, 400) as? JSONArray
-                            ?: throw IllegalStateException("O servidor não retornou a lista de $prefix.")))
-                    } else {
-                        categoryIds.map { categoryId ->
-                            categoryId to (api(action, categoryId, 400) as? JSONArray
-                                ?: JSONArray())
-                        }
-                    }
-                    var loadedInSection = 0
-                    for ((requestedCategory, streams) in batches) {
-                        for (i in 0 until streams.length()) {
-                            if (loadedInSection >= 400) break
-                            val s = streams.optJSONObject(i) ?: continue
-                            val id = s.optString(if (type == "series") "series_id" else "stream_id")
-                            if (id.isBlank() || id == "null") continue
-                            val categoryId = s.optString("category_id").ifBlank { requestedCategory ?: "" }
-                            val category = names[categoryId] ?: "Outros"
-                            val item = JSONObject()
-                                .put("name", s.optString("name", prefix))
-                                .put("group", if (type == "live") category else "$prefix • $category")
-                                .put("logo", s.optString(if (type == "series") "cover" else "stream_icon"))
-                                .put("type", type)
-                            if (type != "series") {
-                                val ext = if (type == "live") "ts" else s.optString("container_extension", "mp4").ifBlank { "mp4" }
-                                item.put("url", "$base/$path/$username/$password/$id.$ext")
-                            }
-                            items.put(item)
-                            loadedInSection++
-                        }
-                        if (loadedInSection >= 400) break
-                    }
+                if (userInfo == null || userInfo.optInt("auth", 0) != 1)
+                    throw IllegalStateException("Usuário ou senha não aceitos pelo servidor.")
+
+                val live = requestJson(URL("$base/player_api.php?$query&action=get_live_categories")) as? JSONArray ?: JSONArray()
+                val movies = requestJson(URL("$base/player_api.php?$query&action=get_vod_categories")) as? JSONArray ?: JSONArray()
+                val series = requestJson(URL("$base/player_api.php?$query&action=get_series_categories")) as? JSONArray ?: JSONArray()
+                if (live.length() + movies.length() + series.length() == 0)
+                    throw IllegalStateException("Login aceito, mas o servidor não retornou categorias.")
+
+                xtreamBase = base
+                xtreamUsername = username
+                xtreamPassword = password
+                val result = JSONObject()
+                    .put("live", normalizeCategories(live))
+                    .put("movie", normalizeCategories(movies))
+                    .put("series", normalizeCategories(series))
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamCategories && window.onXtreamCategories(${JSONObject.quote(result.toString())});", null)
                 }
-                val liveCats = api("get_live_categories") as? JSONArray ?: JSONArray()
-                appendStreams("get_live_streams", "live", liveCats, "Canais", "live")
-                val movieCats = api("get_vod_categories") as? JSONArray ?: JSONArray()
-                appendStreams("get_vod_streams", "movie", movieCats, "Filmes", "movie")
-                val seriesCats = api("get_series_categories") as? JSONArray ?: JSONArray()
-                appendStreams("get_series", "series", seriesCats, "Séries", "series")
-                if (items.length() == 0) throw IllegalStateException("Login aceito, mas o servidor não retornou conteúdos.")
-                notifyPage(true, "Conectado! ${items.length()} itens carregados.", items)
             } catch (e: Exception) {
                 android.util.Log.e("StreamingTV", "Falha na conexão Xtream Codes", e)
                 val message = when (e) {
@@ -239,9 +205,65 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun normalizeCategories(source: JSONArray): JSONArray {
+        val output = JSONArray()
+        for (i in 0 until source.length()) {
+            val category = source.optJSONObject(i) ?: continue
+            val id = category.optString("category_id")
+            if (id.isBlank() || id == "null") continue
+            output.put(JSONObject().put("id", id).put("name", category.optString("category_name", "Categoria")))
+        }
+        return output
     }
 
-    // Processa listas grandes de forma incremental, mantendo somente 400 streams por categoria.
+    @JavascriptInterface
+    fun loadXtreamCategory(section: String, categoryId: String) {
+        val action = when (section) {
+            "live" -> "get_live_streams"
+            "movie" -> "get_vod_streams"
+            "series" -> "get_series"
+            else -> return
+        }
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        worker.execute {
+            try {
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=$action&category_id=${java.net.URLEncoder.encode(categoryId, "UTF-8")}"
+                val streams = requestJson(URL("$base/player_api.php?$query"), 500) as? JSONArray ?: JSONArray()
+                val items = JSONArray()
+                for (i in 0 until streams.length()) {
+                    val item = streams.optJSONObject(i) ?: continue
+                    val id = item.optString(if (section == "series") "series_id" else "stream_id")
+                    if (id.isBlank() || id == "null") continue
+                    val entry = JSONObject()
+                        .put("id", id)
+                        .put("name", item.optString("name", "Conteúdo"))
+                        .put("group", item.optString("category_name", ""))
+                        .put("logo", item.optString(if (section == "series") "cover" else "stream_icon"))
+                        .put("type", section)
+                    if (section != "series") {
+                        val ext = if (section == "live") "ts" else item.optString("container_extension", "mp4").ifBlank { "mp4" }
+                        entry.put("url", "$base/${if (section == "live") "live" else "movie"}/$username/$password/$id.$ext")
+                    }
+                    items.put(entry)
+                }
+                val payload = JSONObject.quote(items.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamCategoryItems && window.onXtreamCategoryItems(${JSONObject.quote(section)}, ${JSONObject.quote(categoryId)}, $payload);", null)
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Não foi possível carregar esta categoria."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamCategoryError && window.onXtreamCategoryError(${JSONObject.quote(section)}, ${JSONObject.quote(categoryId)}, ${JSONObject.quote(message)});", null)
+                }
+            }
+        }
+    }
+ de forma incremental, mantendo somente 400 streams por categoria.
     private fun requestJson(url: URL, maxArrayItems: Int? = null): Any {
         var connection: HttpURLConnection? = null
         try {
