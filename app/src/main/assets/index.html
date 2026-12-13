@@ -631,7 +631,7 @@ function renderHome(items=[]) {
  document.getElementById("cinemaAllMovies").onclick=()=>setTab("filmes");
  document.querySelectorAll("[data-home-tab]").forEach(button=>button.onclick=()=>setTab(button.dataset.homeTab));
  const grid=document.getElementById("homePromoGrid");
- promos.slice(0,18).forEach((item,index)=>{
+ promos.slice(0,10).forEach((item,index)=>{
   const card=document.createElement("button");card.className="cinema-poster";card.type="button";
   const image=document.createElement("img");image.src=item.logo;image.alt="";image.loading="lazy";image.onerror=()=>image.remove();
   const label=document.createElement("span");label.textContent=item.name||"Filme";
