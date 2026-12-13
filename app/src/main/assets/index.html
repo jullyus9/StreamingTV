@@ -336,6 +336,10 @@ function showCategoryItems(data,section) {
   };
  });
 }
+window.onXtreamPlayerError=function(message){
+ const status=document.getElementById("categoryStatus")||document.getElementById("connectionStatus");
+ if(status)status.textContent=message||"Não foi possível reproduzir este conteúdo.";
+};
 window.onXtreamSeriesInfo=function(raw){
  try{
   const data=typeof raw==="string"?JSON.parse(raw):raw;
