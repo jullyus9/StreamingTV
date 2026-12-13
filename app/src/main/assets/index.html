@@ -278,7 +278,94 @@ body.channels-mode .live-list-panel{margin-left:268px}
 .exit-no{background:#17243a;color:#fff;border:1px solid #54708f}
 .exit-yes{background:linear-gradient(110deg,#168bff,#9b5cff);color:#fff;border:1px solid #8edfff}
 #backPressNotice{position:fixed;left:50%;bottom:28px;z-index:100000;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:13px 18px;border:1px solid #36f4ff;border-radius:10px;background:#10172d;color:#fff;font-size:14px;font-weight:800;text-align:center;box-shadow:0 0 18px #168bff55;white-space:nowrap}
-\n</style>
+\n
+/* NEON PLAY — BLUE DIAMOND CINEMA: camada visual sem alterar a lógica de conexão. */
+:root{
+ --bg:#07111f;--panel:#0d1b2d;--yellow:#168bff;--white:#f5f8fc;--muted:#a8b9cd;--line:#29415e;
+ --diamond-blue:#168bff;--diamond-ice:#dcecff;--diamond-silver:#aebed0;--diamond-deep:#07111f;
+}
+html,body{background:#050d18;color:var(--white)}
+body{background:radial-gradient(ellipse at 12% 0%,#142b48 0%,#07111f 46%,#040912 100%)!important}
+button:focus-visible,button:focus,input:focus-visible,input:focus{outline:3px solid #dcecff;outline-offset:3px;box-shadow:0 0 0 3px #168bff55,0 0 18px #168bff55}
+.topline{background:linear-gradient(100deg,#081626,#10243b 58%,#091626);border-bottom:1px solid #294a70;box-shadow:0 8px 28px #0008}
+.sidebar{background:linear-gradient(180deg,#0c1c30,#081321 76%,#060e19);border-right-color:#294a70}
+.sidebar-brand{border-bottom-color:#29415e}
+.sidebar-brand b,.brand-word span,.hero-brand-name span{color:#8fc8ff;text-shadow:0 0 13px #168bff66}
+.sidebar-brand svg{filter:drop-shadow(0 0 9px #168bff88)}
+.side-nav .tab.active,.side-nav .tab:hover{background:linear-gradient(100deg,#123b63,#142b46);border-color:#398bd4;color:#fff;box-shadow:0 0 15px #168bff33,inset 3px 0 #dcecff}
+.sidebar-bottom .settings-button,.settings-button,.primary{background:linear-gradient(110deg,#126bc1,#168bff 58%,#8fc8ff);color:#fff;border:1px solid #a9d6ff;box-shadow:0 0 16px #168bff33}
+.panel,.genres{background:linear-gradient(150deg,#10233a,#0a1728);border-color:#294a70;box-shadow:0 10px 26px #0005}
+input{background:#071321;border-color:#355575;color:#f5f8fc}
+input:focus{border-color:#8fc8ff;box-shadow:0 0 0 2px #168bff33,0 0 14px #168bff44}
+.genre.active,.genre:hover{background:linear-gradient(100deg,#123b63,#142b46);border-color:#5aaeff;color:#fff;box-shadow:0 0 12px #168bff33}
+.channel{background:linear-gradient(100deg,#10233a,#0b192b);border-color:#29415e}
+.channel:hover,.channel:focus{background:linear-gradient(100deg,#14395d,#102a45);border-color:#8fc8ff;box-shadow:0 0 14px #168bff44}
+.channel img{background:#071321;border-color:#355575}
+.empty{background:#0b192a;border-color:#355575;color:#b9cbe0}
+.status{color:#b9dcff}
+#intro{background:radial-gradient(ellipse at 50% 42%,#183d62 0%,#0c2037 44%,#040912 82%)}
+.intro-stars{background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#8fc8ff 1px,transparent 2px);opacity:.42}
+.intro-orbit{border-color:#8fc8ff88;box-shadow:0 0 28px #168bff22}
+.intro-orbit:before{background:#168bff;box-shadow:0 0 18px #168bff}
+.intro-orbit:after{background:#e6f1ff;box-shadow:0 0 18px #e6f1ff}
+.intro-line{background:linear-gradient(90deg,#168bff,#dcecff,#8fc8ff);box-shadow:0 0 18px #168bff88}
+.intro-tag{color:#dcecff;text-shadow:0 0 12px #168bff77}
+.intro-bubble{border-color:#8fc8ff99;box-shadow:0 0 12px #168bff22}
+.intro-bubble.two{border-color:#e6f1ffaa}
+#settingsFab{background:linear-gradient(110deg,#126bc1,#168bff 58%,#8fc8ff);color:#fff;border-color:#dcecff;box-shadow:0 0 18px #168bff44,0 5px 22px #0009}
+.exit-confirm-card{border-color:#398bd4;background:linear-gradient(145deg,#10233a,#081321);box-shadow:0 0 28px #168bff44}
+.exit-no{background:#14263b;border-color:#54708f}
+.exit-yes{background:linear-gradient(110deg,#126bc1,#168bff);border-color:#a9d6ff}
+#backPressNotice{border-color:#8fc8ff;background:#10233a;box-shadow:0 0 18px #168bff55}
+.live-category.active,.live-category:hover,.live-channel:focus{border-color:#8fc8ff;background:linear-gradient(100deg,#123b63,#142b46);box-shadow:0 0 14px #168bff33}
+.live-categories{transition:opacity .18s ease,transform .18s ease,visibility .18s ease}
+.live-catalog.focus-right .live-categories{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-12px)}
+.live-channel{background:linear-gradient(100deg,#10233a,#0b192b);border-color:#29415e}
+.live-channel:hover,.live-channel:focus{border-color:#8fc8ff;background:linear-gradient(100deg,#14395d,#102a45)}
+/* Home cinematográfica */
+.home-cinema{width:100%;max-width:1500px;margin:0 auto}
+.cinema-hero{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:clamp(300px,42vw,490px);overflow:hidden;border:1px solid #31577e;border-radius:22px;background:linear-gradient(115deg,#102943,#071321 68%,#0c1d32);box-shadow:0 18px 42px #0007}
+.cinema-hero-media{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.cinema-hero-media img{width:100%;height:100%;object-fit:cover;object-position:center 30%;opacity:.72;filter:saturate(.82)}
+.cinema-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#06101df5 0%,#071321d9 42%,#07132166 72%,#07132133),linear-gradient(0deg,#06101df2 0%,transparent 65%)}
+.cinema-hero-copy{position:relative;z-index:1;width:min(720px,100%);padding:clamp(22px,4vw,48px)}
+.cinema-kicker{display:block;color:#9bcfff;font-size:11px;font-weight:900;letter-spacing:2.4px}
+.cinema-hero h1{max-width:680px;margin:12px 0;font-size:clamp(30px,5vw,58px);line-height:1.04;letter-spacing:-1.5px;text-shadow:0 3px 20px #0008}
+.cinema-hero p{max-width:540px;margin:0;color:#d1dfed;font-size:clamp(13px,1.5vw,16px);line-height:1.6}
+.cinema-hero-actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:22px}
+.cinema-primary,.cinema-secondary{min-height:46px;padding:12px 19px;border-radius:9px;font-weight:900;letter-spacing:.3px}
+.cinema-primary{background:linear-gradient(110deg,#126bc1,#168bff 65%,#8fc8ff);color:#fff;border:1px solid #c4e2ff;box-shadow:0 6px 20px #168bff44}
+.cinema-secondary{background:#0b1b2dcc;color:#e8f2ff;border:1px solid #7399bd}
+.cinema-hero-shine{position:absolute;right:-12%;top:-55%;width:45%;height:180%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#dcecff0a,transparent);pointer-events:none}
+.cinema-section{margin-top:28px}
+.cinema-section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.cinema-section-head h2{margin:6px 0 0;font-size:clamp(19px,2.5vw,25px)}
+.cinema-link{background:transparent;border:0;color:#a9d5ff;font-weight:900;padding:9px}
+.cinema-rail{display:flex;gap:13px;overflow-x:auto;padding:3px 2px 14px;scrollbar-width:thin;scrollbar-color:#3e6b96 transparent}
+.cinema-poster{flex:0 0 clamp(112px,13vw,166px);display:flex;flex-direction:column;gap:8px;padding:7px;border:1px solid #294a70;border-radius:12px;background:linear-gradient(150deg,#10243b,#091625);color:#fff;text-align:left;overflow:hidden}
+.cinema-poster img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:7px;background:#0a1728}
+.cinema-poster span{min-height:30px;font-size:12px;font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cinema-poster:focus,.cinema-poster:hover{border-color:#a9d5ff;box-shadow:0 0 16px #168bff55;transform:translateY(-2px)}
+.cinema-empty{padding:20px;color:#b9cbe0;border:1px dashed #355575;border-radius:10px;min-width:260px}
+.cinema-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 6px}
+.cinema-shortcuts button{display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;text-align:left;padding:14px;border:1px solid #294a70;border-radius:12px;background:linear-gradient(145deg,#10243b,#091625);color:#fff}
+.cinema-shortcuts button>span{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#123b63;color:#dcecff;font-size:20px}
+.cinema-shortcuts b{font-size:12px;letter-spacing:.7px}
+.cinema-shortcuts small{margin-top:4px;color:#a8bfd7;font-size:11px}
+.cinema-shortcuts button:focus,.cinema-shortcuts button:hover{border-color:#8fc8ff;box-shadow:0 0 14px #168bff33}
+@media(max-width:650px){
+ .cinema-hero{min-height:330px;border-radius:15px}
+ .cinema-hero:after{background:linear-gradient(90deg,#06101df2,#071321b3 75%),linear-gradient(0deg,#06101df5,transparent 75%)}
+ .cinema-hero-copy{padding:20px 16px}
+ .cinema-hero h1{font-size:30px}
+ .cinema-hero-actions{gap:8px}
+ .cinema-primary,.cinema-secondary{min-height:42px;padding:10px 12px;font-size:11px}
+ .cinema-shortcuts{grid-template-columns:1fr;gap:8px}
+ .cinema-shortcuts button{padding:11px}
+}
+@media(prefers-reduced-motion:reduce){.live-categories,.cinema-poster{transition:none}}
+
+</style>
 </head>
 
 <body>
@@ -461,20 +548,52 @@ if(settingsFab) settingsFab.addEventListener("click",()=>setTab("settings"));
 
 function renderHome(items=[]) {
  const promos=(Array.isArray(items)?items:[]).filter(item=>item&&item.logo);
+ const featured=promos[0]||null;
  content.innerHTML=`
-  <section class="home-promotions" aria-label="Filmes em destaque">
-   <div class="home-promo-grid" id="homePromoGrid"></div>
+  <section class="home-cinema" aria-label="Início Neon Play">
+   <div class="cinema-hero" id="cinemaHero">
+    <div class="cinema-hero-media" id="cinemaHeroMedia"></div>
+    <div class="cinema-hero-copy">
+     <div class="cinema-kicker">NEON PLAY · BLUE DIAMOND</div>
+     <h1 id="cinemaHeroTitle">Uma experiência de cinema em casa</h1>
+     <p id="cinemaHeroDescription">Descubra filmes e séries no seu catálogo, com uma experiência premium na sua televisão.</p>
+     <div class="cinema-hero-actions"><button class="cinema-primary" id="cinemaPlay">▶ ASSISTIR AGORA</button><button class="cinema-secondary" id="cinemaExplore">EXPLORAR FILMES</button></div>
+    </div>
+    <div class="cinema-hero-shine" aria-hidden="true"></div>
+   </div>
+   <section class="cinema-section"><div class="cinema-section-head"><div><span class="cinema-kicker">SELEÇÃO ESPECIAL</span><h2>Em destaque no seu catálogo</h2></div><button class="cinema-link" id="cinemaAllMovies">VER TODOS ›</button></div><div class="cinema-rail" id="homePromoGrid"></div></section>
+   <section class="cinema-shortcuts" aria-label="Atalhos"><button data-home-tab="canais"><span>▣</span><b>TV AO VIVO</b><small>Seus canais em um só lugar</small></button><button data-home-tab="filmes"><span>▶</span><b>FILMES</b><small>Explore seu catálogo</small></button><button data-home-tab="series"><span>▤</span><b>SÉRIES</b><small>Continue sua programação</small></button></section>
   </section>`;
+ const heroMedia=document.getElementById("cinemaHeroMedia");
+ const heroTitle=document.getElementById("cinemaHeroTitle");
+ const heroDescription=document.getElementById("cinemaHeroDescription");
+ if(featured){
+  heroTitle.textContent=featured.name||"Destaque do catálogo";
+  heroDescription.textContent="Disponível no seu catálogo. Prepare a sessão e aproveite a experiência Neon Play.";
+  if(featured.logo){const art=document.createElement("img");art.src=featured.logo;art.alt="";art.loading="eager";art.onerror=()=>art.remove();heroMedia.appendChild(art);}
+ }
+ const play=document.getElementById("cinemaPlay");
+ play.onclick=()=>{
+  if(featured&&featured.url&&window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
+   window.StreamingBridge.playStream(featured.url,featured.name||"Filme");
+  else setTab("filmes");
+ };
+ document.getElementById("cinemaExplore").onclick=()=>setTab("filmes");
+ document.getElementById("cinemaAllMovies").onclick=()=>setTab("filmes");
+ document.querySelectorAll("[data-home-tab]").forEach(button=>button.onclick=()=>setTab(button.dataset.homeTab));
  const grid=document.getElementById("homePromoGrid");
- promos.slice(0,18).forEach(item=>{
-  const image=document.createElement("img");
-  image.className="home-promo-image";
-  image.src=item.logo;
-  image.alt=item.name||"Filme em destaque";
-  image.loading="lazy";
-  image.onerror=()=>image.remove();
-  grid.appendChild(image);
+ promos.slice(0,18).forEach((item,index)=>{
+  const card=document.createElement("button");card.className="cinema-poster";card.type="button";
+  const image=document.createElement("img");image.src=item.logo;image.alt="";image.loading="lazy";image.onerror=()=>image.remove();
+  const label=document.createElement("span");label.textContent=item.name||"Filme";
+  card.append(image,label);
+  card.onclick=()=>{
+   if(item.url&&window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")window.StreamingBridge.playStream(item.url,item.name||"Filme");
+   else setTab("filmes");
+  };
+  grid.appendChild(card);
  });
+ if(!promos.length){const empty=document.createElement("div");empty.className="cinema-empty";empty.textContent="Seu catálogo aparecerá aqui assim que os destaques forem carregados.";grid.appendChild(empty);}
 }
 function loadHomePromotions(){
  const categories=xtreamCategories.movie||[];
