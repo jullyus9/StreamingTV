@@ -64,7 +64,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 
 /* NEON PLAY — identidade visual escolhida */
 :root{
- --bg:#080514;--panel:#140d27;--yellow:#dfff4f;--white:#fff;--muted:#b9b1d2;--line:#39245b;
+ --bg:#080514;--panel:#140d27;--yellow:#168bff;--white:#fff;--muted:#b9b1d2;--line:#39245b;
  --neon-pink:#ff3bd4;--neon-cyan:#36f4ff;--neon-purple:#9b5cff;
 }
 html,body{background:radial-gradient(ellipse at 12% 0%,#241044 0%,#080514 48%,#05030d 100%);color:var(--white)}
@@ -139,7 +139,45 @@ button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:
 .episode-list{display:grid;gap:8px;margin-top:12px}.episode-button,.back-button{width:100%;padding:11px;text-align:left;border:1px solid #493064;border-radius:8px;background:#17102d;color:#fff;margin:5px 0}
 @media(max-width:650px){.detail-card{grid-template-columns:92px minmax(0,1fr);gap:10px;padding:10px}.detail-copy h2{font-size:17px}.detail-plot{font-size:13px}.detail-cover{max-height:180px}}
 
-</style>
+
+/* Layout lateral Neon Play — azul neon */
+.app{min-height:100vh;display:flex;flex-direction:row;background:transparent}
+.sidebar{display:none;flex:0 0 226px;width:226px;min-height:100vh;position:sticky;top:0;height:100vh;padding:22px 14px 16px;background:linear-gradient(180deg,#100821,#090b1c 75%,#071322);border-right:1px solid #234a70;box-shadow:8px 0 28px #0006;flex-direction:column;gap:26px;z-index:20}
+body.connected .sidebar{display:flex}
+.sidebar-brand{display:flex;align-items:center;gap:9px;padding:4px 8px 18px;border-bottom:1px solid #263b5a;font-weight:900;font-size:18px;letter-spacing:-.6px}
+.sidebar-brand svg{width:42px;height:38px;filter:drop-shadow(0 0 9px #168bff88)}
+.sidebar-brand b{color:#36f4ff}
+.side-nav{display:flex;flex-direction:column;gap:7px;overflow-y:auto;flex:1}
+.side-nav .tab,.sidebar-bottom .tab{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 13px;min-height:44px;border:1px solid transparent;border-radius:9px;background:transparent;color:#c8d5e7;font-size:13px;font-weight:800;letter-spacing:.35px}
+.side-nav .tab span,.sidebar-bottom .tab span{width:22px;text-align:center;font-size:17px}
+.side-nav .tab.active,.side-nav .tab:hover{background:linear-gradient(100deg,#092d55,#21103d);border-color:#168bff;color:#fff;box-shadow:0 0 14px #168bff44,inset 3px 0 #36f4ff}
+.sidebar-bottom{border-top:1px solid #263b5a;padding-top:14px}
+.sidebar-bottom .settings-button{margin:0;justify-content:flex-start;min-height:34px;padding:7px 10px;font-size:11px;background:linear-gradient(100deg,#103b68,#31205a);border:1px solid #168bff;color:#fff;box-shadow:none}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{padding:26px;flex:1;min-width:0}
+body:not(.connected) .sidebar{display:none}
+body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5vw,58px) 20px}
+.connection-heading{margin-bottom:18px}
+.connection-heading .eyebrow{letter-spacing:2px}
+.connection-heading h1{margin:8px 0;font-size:clamp(25px,4vw,34px)}
+.panel{max-width:620px}
+#connectBtn{min-width:190px}
+#backHome[hidden]{display:none!important}
+#settingsFab{display:none!important}
+@media(max-width:760px){
+ body.connected .app{flex-direction:column}
+ body.connected .sidebar{position:relative;top:auto;width:100%;height:auto;min-height:0;flex:0 0 auto;padding:10px 10px 8px;border-right:0;border-bottom:1px solid #234a70;gap:8px}
+ .sidebar-brand{padding:0 6px 8px;border-bottom:0;font-size:16px}
+ .sidebar-brand svg{width:34px;height:30px}
+ .side-nav{flex-direction:row;gap:5px;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
+ .side-nav .tab{flex:0 0 auto;width:auto;min-height:38px;padding:8px 10px;font-size:10px;gap:6px}
+ .side-nav .tab span{font-size:14px;width:auto}
+ .sidebar-bottom{border-top:0;padding:0}
+ .sidebar-bottom .settings-button{width:auto;min-height:30px;padding:6px 9px;font-size:10px}
+ .content{padding:14px}
+}
+@media(min-width:761px){body.connected .sidebar{display:flex}}
+\n</style>
 </head>
 
 <body>
@@ -149,14 +187,14 @@ button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:
  <div class="intro-orbit"></div>
  <div class="intro-bubble one"></div><div class="intro-bubble two"></div><div class="intro-bubble three"></div>
  <div class="intro-logo">
-  <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV">
+  <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play">
    <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#b34cff"/></linearGradient></defs>
    <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/>
    <rect x="9" y="42" width="102" height="52" rx="15" fill="#081722" stroke="url(#streamGlow)" stroke-width="5"/>
    <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
    <circle cx="98" cy="54" r="4" fill="#4bdcf4"/>
   </svg>
-  <div>STREAMING<span>TV</span></div>
+  <div>NEON<span> PLAY</span></div>
  </div>
  <div class="intro-line"></div>
  <div class="intro-caption">TECNOLOGIA E ENTRETENIMENTO</div>
@@ -164,29 +202,31 @@ button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:
 </div>
 
 <div class="app">
-<main class="main">
- <div class="topline">
-  <div class="brand">
-   <svg class="brand-mark" viewBox="0 0 100 88" aria-label="Logotipo StreamingTV"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#35e8ff" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#35e8ff"/></svg>
-   <div class="brand-word">Streaming<span>TV</span></div>
+ <aside class="sidebar" aria-label="Navegação principal">
+  <div class="sidebar-brand">
+   <svg viewBox="0 0 100 88" aria-label="Logotipo Neon Play"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#36f4ff" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#168bff" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#168bff"/></svg>
+   <span>NEON <b>PLAY</b></span>
   </div>
-  <nav class="main-nav" aria-label="Menu principal">
-   <button class="tab active" data-tab="home">⌂ HOME</button>
-   <button class="tab" data-tab="canais">▶ TV AO VIVO</button>
-   <button class="tab" data-tab="filmes">🎬 FILMES</button>
-   <button class="tab" data-tab="series">▣ SÉRIES</button>
-   <button class="tab" data-tab="kids">★ KIDS</button>
+  <nav class="side-nav" aria-label="Menu principal">
+   <button class="tab active" data-tab="home"><span>⌂</span> INÍCIO</button>
+   <button class="tab" data-tab="canais"><span>▶</span> TV AO VIVO</button>
+   <button class="tab" data-tab="filmes"><span>🎬</span> FILMES</button>
+   <button class="tab" data-tab="series"><span>▣</span> SÉRIES</button>
+   <button class="tab" data-tab="kids"><span>★</span> INFANTIL</button>
   </nav>
-  <button class="settings-button" id="settingsBtn">⚙ CONFIGURAR</button>
- </div>
- <section class="content" id="content"></section>
-</main>
+  <div class="sidebar-bottom">
+   <button class="tab settings-button" id="settingsBtn"><span>⚙</span> CONFIGURAR</button>
+  </div>
+ </aside>
+ <main class="main">
+  <section class="content" id="content"></section>
+ </main>
 </div>
 
 <script>
 "use strict";
 
-let currentTab="home";
+let currentTab="connect";
 // A tela inicial é sempre a primeira tela após a animação; nunca abrir configurações automaticamente.
 let selectedGenre="Todos";
 let playlistItems=[];
@@ -237,7 +277,7 @@ document.addEventListener("keydown",event=>{
  if(event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack"){
   if(document.activeElement&&document.activeElement.tagName==="INPUT")return;
   if(detailViewOpen){event.preventDefault();detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
-  if(currentTab==="settings"){event.preventDefault();setTab(previousTab||"home",false);return;}
+  if(currentTab==="settings"){event.preventDefault();setTab(previousTab||"home",false);return;}\n  if(currentTab==="connect"){event.preventDefault();return;}
   if(currentTab!=="home"){event.preventDefault();setTab("home");}
  }
 });
@@ -269,7 +309,7 @@ function renderHome() {
  content.innerHTML=`
  <div class="hero">
   <div class="hero-brand">
-   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#35e8ff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#35e8ff"/></svg>
+   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#35e8ff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#35e8ff"/></svg>
    <div class="hero-brand-name">Streaming<span>TV</span></div>
   </div>
   <div class="eyebrow">BEM-VINDO AO</div>
@@ -437,7 +477,7 @@ function renderSettings() {
  <label for="xtPass">Senha</label>
  <input id="xtPass" type="password" autocomplete="current-password">
  <button class="primary" id="connectBtn">SALVAR E CONECTAR</button>
- <button class="secondary" id="backHome">VOLTAR</button>
+ <button class="secondary" id="backHome" ${isInitial?"hidden":""}>VOLTAR</button>
  <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
  <p class="small">Conexão Xtream Codes. A porta é opcional: HTTP usa 80 e HTTPS usa 443 por padrão.</p>
  </div>`;
@@ -450,7 +490,7 @@ function renderSettings() {
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
 
- document.getElementById("backHome").onclick=()=>setTab("home");
+ const backHome=document.getElementById("backHome");\n if(backHome)backHome.onclick=()=>setTab(previousTab||"home",false);
 
  document.getElementById("connectBtn").onclick=()=>{
   const server=document.getElementById("xtServer").value.trim();
