@@ -133,6 +133,12 @@ button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:
  .main-nav{padding:2px 1px 6px;gap:4px}
  .main-nav .tab{padding:9px 8px;min-height:38px}
 }
+
+.detail-card{display:grid;grid-template-columns:minmax(100px,170px) minmax(0,1fr);gap:16px;padding:14px;background:linear-gradient(145deg,#1b1030,#10172d);border:1px solid #60408a;border-radius:12px}
+.detail-cover{width:100%;max-height:260px;object-fit:contain;border-radius:8px}.detail-copy h2{margin:0 0 9px;font-size:21px}.detail-meta{color:#b9b1d2;font-size:13px;margin:8px 0}.detail-plot{line-height:1.5;white-space:pre-wrap}
+.episode-list{display:grid;gap:8px;margin-top:12px}.episode-button,.back-button{width:100%;padding:11px;text-align:left;border:1px solid #493064;border-radius:8px;background:#17102d;color:#fff;margin:5px 0}
+@media(max-width:650px){.detail-card{grid-template-columns:92px minmax(0,1fr);gap:10px;padding:10px}.detail-copy h2{font-size:17px}.detail-plot{font-size:13px}.detail-cover{max-height:180px}}
+
 </style>
 </head>
 
@@ -187,7 +193,8 @@ let playlistItems=[];
 let xtreamCategories={live:[],movie:[],series:[]};
 let xtreamCache={};
 let selectedCategoryId=null;
-let loadingCategory=false;
+let selectedCategoryBySection={live:null,movie:null,series:null};
+let loadingCategory=false,selectedContentItem=null,selectedContentSection="movie",detailViewOpen=false,previousTab="home";
 
 const content=document.getElementById("content");
 
@@ -227,13 +234,16 @@ document.addEventListener("keydown",event=>{
   if(active&&active.tagName==="BUTTON"){event.preventDefault();active.click();}
  }
 
- if((event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack")&&currentTab!=="home"){
-  event.preventDefault();setTab("home");
+ if(event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack"){
+  if(document.activeElement&&document.activeElement.tagName==="INPUT")return;
+  if(detailViewOpen){event.preventDefault();detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
+  if(currentTab==="settings"){event.preventDefault();setTab(previousTab||"home",false);return;}
+  if(currentTab!=="home"){event.preventDefault();setTab("home");}
  }
 });
 
-function setTab(tab) {
- if(currentTab!==tab) selectedGenre="Todos";
+function setTab(tab,remember=true) {
+ if(currentTab!==tab){if(remember&&currentTab!=="settings")previousTab=currentTab;selectedGenre="Todos";detailViewOpen=false;}
  currentTab=tab;
 
  document.querySelectorAll("[data-tab]").forEach(b=>{
@@ -289,7 +299,9 @@ function renderCategory(title) {
   content.innerHTML=`<div class="empty">Conecte seu servidor para carregar as categorias de ${title}.</div>`;
   return;
  }
+ selectedCategoryId=selectedCategoryBySection[section]||selectedCategoryId;
  if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId)) selectedCategoryId=categories[0].id;
+ selectedCategoryBySection[section]=selectedCategoryId;
  const selected=categories.find(c=>c.id===selectedCategoryId);
  content.innerHTML=`<div class="catalog">
   <aside class="genres"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
@@ -300,7 +312,7 @@ function renderCategory(title) {
   const b=document.createElement("button");
   b.className="genre"+(category.id===selectedCategoryId?" active":"");
   b.textContent=category.name;
-  b.onclick=()=>{selectedCategoryId=category.id;renderCategory(title);};
+  b.onclick=()=>{selectedCategoryId=category.id;selectedCategoryBySection[section]=category.id;detailViewOpen=false;renderCategory(title);};
   genreList.appendChild(b);
  });
  const items=document.getElementById("catalogItems");
@@ -344,28 +356,14 @@ function showCategoryItems(data,section) {
    const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";b.appendChild(ph);
   }
   const label=document.createElement("span");label.className="poster-name";label.textContent=item.name||"Conteúdo";b.appendChild(label);
-  if(section==="series"){
-   b.onclick=()=>{
-    const st=document.getElementById("categoryStatus");
-    if(st)st.textContent="Carregando episódios de "+(item.name||"série")+"...";
-    if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamSeriesEpisodes==="function")
-     window.StreamingBridge.loadXtreamSeriesEpisodes(item.id);
-    else if(st)st.textContent="Consulta de episódios indisponível nesta versão.";
-   };
-  }else{
-   b.onclick=()=>{
-    if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
-     window.StreamingBridge.playStream(item.url||"",item.name||"Filme");
-    else if(status)status.textContent="Player nativo indisponível nesta versão.";
-   };
-  }
+  b.onclick=()=>openContentDetails(item,section);
   grid.appendChild(b);
  });
 }
 window.onXtreamCategories=function(raw){
  try{
   const data=typeof raw==="string"?JSON.parse(raw):raw;
-  xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;
+  xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;selectedCategoryBySection={live:null,movie:null,series:null};
   const status=document.getElementById("connectionStatus");
   if(status)status.textContent="Conectado! Categorias carregadas. Escolha uma categoria.";
   setTab("canais");
@@ -383,6 +381,20 @@ window.onXtreamCategoryError=function(section,categoryId,message){
  const status=document.getElementById("categoryStatus");
  if(status)status.textContent=message||"Erro ao carregar categoria.";
 };
+
+
+function escapeHtml(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+function openContentDetails(item,section){selectedContentItem=item;selectedContentSection=section;detailViewOpen=true;const a=document.getElementById("catalogItems");if(!a)return;a.innerHTML="<div class='empty'>Carregando informações do servidor...</div>";if(window.StreamingBridge&&typeof window.StreamingBridge.getXtreamDetails==="function")window.StreamingBridge.getXtreamDetails(section,item.id);else a.innerHTML="<div class='empty'>Consulta de detalhes indisponível nesta versão.</div>";}
+function renderContentDetails(raw){
+ const d=typeof raw==="string"?JSON.parse(raw):raw,item=selectedContentItem,a=document.getElementById("catalogItems");if(!item||!a)return;
+ if(d.error){a.innerHTML="<div class='empty'>"+escapeHtml(d.error)+"</div><button class='back-button' id='detailsBack'>← VOLTAR À LISTA</button>";document.getElementById("detailsBack").onclick=()=>{detailViewOpen=false;renderCategory(currentTab.toUpperCase());};return;}
+ const info=d.info||{},plot=info.plot||info.description||"Sinopse não disponível neste servidor.",year=info.releaseDate||info.releasedate||info.year||"",genre=info.genre||"",cover=info.movie_image||info.cover_big||info.cover||item.logo||"",meta=[year,genre].filter(Boolean).map(escapeHtml).join(" • ");
+ a.innerHTML=`<button class="back-button" id="detailsBack">← VOLTAR À LISTA</button><div class="detail-card">${cover?`<img class="detail-cover" src="${escapeHtml(cover)}" alt="">`:""}<div class="detail-copy"><h2>${escapeHtml(item.name||info.name||"Conteúdo")}</h2><div class="detail-meta">${meta}</div><div class="detail-plot">${escapeHtml(plot)}</div>${selectedContentSection==="movie"?'<button class="primary" id="detailWatch">▶ ASSISTIR</button>':""}</div></div>${selectedContentSection==="series"?'<h3>Episódios</h3><div class="episode-list" id="episodeList"></div>':""}`;
+ document.getElementById("detailsBack").onclick=()=>{detailViewOpen=false;renderCategory(currentTab.toUpperCase());};
+ if(selectedContentSection==="movie")document.getElementById("detailWatch").onclick=()=>window.StreamingBridge&&window.StreamingBridge.playStream&&window.StreamingBridge.playStream(d.url||item.url||"",item.name||"Filme");
+ else{const list=document.getElementById("episodeList"),eps=Array.isArray(d.episodes)?d.episodes:[];if(!eps.length)list.innerHTML="<div class='empty'>Este servidor não retornou episódios para esta série.</div>";eps.forEach(ep=>{const b=document.createElement("button");b.className="episode-button";b.textContent=(ep.season?"Temporada "+ep.season+" · ":"")+(ep.name||ep.title||"Episódio");b.onclick=()=>window.StreamingBridge&&window.StreamingBridge.playStream&&window.StreamingBridge.playStream(ep.url||"",ep.name||ep.title||"Episódio");list.appendChild(b);});}
+}
+window.onXtreamDetails=function(raw){try{renderContentDetails(raw);}catch(e){console.error(e);const a=document.getElementById("catalogItems");if(a)a.innerHTML="<div class='empty'>Não foi possível exibir os detalhes.</div>";}};
 
 window.onXtreamSeriesEpisodes=function(seriesId,raw){
  try{
