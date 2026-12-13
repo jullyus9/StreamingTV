@@ -97,6 +97,15 @@ class MainActivity : Activity() {
             .toString()
     }
 
+    @Deprecated("Use the in-app confirmation flow for the Back action")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && !isFinishing) {
+            webView.evaluateJavascript("window.handleSystemBack && window.handleSystemBack();", null)
+        } else {
+            super.onBackPressed()
+        }
+    }
+
     @Suppress("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -143,6 +152,11 @@ class MainActivity : Activity() {
     }
 
     inner class PlaylistBridge {
+
+        @JavascriptInterface
+        fun closeApp() {
+            runOnUiThread { finish() }
+        }
 
         @JavascriptInterface
         fun getSavedConnection(): String = savedConnectionJson()
