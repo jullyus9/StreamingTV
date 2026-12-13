@@ -32,6 +32,8 @@ class MainActivity : Activity() {
              View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
              View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
 
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(5, 9, 13)))
+        window.decorView.setBackgroundColor(android.graphics.Color.rgb(5, 9, 13))
         webView = WebView(this)
         webView.setBackgroundColor(android.graphics.Color.rgb(5, 9, 13))
 
