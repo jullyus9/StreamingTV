@@ -7,10 +7,15 @@ import android.util.JsonToken
 import java.io.InputStreamReader
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -20,6 +25,9 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private lateinit var rootLayout: FrameLayout
+    private var exoPlayer: ExoPlayer? = null
+    private var playerView: PlayerView? = null
     private val worker = Executors.newSingleThreadExecutor()
 
     @Suppress("SetJavaScriptEnabled")
@@ -52,7 +60,12 @@ class MainActivity : Activity() {
             "StreamingBridge"
         )
 
-        setContentView(webView)
+        rootLayout = FrameLayout(this)
+        rootLayout.addView(webView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(rootLayout)
 
         webView.loadUrl("file:///android_asset/index.html")
     }
@@ -265,6 +278,63 @@ class MainActivity : Activity() {
     }
     }
 
+    @JavascriptInterface
+    fun playXtreamStream(streamUrl: String, title: String) {
+        val parsed = runCatching { URL(streamUrl) }.getOrNull()
+        if (parsed == null || (parsed.protocol != "http" && parsed.protocol != "https")) {
+            runOnUiThread {
+                webView.evaluateJavascript("window.onXtreamPlayerError && window.onXtreamPlayerError('Endereço de reprodução inválido.');", null)
+            }
+            return
+        }
+        runOnUiThread { openNativePlayer(streamUrl, title) }
+    }
+
+    @JavascriptInterface
+    fun loadXtreamSeriesInfo(seriesId: String) {
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        worker.execute {
+            try {
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=get_series_info&series_id=${java.net.URLEncoder.encode(seriesId, "UTF-8")}"
+                val info = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
+                    ?: throw IllegalStateException("Resposta de episódios inválida.")
+                val episodesObject = info.optJSONObject("episodes") ?: JSONObject()
+                val episodes = JSONArray()
+                val seasons = episodesObject.keys()
+                while (seasons.hasNext()) {
+                    val seasonKey = seasons.next()
+                    val seasonEpisodes = episodesObject.optJSONArray(seasonKey) ?: continue
+                    for (i in 0 until seasonEpisodes.length()) {
+                        val ep = seasonEpisodes.optJSONObject(i) ?: continue
+                        val id = ep.optString("id")
+                        if (id.isBlank() || id == "null") continue
+                        val ext = ep.optString("container_extension", "mp4").ifBlank { "mp4" }
+                        val title = ep.optString("title", "Episódio ${i + 1}")
+                        episodes.put(JSONObject()
+                            .put("id", id)
+                            .put("season", seasonKey)
+                            .put("title", title)
+                            .put("url", "$base/series/$username/$password/$id.$ext"))
+                    }
+                }
+                val payload = JSONObject().put("episodes", episodes)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamSeriesInfo && window.onXtreamSeriesInfo(${JSONObject.quote(payload.toString())});", null)
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Não foi possível carregar os episódios."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamPlayerError && window.onXtreamPlayerError(${JSONObject.quote(message)});", null)
+                }
+            }
+        }
+    }
+
     // Processa respostas JSON em fluxo para reduzir o uso de memória.
     private fun requestJson(url: URL, maxArrayItems: Int? = null): Any {
         var connection: HttpURLConnection? = null
@@ -466,7 +536,53 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openNativePlayer(streamUrl: String, title: String) {
+        runCatching {
+            exoPlayer?.release()
+            playerView?.let { rootLayout.removeView(it) }
+            val player = ExoPlayer.Builder(this).build()
+            val view = PlayerView(this).apply {
+                useController = true
+                controllerAutoShow = true
+                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                player = player
+            }
+            exoPlayer = player
+            playerView = view
+            webView.visibility = View.GONE
+            rootLayout.addView(view, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+            player.setMediaItem(MediaItem.fromUri(streamUrl))
+            player.prepare()
+            player.playWhenReady = true
+        }.onFailure {
+            android.util.Log.e("StreamingTV", "Falha ao iniciar reprodução: $title", it)
+            closeNativePlayer()
+            webView.evaluateJavascript("window.onXtreamPlayerError && window.onXtreamPlayerError('Não foi possível iniciar este conteúdo. Confira o formato e a conexão do servidor.');", null)
+        }
+    }
+
+    private fun closeNativePlayer() {
+        runCatching { exoPlayer?.release() }
+        exoPlayer = null
+        playerView?.let { rootLayout.removeView(it) }
+        playerView = null
+        if (::webView.isInitialized) webView.visibility = View.VISIBLE
+    }
+
+    @Deprecated("Deprecated in Android API, retained for device Back compatibility")
+    override fun onBackPressed() {
+        if (playerView != null) {
+            closeNativePlayer()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
     override fun onDestroy() {
+        closeNativePlayer()
         worker.shutdownNow()
 
         if (::webView.isInitialized) {
