@@ -113,7 +113,8 @@ class MainActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if ((event.keyCode == KeyEvent.KEYCODE_BACK ||
              event.keyCode == KeyEvent.KEYCODE_ESCAPE ||
-             event.keyCode == KeyEvent.KEYCODE_BUTTON_B) &&
+             event.keyCode == KeyEvent.KEYCODE_BUTTON_B ||
+             event.keyCode == KeyEvent.KEYCODE_HOME) &&
             event.action == KeyEvent.ACTION_DOWN) {
             if (event.repeatCount == 0) dispatchBackToWebApp()
             return true
@@ -352,11 +353,26 @@ class MainActivity : Activity() {
         val base = xtreamBase
         val username = xtreamUsername
         val password = xtreamPassword
-        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        if (base.isBlank() || username.isBlank() || password.isBlank() || categoryId.isBlank()) {
+            val message = if (categoryId.isBlank()) "Categoria inválida. Escolha outra categoria." else "Conexão não encontrada. Reconecte ao servidor."
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed && ::webView.isInitialized) {
+                    webView.evaluateJavascript("window.onXtreamCategoryError && window.onXtreamCategoryError(${JSONObject.quote(section)}, ${JSONObject.quote(categoryId)}, ${JSONObject.quote(message)});", null)
+                }
+            }
+            return
+        }
         worker.execute {
             try {
                 val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=$action&category_id=${java.net.URLEncoder.encode(categoryId, "UTF-8")}"
-                val streams = requestJson(URL("$base/player_api.php?$query"), 500) as? JSONArray ?: JSONArray()
+                val response = requestJson(URL("$base/player_api.php?$query"), 1500)
+                val streams = response as? JSONArray ?: run {
+                    val details = response as? JSONObject
+                    val reason = details?.optString("message")?.takeIf { it.isNotBlank() }
+                        ?: details?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "O servidor não retornou uma lista de conteúdos válida."
+                    throw IllegalStateException(reason)
+                }
                 val items = JSONArray()
                 for (i in 0 until streams.length()) {
                     val item = streams.optJSONObject(i) ?: continue
@@ -370,7 +386,7 @@ class MainActivity : Activity() {
                         .put("type", section)
                     if (section != "series") {
                         val ext = if (section == "live") "ts" else item.optString("container_extension", "mp4").ifBlank { "mp4" }
-                        entry.put("url", "$base/${if (section == "live") "live" else "movie"}/$username/$password/$id.$ext")
+                        entry.put("url", "$base/${if (section == "live") "live" else "movie"}/${java.net.URLEncoder.encode(username, "UTF-8")}/${java.net.URLEncoder.encode(password, "UTF-8")}/$id.$ext")
                     }
                     items.put(entry)
                 }
