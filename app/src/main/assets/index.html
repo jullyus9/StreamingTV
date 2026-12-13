@@ -499,6 +499,51 @@ button:focus{transform:none!important}
  .live-category .cat-mark{width:24px;height:24px;flex-basis:24px}
 }
 
+
+/* FIX DEFINITIVO TV AO VIVO: painel de categorias sempre visível e abas expandidas na vertical. */
+body.channels-mode .app,
+body.channels-mode .app>.main,
+body.channels-mode .content,
+body.channels-mode .live-catalog{min-height:100vh!important;height:100vh!important;max-height:100vh!important}
+body.channels-mode .content{padding:0!important;overflow:visible!important}
+body.channels-mode .live-catalog{display:grid!important;grid-template-columns:clamp(250px,24vw,340px) minmax(0,1fr)!important;gap:20px!important;align-items:stretch!important;padding:14px!important}
+body.channels-mode .live-categories,
+body.channels-mode .live-catalog.focus-right .live-categories{
+ display:flex!important;flex-direction:column!important;position:fixed!important;
+ left:14px!important;top:14px!important;bottom:14px!important;
+ width:clamp(250px,24vw,340px)!important;height:auto!important;max-height:none!important;
+ opacity:1!important;visibility:visible!important;transform:none!important;
+ pointer-events:auto!important;overflow-y:auto!important;overflow-x:hidden!important;
+ padding:14px!important;margin:0!important;border:1px solid #37658b!important;
+ z-index:999!important;background:#0f1d2d!important;
+}
+body.channels-mode .live-categories h2{flex:0 0 auto!important;font-size:15px!important;margin:4px 10px 14px!important}
+body.channels-mode #genreList{display:flex!important;flex-direction:column!important;gap:9px!important;flex:1 0 auto!important}
+body.channels-mode .live-category{
+ display:flex!important;align-items:center!important;width:100%!important;
+ min-height:clamp(66px,9vh,92px)!important;height:clamp(66px,9vh,92px)!important;
+ flex:0 0 auto!important;margin:0!important;padding:14px 15px!important;
+ gap:12px!important;font-size:clamp(14px,1.25vw,18px)!important;
+ white-space:normal!important;border-radius:11px!important;
+}
+body.channels-mode .live-category .cat-mark{width:34px!important;height:34px!important;flex-basis:34px!important;font-size:18px!important}
+body.channels-mode .live-category .cat-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25!important}
+body.channels-mode .live-list-panel{margin:0 0 0 clamp(280px,26vw,370px)!important;min-width:0!important}
+body.channels-mode .live-catalog.focus-right{grid-template-columns:clamp(250px,24vw,340px) minmax(0,1fr)!important}
+@media(max-width:760px){
+ body.channels-mode .live-catalog{display:block!important;padding:8px!important}
+ body.channels-mode .live-categories,
+ body.channels-mode .live-catalog.focus-right .live-categories{
+  left:8px!important;top:8px!important;bottom:8px!important;
+  width:clamp(190px,38vw,260px)!important;padding:9px!important
+ }
+ body.channels-mode .live-categories h2{font-size:12px!important;margin:4px 5px 10px!important}
+ body.channels-mode #genreList{gap:7px!important}
+ body.channels-mode .live-category{min-height:clamp(58px,8vh,76px)!important;height:clamp(58px,8vh,76px)!important;padding:10px 8px!important;font-size:12px!important;gap:7px!important}
+ body.channels-mode .live-category .cat-mark{width:27px!important;height:27px!important;flex-basis:27px!important;font-size:14px!important}
+ body.channels-mode .live-list-panel{margin-left:clamp(205px,41vw,275px)!important}
+}
+
 </style>
 </head>
 
