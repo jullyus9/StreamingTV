@@ -195,6 +195,11 @@ input {
  color:white;
 }
 video {width:100%;max-height:380px;background:#000;margin-top:12px}
+
+/* Acesso permanente às configurações em telas pequenas */
+#settingsFab{position:fixed;right:14px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;background:#ffd21c;color:#151515;border:2px solid #fff;border-radius:999px;padding:14px 18px;font-weight:900;box-shadow:0 5px 22px #0009;min-height:50px}
+#settingsFab:active{transform:scale(.97)}
+@media(min-width:900px){#settingsFab{display:none}}
 </style>
 </head>
 <body>
@@ -305,6 +310,10 @@ document.querySelectorAll("[data-tab]").forEach(b=>{
 document.getElementById("settingsBtn").onclick=()=>{
  setTab("settings");
 };
+
+
+const settingsFab=document.getElementById("settingsFab");
+if(settingsFab) settingsFab.addEventListener("click",()=>setTab("settings"));
 
 function renderHome() {
  content.innerHTML=`
@@ -466,5 +475,6 @@ function render() {
 render();
 </script>
 
+<button id="settingsFab" type="button" aria-label="Abrir configurações">⚙ CONFIGURAÇÕES</button>
 </body>
 </html>
