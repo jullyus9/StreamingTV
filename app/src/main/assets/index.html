@@ -208,29 +208,19 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
 @media(max-width:560px){.live-catalog{grid-template-columns:116px minmax(0,1fr);gap:8px}.live-categories{padding:6px;border-radius:10px}.live-categories h2{font-size:10px;margin:3px 4px 8px}.live-category{gap:5px;min-height:42px;padding:6px 5px;font-size:10px}.live-category .cat-mark{width:22px;height:22px;flex-basis:22px;font-size:11px}.live-list-head h1{font-size:18px}.live-list-head .live-count{font-size:10px}.live-channel{min-height:52px;padding:8px;gap:7px}.live-channel .channel-number{width:25px;height:25px;flex-basis:25px;font-size:10px}.live-channel .channel-name{font-size:11px}.live-channel-list{gap:7px}}
 @media(min-width:1100px){.live-channel-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+
+/* Abertura estática Black Premium: imagem local em tela cheia, sem vídeo. */
+#intro{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:99999!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;background:#020202!important;opacity:1;visibility:visible;pointer-events:auto;animation:none!important;transition:opacity .55s ease,visibility .55s ease}
+#intro #introArtwork{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#020202}
+#intro.intro-exit{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+@media(prefers-reduced-motion:reduce){#intro{transition:none!important}}
 </style>
 </head>
 
 <body>
 
-<div id="intro">
- <video id="introVideo" class="intro-video" autoplay muted playsinline preload="auto"><source src="intro.mp4" type="video/mp4"></video>
- <div class="intro-stars"></div>
- <div class="intro-orbit"></div>
- <div class="intro-bubble one"></div><div class="intro-bubble two"></div><div class="intro-bubble three"></div>
- <div class="intro-logo">
-  <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play">
-   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#b34cff"/></linearGradient></defs>
-   <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/>
-   <rect x="9" y="42" width="102" height="52" rx="15" fill="#081722" stroke="url(#streamGlow)" stroke-width="5"/>
-   <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
-   <circle cx="98" cy="54" r="4" fill="#4bdcf4"/>
-  </svg>
-  <div>NEON<span> PLAY</span></div>
- </div>
- <div class="intro-line"></div>
- <div class="intro-caption">TECNOLOGIA E ENTRETENIMENTO</div>
- <div class="intro-tag">SUA DIVERSÃO COMEÇA AQUI!</div>
+<div id="intro" role="img" aria-label="Neon Play Black Premium">
+ <img id="introArtwork" src="intro-static.svg" alt="NEON PLAY PREMIUM">
 </div>
 
 <div class="app">
@@ -624,8 +614,8 @@ function render() {
 }
 
 render();
-// Mantém a abertura como uma camada independente e em tela cheia.
-(()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.display="flex";let finished=false;let removeTimer=0;const finish=()=>{if(finished)return;finished=true;window.clearTimeout(watchdog);splash.classList.add("intro-exit");removeTimer=window.setTimeout(()=>splash.remove(),750);};const video=document.getElementById("introVideo");const fallback=()=>{if(video)video.style.display="none";finish();};const watchdog=window.setTimeout(fallback,8000);if(video){video.addEventListener("ended",finish,{once:true});video.addEventListener("error",fallback,{once:true});const p=video.play();if(p&&p.catch)p.catch(fallback);}else window.setTimeout(finish,1200);window.addEventListener("pagehide",()=>{window.clearTimeout(watchdog);window.clearTimeout(removeTimer);},{once:true});})();
+// Abertura estática com limite absoluto de 8 segundos e saída idempotente.
+(()=>{const splash=document.getElementById("intro");if(!splash)return;let finished=false;let removeTimer=0;const finish=()=>{if(finished)return;finished=true;window.clearTimeout(watchdog);splash.classList.add("intro-exit");removeTimer=window.setTimeout(()=>{if(splash.isConnected)splash.remove();},600);};const watchdog=window.setTimeout(finish,8000);const artwork=document.getElementById("introArtwork");if(artwork)artwork.addEventListener("error",finish,{once:true});window.addEventListener("pagehide",()=>{window.clearTimeout(watchdog);window.clearTimeout(removeTimer);},{once:true});})();
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
