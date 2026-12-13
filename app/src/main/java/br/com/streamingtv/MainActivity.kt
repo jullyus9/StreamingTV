@@ -323,6 +323,17 @@ class MainActivity : Activity() {
 
     @JavascriptInterface
     fun playStream(url: String, title: String) {
+        launchPlayer(url, title, null, -1)
+    }
+
+    // Abre um canal ao vivo com a lista da categoria para permitir CH+/CH- e setas ↑/↓.
+    @JavascriptInterface
+    fun playLiveChannel(url: String, title: String, channelsJson: String, channelIndex: Int) {
+        val channels = runCatching { JSONArray(channelsJson) }.getOrNull()
+        launchPlayer(url, title, channels, channelIndex)
+    }
+
+    private fun launchPlayer(url: String, title: String, channels: JSONArray?, channelIndex: Int) {
         val safeUrl = url.trim()
         if (!(safeUrl.startsWith("http://") || safeUrl.startsWith("https://"))) {
             runOnUiThread {
@@ -335,6 +346,10 @@ class MainActivity : Activity() {
             startActivity(android.content.Intent(this@MainActivity, PlayerActivity::class.java).apply {
                 putExtra(PlayerActivity.EXTRA_URL, safeUrl)
                 putExtra(PlayerActivity.EXTRA_TITLE, title)
+                if (channels != null && channelIndex >= 0) {
+                    putExtra(PlayerActivity.EXTRA_CHANNELS, channels.toString())
+                    putExtra(PlayerActivity.EXTRA_CHANNEL_INDEX, channelIndex)
+                }
             })
         }
     }
