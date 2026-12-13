@@ -878,11 +878,25 @@ function renderCategory(title) {
    selectedCategoryId=category.id;
    selectedCategoryBySection[section]=category.id;
    detailViewOpen=false;
-   renderCategory(title);
-   if(section==="live")requestAnimationFrame(()=>{
-    const active=[...document.querySelectorAll(".live-category")].find(el=>el.getAttribute("aria-pressed")==="true");
-    if(active)active.focus({preventScroll:true});
+   // Atualiza somente a seleção: não reconstrói todo o catálogo a cada clique.
+   genreList.querySelectorAll("button").forEach(button=>{
+    const active=button===b;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-pressed",String(active));
    });
+   const items=document.getElementById("catalogItems");
+   const status=document.getElementById("categoryStatus");
+   const cacheKey=section+":"+category.id;
+   const cached=xtreamCache[cacheKey];
+   if(cached){showCategoryItems(cached,section);}
+   else{
+    if(status)status.textContent="Carregando "+category.name+"...";
+    if(items)items.innerHTML="<div class='empty'>Buscando conteúdos desta categoria...</div>";
+    if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function"){
+     window.StreamingBridge.loadXtreamCategory(section,category.id);
+    }else if(status){status.textContent="Serviço de catálogo indisponível nesta versão.";}
+   }
+   if(section==="live")requestAnimationFrame(()=>b.focus({preventScroll:true}));
   };
   genreList.appendChild(b);
  });
