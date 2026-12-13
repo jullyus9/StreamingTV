@@ -692,7 +692,7 @@ function renderCategory(title) {
  const items=document.getElementById("catalogItems");
  // Ao entrar em TV ao vivo, mostra apenas a lista fixa de categorias.
  // Os canais só são buscados depois que o usuário escolhe uma categoria.
- if(section==="live"&&!selectedCategory)return;
+ if(section==="live"&&!selected)return;
  const cacheKey=section+":"+selectedCategoryId;
  const cached=xtreamCache[cacheKey];
  if(cached){showCategoryItems(cached,section);return;}
@@ -713,55 +713,36 @@ function showCategoryItems(data,section) {
   const list=document.createElement("div");list.className="live-channel-list";items.appendChild(list);
   const count=document.getElementById("categoryStatus");
   if(count)count.textContent=data.length+" CANAIS";
-  data.forEach((item,index)=>{
-   const b=document.createElement("button");b.className="live-channel";
-   b.setAttribute("type","button");b.setAttribute("aria-label","Canal "+(index+1)+": "+(item.name||"Canal"));
-   const number=document.createElement("span");number.className="channel-number";number.textContent=String(index+1).padStart(2,"0");
-   const name=document.createElement("span");name.className="channel-name";name.textContent=item.name||"Canal";
-   const play=document.createElement("span");play.className="channel-play";play.textContent="▶";
-   b.append(number,name,play);
-   b.onclick=()=>{
-    if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")
-     window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
-    else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
-     window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
-    else if(count)count.textContent="Player nativo indisponível nesta versão.";
+   // Renderização progressiva para reduzir o trabalho inicial do WebView.
+   const batchSize=60;
+   let rendered=0;
+   const renderNextBatch=()=>{
+    const limit=Math.min(rendered+batchSize,data.length);
+    for(let index=rendered;index<limit;index++){
+     const item=data[index];
+     const b=document.createElement("button");b.className="live-channel";
+     b.setAttribute("type","button");b.setAttribute("aria-label","Canal "+(index+1)+": "+(item.name||"Canal"));
+     const number=document.createElement("span");number.className="channel-number";number.textContent=String(index+1).padStart(2,"0");
+     const name=document.createElement("span");name.className="channel-name";name.textContent=item.name||"Canal";
+     const play=document.createElement("span");play.className="channel-play";play.textContent="▶";
+     b.append(number,name,play);
+     b.onclick=()=>{
+      if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")
+       window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
+      else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
+       window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
+      else if(count)count.textContent="Player nativo indisponível nesta versão.";
+     };
+     list.appendChild(b);
+    }
+    rendered=limit;
+    if(rendered<data.length){
+     const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="CARREGAR MAIS CANAIS";
+     more.onclick=()=>{more.remove();renderNextBatch();};
+     list.appendChild(more);
+    }
    };
-   list.appendChild(b);
-  });
-  return;
- }
- const grid=document.createElement("div");grid.className="poster-grid";items.appendChild(grid);
- data.forEach(item=>{
-  const b=document.createElement("button");b.className="poster-card";
-  if(item.logo){
-   const img=document.createElement("img");img.src=item.logo;img.alt="Capa de "+(item.name||"conteúdo");img.loading="lazy";
-   img.onerror=()=>{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";img.replaceWith(ph);};
-   b.appendChild(img);
-  }else{
-   const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";b.appendChild(ph);
-  }
-  const label=document.createElement("span");label.className="poster-name";label.textContent=item.name||"Conteúdo";b.appendChild(label);
-  b.onclick=()=>openContentDetails(item,section);
-  grid.appendChild(b);
- });
-}
-window.onXtreamCategories=function(raw){
- try{
-  const data=typeof raw==="string"?JSON.parse(raw):raw;
-  xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;selectedCategoryBySection={live:null,movie:null,series:null};
-  const status=document.getElementById("connectionStatus");
-  if(status)status.textContent="Conectado! Categorias carregadas.";
-  document.body.classList.add("connected");
-  setTab("home");
- }catch(e){console.error(e);}
-};
-window.onXtreamCategoryItems=function(section,categoryId,raw){
- try{
-  const data=typeof raw==="string"?JSON.parse(raw):raw;
-  xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
-  if(currentTab==="home"&&section==="movie"){
-   renderHome(xtreamCache[section+":"+categoryId]);
+   renderNextBatch();
    return;
   }
   if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
