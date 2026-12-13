@@ -299,7 +299,7 @@ function renderCategory(title) {
   content.innerHTML=`<div class="empty">Conecte seu servidor para carregar as categorias de ${title}.</div>`;
   return;
  }
- selectedCategoryId=selectedCategoryBySection[section]||selectedCategoryId;
+ selectedCategoryId=selectedCategoryBySection[section]||null;
  if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId)) selectedCategoryId=categories[0].id;
  selectedCategoryBySection[section]=selectedCategoryId;
  const selected=categories.find(c=>c.id===selectedCategoryId);
@@ -386,7 +386,7 @@ window.onXtreamCategoryError=function(section,categoryId,message){
 function escapeHtml(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 function openContentDetails(item,section){selectedContentItem=item;selectedContentSection=section;detailViewOpen=true;const a=document.getElementById("catalogItems");if(!a)return;a.innerHTML="<div class='empty'>Carregando informações do servidor...</div>";if(window.StreamingBridge&&typeof window.StreamingBridge.getXtreamDetails==="function")window.StreamingBridge.getXtreamDetails(section,item.id);else a.innerHTML="<div class='empty'>Consulta de detalhes indisponível nesta versão.</div>";}
 function renderContentDetails(raw){
- const d=typeof raw==="string"?JSON.parse(raw):raw,item=selectedContentItem,a=document.getElementById("catalogItems");if(!item||!a)return;
+ const d=typeof raw==="string"?JSON.parse(raw):raw,item=selectedContentItem,a=document.getElementById("catalogItems");if(!detailViewOpen||!item||!a)return;
  if(d.error){a.innerHTML="<div class='empty'>"+escapeHtml(d.error)+"</div><button class='back-button' id='detailsBack'>← VOLTAR À LISTA</button>";document.getElementById("detailsBack").onclick=()=>{detailViewOpen=false;renderCategory(currentTab.toUpperCase());};return;}
  const info=d.info||{},plot=info.plot||info.description||"Sinopse não disponível neste servidor.",year=info.releaseDate||info.releasedate||info.year||"",genre=info.genre||"",cover=info.movie_image||info.cover_big||info.cover||item.logo||"",meta=[year,genre].filter(Boolean).map(escapeHtml).join(" • ");
  a.innerHTML=`<button class="back-button" id="detailsBack">← VOLTAR À LISTA</button><div class="detail-card">${cover?`<img class="detail-cover" src="${escapeHtml(cover)}" alt="">`:""}<div class="detail-copy"><h2>${escapeHtml(item.name||info.name||"Conteúdo")}</h2><div class="detail-meta">${meta}</div><div class="detail-plot">${escapeHtml(plot)}</div>${selectedContentSection==="movie"?'<button class="primary" id="detailWatch">▶ ASSISTIR</button>':""}</div></div>${selectedContentSection==="series"?'<h3>Episódios</h3><div class="episode-list" id="episodeList"></div>':""}`;
