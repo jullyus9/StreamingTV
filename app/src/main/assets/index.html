@@ -256,6 +256,8 @@ function openContentDetails(item,section){
  const synopsis=item.plot||item.description||item.overview||"Confira as informações deste título no catálogo do seu servidor. Selecione reproduzir para iniciar o conteúdo.";
  description.textContent=[item.year,item.rating?"Classificação: "+item.rating:null,item.genre].filter(Boolean).join(" • ")+(item.year||item.rating||item.genre?"\n\n":"")+synopsis;
  play.textContent=section==="series"?"ABRIR SÉRIE":"REPRODUZIR";
+ play.disabled=false;
+ const oldEpisodes=document.getElementById("seriesEpisodeList");if(oldEpisodes)oldEpisodes.remove();
  play.onclick=()=>{if(section==="series"){play.textContent="CARREGANDO...";play.disabled=true;const bridge=window.StreamingBridge;if(!bridge||typeof bridge.loadXtreamSeries!=="function"){play.disabled=false;play.textContent="TENTAR NOVAMENTE";description.textContent="Não foi possível acessar os episódios neste dispositivo.";return;}bridge.loadXtreamSeries(String(item.id||""));}else{closeContentDetails();playMedia(item);}};
  overlay.classList.add("open");document.getElementById("detailClose").focus();
 }
