@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>Neo Player 2 · 1.0.1</title>
+<title>Neo Player 2 · 1.0.2</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
@@ -829,6 +829,58 @@ button:focus-visible,input:focus-visible,button:focus,input:focus{outline:3px so
  .live-channel .channel-name{font-size:11px!important}
 }
 
+
+
+/* NEO PLAYER 2 · 1.0.2 — layout final para Android TV / TV Box */
+:root{--np-bg:#07111d;--np-panel:#101e2e;--np-line:#29435c;--np-blue:#2389d8;--np-cyan:#70caff;--np-text:#f4f8fc;--np-muted:#a9bbcd}
+html,body{background:var(--np-bg)!important;color:var(--np-text)!important}
+.app,.app>.main,.main{display:flex!important;flex-direction:column!important;min-height:100vh!important;width:100%!important;background:var(--np-bg)!important}
+.sidebar{display:none!important}
+.topline{position:sticky!important;top:0!important;z-index:1000!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:18px!important;width:100%!important;min-height:72px!important;padding:10px 22px!important;background:#0b1928!important;border:0!important;border-bottom:1px solid var(--np-line)!important;box-shadow:0 5px 18px #0006!important}
+.main-nav{order:0!important;display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin!important;scrollbar-color:#315b7d transparent!important}
+.main-nav .tab{flex:0 0 auto!important;min-height:44px!important;padding:11px 16px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:#c8d8e8!important;font-size:14px!important;font-weight:800!important;white-space:nowrap!important;transition:background .16s,border-color .16s,box-shadow .16s,color .16s!important}
+.main-nav .tab.active{background:linear-gradient(110deg,#123b60,#172c45)!important;border-color:#398fce!important;color:#fff!important;box-shadow:inset 0 -3px #70caff,0 0 16px #168bff38!important}
+.main-nav .tab:focus-visible,.settings-button:focus-visible{outline:3px solid #8bd0ff!important;outline-offset:3px!important;background:#1a3c5b!important;color:#fff!important;transform:scale(1.035)!important}
+.topline .settings-button{order:1!important;flex:0 0 auto!important;margin:0 0 0 auto!important;min-height:34px!important;padding:7px 10px!important;border:1px solid #315b7d!important;border-radius:8px!important;background:#14283c!important;color:#c9dff1!important;font-size:10px!important;font-weight:750!important;box-shadow:none!important}
+.topline .settings-button span{font-size:13px!important}
+.topline .brand-word{order:2!important;flex:0 0 auto!important;margin-left:5px!important;font-size:16px!important;letter-spacing:-.4px!important;color:#eaf5ff!important;white-space:nowrap!important}
+.topline .brand-word span{color:#70caff!important}
+.content{width:100%!important;max-width:1800px!important;margin:0 auto!important;padding:22px!important;flex:1 1 auto!important}
+body.connected .topline{display:flex!important}
+body.connected .content{max-width:1800px!important;margin:0 auto!important;padding:22px!important}
+body.connected .app{flex-direction:column!important}
+.tab:hover{border-color:#315b7d!important}
+.hero,.cinema-hero,.panel,.genres,.live-categories,.detail-card{background:#101e2e!important;border-color:var(--np-line)!important;box-shadow:none!important}
+.primary,.cinema-primary{background:#237fc0!important;border:1px solid #398fce!important;color:#fff!important;box-shadow:none!important}
+.secondary,.cinema-secondary{background:#172b40!important;border:1px solid #38536d!important;color:#e4f0fa!important}
+.eyebrow,.cinema-kicker,.cinema-link{color:#83caff!important}
+.live-categories{position:sticky!important;top:88px!important;align-self:stretch!important;min-height:calc(100vh - 108px)!important;max-height:calc(100vh - 108px)!important;overflow-y:auto!important;background:#0e1b2a!important;border:1px solid #29435c!important}
+body.channels-mode .live-categories,body.channels-mode .live-catalog.focus-right .live-categories{position:fixed!important;left:14px!important;top:86px!important;bottom:14px!important;width:clamp(230px,23vw,320px)!important;height:auto!important;min-height:0!important;max-height:none!important;z-index:90!important;overflow-y:auto!important;background:#0e1b2a!important;border:1px solid #315b7d!important}
+body.channels-mode .live-list-panel{margin-left:clamp(248px,25vw,340px)!important}
+.live-category.active,.genre.active{background:#183754!important;border-color:#398fce!important;color:#fff!important;box-shadow:inset 4px 0 #70caff!important}
+.live-channel:focus-visible,.live-category:focus-visible,.genre:focus-visible,.poster-card:focus-visible,.cinema-poster:focus-visible,.episode-button:focus-visible{outline:3px solid #70caff!important;outline-offset:2px!important;border-color:#70caff!important;background:#183754!important;z-index:5!important}
+.cinema-hero{min-height:clamp(270px,34vw,420px)!important;border-radius:14px!important;overflow:hidden!important}
+.cinema-hero:after{background:linear-gradient(90deg,#07111df0 0%,#07111dbb 56%,#07111d40 100%)!important}
+.cinema-hero h1{color:#fff!important}.cinema-hero p{color:#c8d7e6!important}
+.cinema-rail{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+.cinema-poster{min-width:0!important;background:#101e2e!important;border:1px solid #29435c!important;border-radius:10px!important}
+.cinema-poster img{width:100%!important;aspect-ratio:2/3!important;object-fit:cover!important}
+.detail-card{grid-template-columns:minmax(130px,210px) minmax(0,1fr)!important;gap:22px!important;padding:20px!important}
+.detail-copy h2{color:#fff!important;font-size:clamp(22px,3vw,32px)!important}.detail-plot{color:#d4e1ec!important;font-size:16px!important;line-height:1.65!important}
+#intro{position:fixed!important;inset:0!important;z-index:99999!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:18px!important;background:radial-gradient(ellipse at 50% 44%,#123a5b 0%,#091b2b 48%,#030912 100%)!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;animation:introOut .7s ease 6.2s forwards!important;transition:opacity .55s ease,visibility .55s ease!important}
+#intro.intro-exit{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#intro .intro-stars{display:block!important;opacity:.4!important;background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#70caff 1px,transparent 2px)!important}
+#intro .intro-orbit{display:block!important;border-color:#70caff88!important;box-shadow:0 0 30px #168bff33!important}
+#intro .intro-logo{display:flex!important;opacity:0;animation:logoPop 1s cubic-bezier(.2,1.3,.4,1) .35s forwards!important;text-shadow:0 5px 24px #0009!important}
+#intro .intro-logo div span{color:#70caff!important}
+#intro .intro-line{background:linear-gradient(90deg,#2389d8,#70caff)!important;box-shadow:0 0 18px #2389d888!important}
+#intro .intro-caption{color:#e2f2ff!important}
+#intro .intro-tag{color:#70caff!important}
+#intro .intro-bubble{border-color:#70caff88!important}
+@media(max-width:900px){.topline{gap:8px!important;padding:8px 10px!important;min-height:62px!important}.main-nav{gap:4px!important}.main-nav .tab{padding:9px 10px!important;font-size:11px!important;min-height:38px!important}.topline .brand-word{display:none!important}.topline .settings-button{padding:6px 8px!important;font-size:9px!important}.content,body.connected .content{padding:12px!important}.cinema-rail{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}.cinema-poster{padding:5px!important}.cinema-poster span{font-size:10px!important}}
+@media(max-width:650px){.topline{flex-wrap:wrap!important}.main-nav{order:0!important;flex:1 1 100%!important;width:100%!important}.topline .settings-button{order:1!important;margin-left:auto!important}.cinema-rail{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(prefers-reduced-motion:reduce){#intro{animation-duration:.8s!important;animation-delay:0s!important}.intro-stars,.intro-orbit,.intro-logo,.intro-line,.intro-caption,.intro-tag,.intro-bubble{animation-duration:.01ms!important;animation-delay:0ms!important}}
+
 </style>
 <style id="neon-woo-redesign">
 :root{--bg:#05090f;--panel:#0b1420;--line:#1c3550;--blue:#168bff;--muted:#8ea4ba;--white:#f5f9ff}
@@ -1176,8 +1228,14 @@ body.channels-mode .live-channel:hover,body.channels-mode .live-channel:focus-vi
 
 <body>
 
-<div id="intro" role="img" aria-label="Neo Player 2">
- <img id="introArtwork" src="intro-static.svg" alt="NEO PLAYER 2" loading="eager" fetchpriority="high" decoding="sync">
+<div id="intro" role="img" aria-label="Abertura animada Neo Player 2">
+ <div class="intro-stars" aria-hidden="true"></div>
+ <div class="intro-orbit" aria-hidden="true"></div>
+ <div class="intro-bubble one" aria-hidden="true"></div><div class="intro-bubble two" aria-hidden="true"></div><div class="intro-bubble three" aria-hidden="true"></div>
+ <div class="intro-logo"><div>NEO <span>PLAYER 2</span></div></div>
+ <div class="intro-line" aria-hidden="true"></div>
+ <div class="intro-caption">SUA CENTRAL DE ENTRETENIMENTO</div>
+ <div class="intro-tag">BLUE · BLACK · ENTERTAINMENT</div>
  
 
 <script>
@@ -1234,24 +1292,18 @@ body.channels-mode .live-channel:hover,body.channels-mode .live-channel:focus-vi
 </div>
 
 <div class="app">
- <aside class="sidebar" aria-label="Navegação principal">
-  <div class="sidebar-brand">
-   <svg viewBox="0 0 100 88" aria-label="Logotipo Neo Player 2"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#36f4ff" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#168bff" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#168bff"/></svg>
-   <span>NEO <b>PLAYER 2</b></span>
-  </div>
-  <nav class="side-nav" aria-label="Menu principal">
-   <button class="tab active" data-tab="home"><span>⌂</span> INÍCIO</button>
-   <button class="tab" data-tab="canais"><span>▶</span> TV AO VIVO</button>
-   <button class="tab" data-tab="filmes"><span>🎬</span> FILMES</button>
-   <button class="tab" data-tab="series"><span>▣</span> SÉRIES</button>
-   <button class="tab" data-tab="kids"><span>★</span> INFANTIL</button>
-  </nav>
-  <div class="sidebar-bottom">
-   <button class="tab settings-button" id="settingsBtn"><span>⚙</span> CONFIGURAR</button>
-  </div>
- </aside>
  <main class="main">
-  <header class="woo-topbar"><div class="woo-topbar-title">NEO PLAYER 2 <span class="app-version">1.0.1</span><small>SUA CENTRAL DE ENTRETENIMENTO</small></div><div class="woo-topbar-right"><span class="woo-topbar-pill">● CATÁLOGO</span><span id="wooClock">TV</span></div></header>
+  <header class="topline" aria-label="Navegação principal">
+   <nav class="main-nav" aria-label="Menu principal">
+    <button class="tab active" data-tab="home"><span aria-hidden="true">⌂</span> INÍCIO</button>
+    <button class="tab" data-tab="canais"><span aria-hidden="true">▶</span> TV AO VIVO</button>
+    <button class="tab" data-tab="filmes"><span aria-hidden="true">▣</span> FILMES</button>
+    <button class="tab" data-tab="series"><span aria-hidden="true">▤</span> SÉRIES</button>
+    <button class="tab" data-tab="kids"><span aria-hidden="true">★</span> INFANTIL</button>
+   </nav>
+   <button class="tab settings-button" id="settingsBtn"><span aria-hidden="true">⚙</span> CONFIGURAÇÕES</button>
+   <div class="brand-word" aria-label="Neo Player 2">NEO <span>PLAYER 2</span></div>
+  </header>
   <section class="content" id="content"></section>
  </main>
 </div>
@@ -1262,6 +1314,9 @@ window.__neonMainScriptStarted=true;
 window.__neonRecoveryState="script-principal-iniciado";
 
 let currentTab="connect";
+let homeRotationTimer=null;
+let homeFeaturedIndex=0;
+let homeFeaturedItems=[];
 // A tela inicial é sempre a primeira tela após a animação; nunca abrir configurações automaticamente.
 let selectedGenre="Todos";
 let playlistItems=[];
@@ -1392,6 +1447,7 @@ function setTab(tab,remember=true) {
   // Cada entrada em TV ao vivo começa pela lista de categorias; os canais só aparecem após foco/seleção.
   if(tab==="canais"){selectedCategoryId=null;selectedCategoryBySection.live=null;}
  }
+ if(tab!=="home"&&homeRotationTimer){clearInterval(homeRotationTimer);homeRotationTimer=null;}
  currentTab=tab;
  document.body.classList.toggle("channels-mode",tab==="canais");
 
@@ -1415,54 +1471,50 @@ document.getElementById("settingsBtn").onclick=()=>{
 const settingsFab=document.getElementById("settingsFab");
 if(settingsFab) settingsFab.addEventListener("click",()=>setTab("settings"));
 
-function renderHome(items=[]) {
- const promos=(Array.isArray(items)?items:[]).filter(item=>item&&item.logo);
- const featured=promos[0]||null;
+function renderHome(items=[]){
+ if(homeRotationTimer){clearInterval(homeRotationTimer);homeRotationTimer=null;}
+ const promos=(Array.isArray(items)?items:[]).filter(item=>item&&(item.name||item.logo)).slice(0,4);
+ homeFeaturedItems=promos;homeFeaturedIndex=0;
  content.innerHTML=`
   <section class="home-cinema" aria-label="Início Neo Player 2">
    <div class="cinema-hero" id="cinemaHero">
     <div class="cinema-hero-media" id="cinemaHeroMedia"></div>
     <div class="cinema-hero-copy">
-     <div class="cinema-kicker">NEO PLAYER 2 · BLUE DIAMOND</div>
-     <h1 id="cinemaHeroTitle">Uma experiência de cinema em casa</h1>
-     <p id="cinemaHeroDescription">Descubra filmes e séries no seu catálogo, com uma experiência premium na sua televisão.</p>
-     <div class="cinema-hero-actions"><button class="cinema-primary" id="cinemaPlay">▶ ASSISTIR AGORA</button><button class="cinema-secondary" id="cinemaExplore">EXPLORAR FILMES</button></div>
+     <div class="cinema-kicker">NEO PLAYER 2 · SELEÇÃO ESPECIAL</div>
+     <h1 id="cinemaHeroTitle">Sua experiência de cinema em casa</h1>
+     <p id="cinemaHeroDescription">Seus filmes e séries favoritos em um só lugar.</p>
+     <div class="cinema-hero-actions"><button class="cinema-primary" id="cinemaPlay">▶ VER DETALHES</button><button class="cinema-secondary" id="cinemaExplore">EXPLORAR FILMES</button></div>
+     <div class="home-rotation-dots" id="homeRotationDots" aria-label="Destaques"></div>
     </div>
-    <div class="cinema-hero-shine" aria-hidden="true"></div>
    </div>
-   <section class="cinema-section"><div class="cinema-section-head"><div><span class="cinema-kicker">SELEÇÃO ESPECIAL</span><h2>Em destaque no seu catálogo</h2></div><button class="cinema-link" id="cinemaAllMovies">VER TODOS ›</button></div><div class="cinema-rail" id="homePromoGrid"></div></section>
-   
+   <section class="cinema-section"><div class="cinema-section-head"><div><span class="cinema-kicker">ATÉ QUATRO DESTAQUES</span><h2>Em destaque no seu catálogo</h2></div><span class="cinema-link">ROTAÇÃO AUTOMÁTICA</span></div><div class="cinema-rail" id="homePromoGrid"></div></section>
   </section>`;
- const heroMedia=document.getElementById("cinemaHeroMedia");
- const heroTitle=document.getElementById("cinemaHeroTitle");
- const heroDescription=document.getElementById("cinemaHeroDescription");
- if(featured){
-  heroTitle.textContent=featured.name||"Destaque do catálogo";
-  heroDescription.textContent="Disponível no seu catálogo. Prepare a sessão e aproveite a experiência Neo Player 2.";
-  if(featured.logo){const art=document.createElement("img");art.src=featured.logo;art.alt="";art.loading="eager";art.onerror=()=>art.remove();heroMedia.appendChild(art);}
+ const heroMedia=document.getElementById("cinemaHeroMedia"),heroTitle=document.getElementById("cinemaHeroTitle"),heroDescription=document.getElementById("cinemaHeroDescription"),play=document.getElementById("cinemaPlay"),dots=document.getElementById("homeRotationDots");
+ function selectFeature(index){
+  if(!homeFeaturedItems.length)return;
+  homeFeaturedIndex=(index+homeFeaturedItems.length)%homeFeaturedItems.length;
+  const item=homeFeaturedItems[homeFeaturedIndex];
+  heroTitle.textContent=item.name||"Destaque do catálogo";
+  heroDescription.textContent=item.plot||item.description||"Disponível no seu catálogo. Selecione para ver os detalhes e começar a assistir.";
+  heroMedia.innerHTML="";
+  if(item.logo){const art=document.createElement("img");art.src=item.logo;art.alt="";art.loading="eager";art.onerror=()=>art.remove();heroMedia.appendChild(art);}
+  play.onclick=()=>openContentDetails(item,"movie");
+  dots.querySelectorAll("button").forEach((dot,i)=>{dot.classList.toggle("active",i===homeFeaturedIndex);dot.setAttribute("aria-current",i===homeFeaturedIndex?"true":"false");});
  }
- const play=document.getElementById("cinemaPlay");
- play.onclick=()=>{
-  if(featured&&featured.url&&window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
-   window.StreamingBridge.playStream(featured.url,featured.name||"Filme");
-  else setTab("filmes");
- };
- document.getElementById("cinemaExplore").onclick=()=>setTab("filmes");
- document.getElementById("cinemaAllMovies").onclick=()=>setTab("filmes");
- document.querySelectorAll("[data-home-tab]").forEach(button=>button.onclick=()=>setTab(button.dataset.homeTab));
+ promos.forEach((item,index)=>{
+  const dot=document.createElement("button");dot.type="button";dot.className="home-rotation-dot";dot.setAttribute("aria-label","Mostrar destaque "+(index+1));dot.onclick=()=>selectFeature(index);dots.appendChild(dot);
+ });
+ selectFeature(0);
  const grid=document.getElementById("homePromoGrid");
- promos.slice(0,10).forEach((item,index)=>{
+ promos.forEach((item,index)=>{
   const card=document.createElement("button");card.className="cinema-poster";card.type="button";
-  const image=document.createElement("img");image.src=item.logo;image.alt="";image.loading="lazy";image.decoding="async";image.onerror=()=>image.remove();
-  const label=document.createElement("span");label.textContent=item.name||"Filme";
-  card.append(image,label);
-  card.onclick=()=>{
-   if(item.url&&window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")window.StreamingBridge.playStream(item.url,item.name||"Filme");
-   else setTab("filmes");
-  };
-  grid.appendChild(card);
+  if(item.logo){const image=document.createElement("img");image.src=item.logo;image.alt="Capa de "+(item.name||"conteúdo");image.loading="lazy";image.decoding="async";image.onerror=()=>image.remove();card.appendChild(image);}
+  const label=document.createElement("span");label.textContent=item.name||"Filme";card.appendChild(label);
+  card.onclick=()=>selectFeature(index);grid.appendChild(card);
  });
  if(!promos.length){const empty=document.createElement("div");empty.className="cinema-empty";empty.textContent="Seu catálogo aparecerá aqui assim que os destaques forem carregados.";grid.appendChild(empty);}
+ document.getElementById("cinemaExplore").onclick=()=>setTab("filmes");
+ if(promos.length>1)homeRotationTimer=setInterval(()=>selectFeature(homeFeaturedIndex+1),6500);
 }
 function loadHomePromotions(){
  const categories=xtreamCategories.movie||[];
@@ -1827,11 +1879,11 @@ window.finishNeonSplash=function(){
  splash.classList.add("intro-exit");
  window.setTimeout(()=>{if(splash.isConnected)splash.remove();},550);
 };
-neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,1600);
-// A abertura estática sempre termina na tela de conexão.
+neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,7000);
+// A abertura animada termina após sete segundos ou imediatamente em caso de erro.
 // Credenciais salvas são preenchidas nos campos, mas o usuário confirma o acesso.
 // Falha da imagem estática também libera a interface imediatamente.
-(()=>{const artwork=document.getElementById("introArtwork");if(artwork){artwork.addEventListener("error",()=>{artwork.style.display="none";const splash=document.getElementById("intro");if(splash){splash.setAttribute("aria-label","Neo Player 2 1.5");splash.style.background="radial-gradient(ellipse at center,#102d4c 0%,#05090d 72%)";}}, {once:true});}window.addEventListener("pagehide",()=>window.clearTimeout(neonSplashWatchdog),{once:true});})();
+window.addEventListener("pagehide",()=>{window.clearTimeout(neonSplashWatchdog);if(homeRotationTimer)clearInterval(homeRotationTimer);},{once:true});
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
