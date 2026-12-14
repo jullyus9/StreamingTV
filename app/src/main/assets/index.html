@@ -644,7 +644,7 @@ body.channels-mode .live-channel .channel-name{font-size:15px}
 
 <div id="intro" role="img" aria-label="Neon Play Black Premium">
  <img id="introArtwork" src="intro-static.svg" alt="NEON PLAY PREMIUM">
- <script>(function(){var node=document.getElementById("intro");if(!node)return;var done=false;function closeIntro(){if(done)return;done=true;node.classList.add("intro-exit");window.setTimeout(function(){if(node&&node.parentNode)node.parentNode.removeChild(node);},650);}window.setTimeout(closeIntro,1600);var art=document.getElementById("introArtwork");if(art)art.addEventListener("error",closeIntro,{once:true});})();</script>
+ 
 
 <script>
 (function(){
@@ -1068,14 +1068,36 @@ function showCategoryItems(data,section) {
  renderNextBatch();
 }
 window.onXtreamCategories=function(raw){
- try{const data=typeof raw==="string"?JSON.parse(raw):raw;xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;selectedCategoryBySection={live:null,movie:null,series:null};const status=document.getElementById("connectionStatus");if(status)status.textContent="Conectado! Categorias carregadas.";document.body.classList.add("connected");setTab("home");}
- catch(e){console.error(e);}
+ try{
+  const data=typeof raw==="string"?JSON.parse(raw):raw;
+  xtreamCategories=data||{live:[],movie:[],series:[]};
+  xtreamCache={};selectedCategoryId=null;
+  selectedCategoryBySection={live:null,movie:null,series:null};
+  const status=document.getElementById("connectionStatus");
+  if(status)status.textContent="Conectado! Categorias carregadas.";
+  document.body.classList.add("connected");
+  setTab("home");
+  // Pré-carrega uma categoria de TV ao vivo enquanto os destaques de filmes são buscados.
+  const firstLive=(xtreamCategories.live||[])[0];
+  if(firstLive&&window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")
+   window.StreamingBridge.loadXtreamCategory("live",firstLive.id);
+  if(!(xtreamCategories.movie||[]).length&&!(xtreamCategories.live||[]).length)
+   window.finishNeonSplash();
+ }catch(e){console.error("Falha ao preparar categorias iniciais",e);window.finishNeonSplash();}
 };
 window.onXtreamCategoryItems=function(section,categoryId,raw){
- try{const data=typeof raw==="string"?JSON.parse(raw):raw;xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];if(currentTab==="home"&&section==="movie"){renderHome(xtreamCache[section+":"+categoryId]);return;}if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)showCategoryItems(xtreamCache[section+":"+categoryId],section);}
- catch(e){console.error("Falha ao exibir categoria",e);}
+ try{
+  const data=typeof raw==="string"?JSON.parse(raw):raw;
+  xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
+  if(currentTab==="home"&&section==="movie")renderHome(xtreamCache[section+":"+categoryId]);
+  else if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
+   showCategoryItems(xtreamCache[section+":"+categoryId],section);
+  // Libera a tela assim que o primeiro bloco útil do catálogo chegar; o restante carrega sob demanda.
+  window.finishNeonSplash();
+ }catch(e){console.error("Falha ao exibir categoria",e);window.finishNeonSplash();}
 };
 window.onXtreamCategoryError=function(section,categoryId,message){
+  window.finishNeonSplash();
   const status=document.getElementById("categoryStatus");
   const text=message||"Não foi possível carregar esta categoria.";
   if(status)status.textContent=text;
@@ -1215,6 +1237,7 @@ window.onPlaylistChunk=function(raw) {
  }
 };
 window.onPlaylistComplete=function(ok,message) {
+ if(!ok)window.finishNeonSplash();
  const status=document.getElementById("connectionStatus");
  if(status) status.textContent=message||(ok?"Catálogo carregado.":"Falha ao carregar catálogo.");
  if(ok) setTab("canais");
@@ -1246,8 +1269,20 @@ function render() {
 
 try{render();window.__neonRecoveryState="render-inicial-concluido";}
 catch(bootError){window.__neonRecoveryState="falha-no-render-inicial";console.error("Neon Play: falha ao montar a tela inicial",bootError);throw bootError;}
+// A abertura é uma imagem estática. O watchdog garante que ela nunca bloqueie a entrada.
+let neonSplashFinished=false,neonSplashWatchdog=0;
+window.finishNeonSplash=function(){
+ if(neonSplashFinished)return;
+ neonSplashFinished=true;
+ window.clearTimeout(neonSplashWatchdog);
+ const splash=document.getElementById("intro");
+ if(!splash)return;
+ splash.classList.add("intro-exit");
+ window.setTimeout(()=>{if(splash.isConnected)splash.remove();},550);
+};
+neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,8000);
 // Reconecta automaticamente com as credenciais protegidas pelo Android.
-// Se a autenticação falhar, a tela de conexão permanece disponível com os campos preenchidos.
+// Se não houver acesso salvo, libera imediatamente a tela de conexão manual.
 (()=>{
  let attempted=false;
  const connectSaved=()=>{
@@ -1256,7 +1291,7 @@ catch(bootError){window.__neonRecoveryState="falha-no-render-inicial";console.er
   if(!bridge||typeof bridge.getSavedConnection!=="function"||typeof bridge.connectXtream!=="function")return;
   let saved={};
   try{saved=JSON.parse(bridge.getSavedConnection()||"{}");}catch(e){console.warn("Credenciais salvas indisponíveis",e);}
-  if(!saved.server||!saved.user||!saved.password)return;
+  if(!saved.server||!saved.user||!saved.password){window.finishNeonSplash();return;}
   attempted=true;
   const status=document.getElementById("connectionStatus");
   if(status)status.textContent="Conectando automaticamente ao servidor salvo...";
@@ -1266,8 +1301,8 @@ catch(bootError){window.__neonRecoveryState="falha-no-render-inicial";console.er
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",connectSaved,{once:true});
  else connectSaved();
 })();
-// Abertura estática com limite absoluto de 8 segundos e saída idempotente.
-(()=>{const splash=document.getElementById("intro");if(!splash)return;let finished=false;let removeTimer=0;const finish=()=>{if(finished)return;finished=true;window.clearTimeout(watchdog);splash.classList.add("intro-exit");removeTimer=window.setTimeout(()=>{if(splash.isConnected)splash.remove();},600);};const watchdog=window.setTimeout(finish,8000);const artwork=document.getElementById("introArtwork");if(artwork)artwork.addEventListener("error",finish,{once:true});window.addEventListener("pagehide",()=>{window.clearTimeout(watchdog);window.clearTimeout(removeTimer);},{once:true});})();
+// Falha da imagem estática também libera a interface imediatamente.
+(()=>{const artwork=document.getElementById("introArtwork");if(artwork)artwork.addEventListener("error",window.finishNeonSplash,{once:true});window.addEventListener("pagehide",()=>window.clearTimeout(neonSplashWatchdog),{once:true});})();
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
