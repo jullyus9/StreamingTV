@@ -5,26 +5,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>StreamingTV</title>
+<title>Neon Play</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
-:root{--bg:#05090d;--panel:#101b27;--yellow:#ffd21c;--white:#fff;--muted:#aab7c2;--line:#263744}
+:root{--bg:#05090d;--panel:#101b27;--yellow:#087dff;--white:#fff;--muted:#aab7c2;--line:#263744}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:Arial,sans-serif}
 body{background:#05090d!important}#intro{opacity:1;visibility:visible;pointer-events:auto}#intro[hidden]{display:none!important}
-body{overflow-x:hidden}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,button:focus,input:focus{outline:4px solid var(--yellow);outline-offset:3px;box-shadow:0 0 0 3px #ffd21c33}
+body{overflow-x:hidden}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,button:focus,input:focus{outline:4px solid var(--yellow);outline-offset:3px;box-shadow:0 0 0 3px #087dff33}
 @media(min-width:900px){button{min-height:48px}.tab,.settings-button{font-size:16px;padding:14px 18px}.genre{min-height:52px;font-size:16px}.channel{min-height:64px;font-size:17px}.content{padding:28px}.catalog{grid-template-columns:260px minmax(0,1fr);gap:24px}.genres{max-height:calc(100vh - 110px);overflow-y:auto}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-button:focus-visible,button:focus{background:#3a3515!important;color:#fff!important;border-color:var(--yellow)!important;transform:scale(1.025);z-index:2}
+button:focus-visible,button:focus{background:#0a3764!important;color:#fff!important;border-color:var(--yellow)!important;transform:scale(1.025);z-index:2}
 .app{min-height:100vh;display:flex;flex-direction:column;visibility:hidden}.app.ready{visibility:visible}.sidebar{display:none}.main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topline{min-height:70px;padding:10px 22px;display:flex;align-items:center;gap:24px;background:#08111a;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:900;white-space:nowrap}.brand span,.logo span{color:var(--yellow)}
-.brand-mark{display:block;visibility:visible;opacity:1;width:46px;height:46px;flex:0 0 46px;filter:drop-shadow(0 0 8px #ffd21c88)}
+.brand-mark{display:block;visibility:visible;opacity:1;width:46px;height:46px;flex:0 0 46px;filter:drop-shadow(0 0 8px #087dff88)}
 .brand{min-height:48px}.brand-word{display:block;visibility:visible;opacity:1}
 .brand-word{font-size:24px;font-weight:900;letter-spacing:-1px;color:#fff}.brand-word span{color:var(--yellow)}
-.hero-brand{display:flex;align-items:center;gap:15px;margin-bottom:12px}.hero-brand svg{width:clamp(58px,9vw,86px);height:auto;filter:drop-shadow(0 0 12px #ffd21c55)}
+.hero-brand{display:flex;align-items:center;gap:15px;margin-bottom:12px}.hero-brand svg{width:clamp(58px,9vw,86px);height:auto;filter:drop-shadow(0 0 12px #087dff55)}
 .hero-brand-name{font-size:clamp(30px,5vw,48px);font-weight:900;letter-spacing:-2px;color:#fff}.hero-brand-name span{color:var(--yellow)}.main-nav{display:flex;align-items:center;gap:5px;flex:1;overflow-x:auto}
 .tab,.settings-button{background:transparent;color:#fff;border:1px solid transparent;border-radius:8px;padding:12px 13px;font-weight:800;white-space:nowrap}
-.tab.active,.tab:hover{background:#292717;border-color:var(--yellow);color:var(--yellow)}
+.tab.active,.tab:hover{background:#0a3764;border-color:var(--yellow);color:var(--yellow)}
 .settings-button{margin-left:auto;background:var(--yellow);color:#151515;padding:12px 16px}
 .content{padding:24px;flex:1;min-width:0}.hero{padding:32px;border:1px solid #285064;border-radius:16px;background:radial-gradient(circle at 80% 25%,#14778a88,transparent 38%),linear-gradient(110deg,#071724,#0b5361);min-height:250px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .hero h1{font-size:clamp(32px,5vw,52px);margin:8px 0}.hero p{color:#d0e0e8;max-width:520px;line-height:1.5}
@@ -36,29 +36,67 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:bold;color:#dce
 .secondary{background:transparent;color:white;border:1px solid #526574;border-radius:8px;padding:12px 15px;margin:10px 0 0 7px;font-weight:bold}
 .catalog{display:grid;grid-template-columns:210px minmax(0,1fr);gap:18px;min-height:60vh}.genres{background:#08111a;border:1px solid var(--line);border-radius:12px;padding:14px;height:max-content;position:sticky;top:12px}
 .genres h2{font-size:13px;letter-spacing:1px;color:var(--muted);margin:2px 8px 12px}.genre{display:block;width:100%;text-align:left;padding:11px 10px;margin:4px 0;background:transparent;color:#fff;border:1px solid transparent;border-radius:7px}
-.genre.active,.genre:hover{background:#292717;border-color:var(--yellow);color:var(--yellow)}
+.genre.active,.genre:hover{background:#0a3764;border-color:var(--yellow);color:var(--yellow)}
 .catalog-items{min-width:0}.channel{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px;margin:7px 0;border:1px solid var(--line);border-radius:7px;background:#101b25;color:white}
 .channel img{width:38px;height:38px;object-fit:contain;border-radius:5px;background:#07111a}.empty{padding:20px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
 video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .logo{font-size:clamp(40px,8vw,70px);font-weight:900;letter-spacing:-2px}.logo span{color:var(--yellow)}
 #intro{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;z-index:99999;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14536a 0%,#092333 42%,#05090d 78%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;animation:none}
-.intro-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#ffd21c 1px,transparent 2px);background-size:73px 83px,117px 109px;background-position:0 0,30px 40px;opacity:.35;animation:starsDrift 8s linear infinite}
+.intro-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#087dff 1px,transparent 2px);background-size:73px 83px,117px 109px;background-position:0 0,30px 40px;opacity:.35;animation:starsDrift 8s linear infinite}
 .intro-orbit{position:absolute;width:min(76vw,360px);aspect-ratio:1;border:1px solid #65d9ed55;border-radius:50%;animation:orbitSpin 8s linear infinite}
-.intro-orbit:before,.intro-orbit:after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--yellow);box-shadow:0 0 18px #ffd21c;top:12%;left:17%}
+.intro-orbit:before,.intro-orbit:after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--yellow);box-shadow:0 0 18px #087dff;top:12%;left:17%}
 .intro-orbit:after{width:8px;height:8px;background:#55d9f2;box-shadow:0 0 18px #55d9f2;top:auto;left:auto;right:7%;bottom:24%}
 .intro-logo{position:relative;display:flex;align-items:center;gap:14px;font-size:clamp(30px,7vw,54px);font-weight:900;letter-spacing:-1.5px;opacity:0;transform:scale(.72) translateY(24px);animation:logoPop 1.1s cubic-bezier(.2,1.4,.4,1) .35s forwards;text-shadow:0 5px 24px #0008}.intro-logo div{white-space:nowrap}.intro-logo div span{color:var(--yellow)}
-.intro-logo svg{width:clamp(68px,17vw,112px);height:auto;filter:drop-shadow(0 0 18px #ffd21c66)}
-.intro-line{height:5px;width:0;background:linear-gradient(90deg,#55d9f2,var(--yellow),#ff8b35);border-radius:8px;box-shadow:0 0 18px #ffd21c88;animation:lineIn 1.5s ease 1.35s forwards}
+.intro-logo svg{width:clamp(68px,17vw,112px);height:auto;filter:drop-shadow(0 0 18px #087dff66)}
+.intro-line{height:5px;width:0;background:linear-gradient(90deg,#55d9f2,var(--yellow),#35aaff);border-radius:8px;box-shadow:0 0 18px #087dff88;animation:lineIn 1.5s ease 1.35s forwards}
 .intro-caption{font-size:clamp(10px,2.6vw,13px);letter-spacing:3px;color:#d8f2f8;opacity:0;transform:translateY(12px);animation:captionIn .8s ease 2.1s forwards}
 .intro-tag{font-size:12px;letter-spacing:2px;color:var(--yellow);font-weight:800;opacity:0;animation:fadeIn .8s ease 3s forwards}
 .intro-bubble{position:absolute;border:2px solid #55d9f266;border-radius:50%;animation:bubbleFloat 5s ease-in-out infinite}
-.intro-bubble.one{width:46px;height:46px;left:12%;top:24%;animation-delay:.2s}.intro-bubble.two{width:24px;height:24px;right:14%;top:31%;border-color:#ffd21c88;animation-delay:1s}.intro-bubble.three{width:64px;height:64px;right:12%;bottom:18%;animation-delay:1.8s}
+.intro-bubble.one{width:46px;height:46px;left:12%;top:24%;animation-delay:.2s}.intro-bubble.two{width:24px;height:24px;right:14%;top:31%;border-color:#087dff88;animation-delay:1s}.intro-bubble.three{width:64px;height:64px;right:12%;bottom:18%;animation-delay:1.8s}
 @keyframes lineIn{to{width:min(300px,72vw)}}@keyframes fadeIn{to{opacity:1}}@keyframes captionIn{to{opacity:1;transform:translateY(0)}}@keyframes logoPop{to{opacity:1;transform:scale(1) translateY(0)}}@keyframes introOut{to{opacity:0;visibility:hidden;pointer-events:none}}@keyframes orbitSpin{to{transform:rotate(360deg)}}@keyframes starsDrift{to{background-position:73px 83px,147px 149px}}@keyframes bubbleFloat{0%,100%{transform:translateY(0) scale(1);opacity:.45}50%{transform:translateY(-26px) scale(1.18);opacity:1}}
 @media(prefers-reduced-motion:reduce){#intro{animation-duration:.9s!important;animation-delay:6.4s!important}.intro-stars,.intro-orbit,.intro-logo,.intro-line,.intro-caption,.intro-tag,.intro-bubble{animation-duration:.01ms!important;animation-delay:0ms!important}}
 @media(max-width:650px){.topline{padding:9px 10px;gap:9px;flex-wrap:wrap}.brand{font-size:17px}.brand-mark{width:28px;height:28px}.main-nav{order:3;flex-basis:100%;width:100%}.tab{font-size:11px;padding:10px 9px}.settings-button{font-size:11px;padding:10px 11px}.content{padding:13px}.hero{padding:22px 15px}.grid{gap:8px}.tile{font-size:12px;padding:18px 5px}.panel{padding:14px}.catalog{grid-template-columns:112px minmax(0,1fr);gap:9px}.genres{padding:7px}.genre{font-size:11px;padding:9px 5px}.catalog-items h1{font-size:19px}.channel{font-size:12px;padding:9px}.channel img{width:30px;height:30px}}
 
+
+/* Neon Play: identidade definitiva preto + azul, sem tons roxos ou rosas. */
+:root{--bg:#05080d;--panel:#101a27;--yellow:#087dff;--white:#f7fbff;--muted:#9eafc2;--line:#20354a}
+html,body,.app,.main{background:#05080d!important;color:#f7fbff}
+.topline,.genres{background:#080f19!important;border-color:#1d3550}
+.tab.active,.tab:hover,.genre.active,.genre:hover{background:#0a3764!important;border-color:#168bff!important;color:#fff!important}
+.primary,.settings-button,#settingsFab{background:linear-gradient(135deg,#087dff,#0755bd)!important;color:#fff!important;border:1px solid #43a7ff!important}
+button:focus-visible,button:focus,input:focus-visible{outline:3px solid #168bff!important;box-shadow:0 0 0 3px #168bff33!important}
+.tile{background:linear-gradient(145deg,#102d4a,#0a111c)!important;border-color:#234b70!important}
+.hero{background:radial-gradient(circle at 80% 25%,#087dff55,transparent 42%),linear-gradient(110deg,#061321,#0b3155)!important;border-color:#1767ad!important}
+.catalog{min-height:calc(100dvh - 90px);height:calc(100dvh - 90px);align-items:stretch}
+.genres{height:100%;max-height:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;position:relative;top:auto;scrollbar-width:thin;scrollbar-color:#168bff #08111a}
+.catalog-items{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#168bff #08111a;padding-bottom:32px}
+#content{min-height:0}
+.channel{min-height:58px;background:linear-gradient(90deg,#101c2a,#0a121d);border-color:#203a55;scroll-margin:14px}
+.channel:focus{background:#0b3762!important;border-color:#168bff!important}
+#intro{background:radial-gradient(ellipse at 50% 44%,#0b3155 0%,#081a2b 42%,#05080d 78%)!important;animation:none!important}
+.intro-stars,.intro-orbit,.intro-bubble,.intro-line,.intro-caption,.intro-tag,.intro-logo{animation:none!important}
+.intro-logo{opacity:1!important;transform:none!important}
+.intro-caption,.intro-tag{opacity:1!important;transform:none!important}
+.intro-orbit{border-color:#168bff55}
+.intro-orbit:before,.intro-orbit:after{background:#168bff;box-shadow:0 0 18px #168bff}
+.intro-bubble{border-color:#168bff66}
+.poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:8px 4px 28px}.poster-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;padding:8px;background:linear-gradient(160deg,#111f30,#080f19);border:1px solid #203a55;border-radius:12px;color:#fff;min-width:0}.poster-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#0a1522}.poster-card .poster-title{font-weight:700;font-size:14px;line-height:1.35;min-height:2.7em}.poster-card .poster-rating{font-size:12px;color:#75baff}.poster-card:focus,.poster-card:hover{border-color:#168bff;background:#0b2b4c;transform:translateY(-2px)}@media(max-width:700px){.poster-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px}.poster-card{padding:5px}.poster-card .poster-title{font-size:11px}}
+
+.details-overlay{position:fixed;inset:0;z-index:100000;background:#03070df5;display:flex;align-items:center;justify-content:center;padding:4vh 5vw;overflow-y:auto}
+.details-panel{width:min(1180px,100%);min-height:min(82vh,760px);display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:30px;background:linear-gradient(135deg,#0d1b2b,#070d16);border:1px solid #1767ad;border-radius:20px;padding:28px;box-shadow:0 20px 70px #000b}
+.details-poster{width:100%;height:100%;max-height:620px;object-fit:cover;border-radius:14px;background:#0b1623}
+.details-copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.details-copy h1{font-size:clamp(28px,4vw,48px);margin:8px 0 14px}
+.details-copy p{font-size:clamp(15px,1.5vw,19px);line-height:1.65;color:#d0ddec;white-space:pre-wrap}
+.details-meta{color:#8eb9e6;font-size:14px;margin-bottom:12px}
+.details-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:auto;padding-top:22px}
+.episode-list{width:100%;max-height:30vh;overflow-y:auto;margin-top:16px}
+.episode-button{display:block;width:100%;text-align:left;padding:13px;margin:6px 0;border:1px solid #244a70;border-radius:9px;background:#0c1928;color:#fff}
+@media(max-width:700px){.details-panel{grid-template-columns:1fr;max-height:92vh;overflow-y:auto;padding:18px}.details-poster{height:220px;max-height:220px}.details-copy p{font-size:14px}.catalog{height:auto;min-height:calc(100dvh - 90px)}.genres{height:calc(100dvh - 110px)}.catalog-items{height:calc(100dvh - 110px)}}
+
+@media(min-width:900px){.main{display:block;padding-left:238px}.topline{position:fixed;left:0;top:0;bottom:0;width:238px;height:100dvh;min-height:100dvh;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;padding:24px 14px;background:#080f19;border-right:1px solid #1d3550;z-index:20}.brand{padding:8px 8px 22px;border-bottom:1px solid #20354a}.main-nav{display:flex;flex-direction:column;align-items:stretch;gap:7px;overflow:visible}.tab{text-align:left;width:100%;padding:13px 14px}.settings-button{margin: auto 0 0;width:100%}.content{min-height:100dvh;padding:28px 30px}.catalog{height:calc(100dvh - 56px);min-height:calc(100dvh - 56px)}.genres,.catalog-items{height:100%}}
 /* Acesso permanente às configurações em telas pequenas */
-#settingsFab{position:fixed;right:14px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;background:#ffd21c;color:#151515;border:2px solid #fff;border-radius:999px;padding:14px 18px;font-weight:900;box-shadow:0 5px 22px #0009;min-height:50px}
+#settingsFab{position:fixed;right:14px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;background:#087dff;color:#151515;border:2px solid #fff;border-radius:999px;padding:14px 18px;font-weight:900;box-shadow:0 5px 22px #0009;min-height:50px}
 #settingsFab:active{transform:scale(.97)}
 @media(min-width:900px){#settingsFab{display:none}}
 </style>
@@ -72,25 +110,25 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
  <div class="intro-bubble one"></div><div class="intro-bubble two"></div><div class="intro-bubble three"></div>
  <div class="intro-logo">
   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV">
-   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#ff9d18"/></linearGradient></defs>
+   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#69c5ff"/><stop offset="1" stop-color="#0864d8"/></linearGradient></defs>
    <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/>
    <rect x="9" y="42" width="102" height="52" rx="15" fill="#081722" stroke="url(#streamGlow)" stroke-width="5"/>
    <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
    <circle cx="98" cy="54" r="4" fill="#4bdcf4"/>
   </svg>
-  <div>STREAMING<span>TV</span></div>
+  <div>NEON<span> PLAY</span></div>
  </div>
  <div class="intro-line"></div>
- <div class="intro-caption">TECNOLOGIA E ENTRETENIMENTO</div>
- <div class="intro-tag">SUA DIVERSÃO COMEÇA AQUI!</div>
+ <div class="intro-caption">SEU UNIVERSO DE ENTRETENIMENTO</div>
+ <div class="intro-tag">SEU ENTRETENIMENTO EM UM SÓ LUGAR</div>
 </div>
 
 <div class="app">
 <main class="main">
  <div class="topline">
   <div class="brand">
-   <svg class="brand-mark" viewBox="0 0 100 88" aria-label="Logotipo StreamingTV"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#ffd21c" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#ffd21c"/></svg>
-   <div class="brand-word">Streaming<span>TV</span></div>
+   <svg class="brand-mark" viewBox="0 0 100 88" aria-label="Logotipo StreamingTV"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#087dff" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#087dff"/></svg>
+   <div class="brand-word">NEON<span> PLAY</span></div>
   </div>
   <nav class="main-nav" aria-label="Menu principal">
    <button class="tab active" data-tab="home">⌂ HOME</button>
@@ -98,6 +136,8 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
    <button class="tab" data-tab="filmes">🎬 FILMES</button>
    <button class="tab" data-tab="series">▣ SÉRIES</button>
    <button class="tab" data-tab="kids">★ KIDS</button>
+   <button class="tab" data-tab="animes">✦ ANIMES</button>
+   <button class="tab" data-tab="documentarios">▣ DOCUMENTÁRIOS</button>
   </nav>
   <button class="settings-button" id="settingsBtn">⚙ CONFIGURAR</button>
  </div>
@@ -118,6 +158,9 @@ let selectedCategoryId=null;
 let loadingCategory=false;
 let isAutoConnecting=false;
 let startupMessage="";
+let selectedContentItem=null;
+let selectedContentSection="movie";
+let detailsPreviousFocus=null;
 
 const content=document.getElementById("content");
 
@@ -145,6 +188,15 @@ function moveRemoteFocus(direction) {
  if(best)best.focus();
 }
 
+// Retorno hierárquico: fecha detalhes primeiro e depois volta à seção anterior.
+function handleBackFromAndroid(){
+ const overlay=document.getElementById("contentDetails");
+ if(overlay){overlay.remove();selectedContentItem=null;return true;}
+ if(currentTab!=="home"){setTab("home");return true;}
+ return false;
+}
+window.handleBackFromAndroid=handleBackFromAndroid;
+
 // Voltar/Escape retorna à tela anterior/inicial quando usado pelo controle remoto.
 document.addEventListener("keydown",event=>{
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)){
@@ -157,8 +209,8 @@ document.addEventListener("keydown",event=>{
   if(active&&active.tagName==="BUTTON"){event.preventDefault();active.click();}
  }
 
- if((event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack")&&currentTab!=="home"){
-  event.preventDefault();setTab("home");
+ if((event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack")){
+  event.preventDefault();handleBackFromAndroid();
  }
 });
 
@@ -189,8 +241,8 @@ function renderHome() {
  content.innerHTML=`
  <div class="hero">
   <div class="hero-brand">
-   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#ffd21c" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#ffd21c"/></svg>
-   <div class="hero-brand-name">Streaming<span>TV</span></div>
+   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#087dff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#087dff"/></svg>
+   <div class="hero-brand-name">NEON<span> PLAY</span></div>
   </div>
   <div class="eyebrow">BEM-VINDO AO</div>
   <p>Filmes, séries, programação infantil e canais em um só lugar.</p>
@@ -213,8 +265,11 @@ function renderHome() {
 }
 
 function renderCategory(title) {
- const section=currentTab==="filmes"?"movie":currentTab==="series"?"series":"live";
- const categories=xtreamCategories[section]||[];
+ const section=currentTab==="canais"?"live":currentTab==="series"?"series":"movie";
+ let categories=xtreamCategories[section]||[];
+ if(section==="movie"&&currentTab==="kids"){const filtered=categories.filter(c=>/kid|infantil|desenho|crian/i.test(c.name));if(filtered.length)categories=filtered;}
+ if(section==="movie"&&currentTab==="animes"){const filtered=categories.filter(c=>/anime|anima/i.test(c.name));if(filtered.length)categories=filtered;}
+ if(section==="movie"&&currentTab==="documentarios"){const filtered=categories.filter(c=>/document|doc\b/i.test(c.name));if(filtered.length)categories=filtered;}
  if(!categories.length){
   content.innerHTML=`<div class="empty">Conecte seu servidor para carregar as categorias de ${title}.</div>`;
   return;
@@ -246,6 +301,73 @@ function renderCategory(title) {
  if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")
   window.StreamingBridge.loadXtreamCategory(section,selectedCategoryId);
 }
+
+function openContentDetails(item,section){
+ selectedContentItem=item;selectedContentSection=section;detailsPreviousFocus=document.activeElement;
+ const overlay=document.createElement("div");overlay.id="contentDetails";overlay.className="details-overlay";
+ const poster=item.logo||"";
+ overlay.innerHTML=`<article class="details-panel">
+  <img class="details-poster" id="detailsPoster" alt="">
+  <div class="details-copy">
+   <div class="eyebrow">NEON PLAY • DETALHES</div>
+   <h1 id="detailsTitle"></h1>
+   <div class="details-meta" id="detailsMeta">Carregando informações...</div>
+   <p id="detailsPlot">Buscando sinopse e informações do conteúdo...</p>
+   <div class="episode-list" id="episodeList"></div>
+   <div class="details-actions">
+    <button class="primary" id="detailsPlay">▶ ASSISTIR AGORA</button>
+    <button class="secondary" id="detailsBack">VOLTAR</button>
+   </div>
+  </div>
+ </article>`;
+ document.body.appendChild(overlay);
+ document.getElementById("detailsTitle").textContent=item.name||"Conteúdo";
+ const image=document.getElementById("detailsPoster");if(poster){image.src=poster;image.onerror=()=>image.style.visibility="hidden";}else image.style.visibility="hidden";
+ document.getElementById("detailsPlay").onclick=()=>playSelectedContent(item,section);
+ document.getElementById("detailsBack").onclick=()=>handleBackFromAndroid();
+ document.getElementById("detailsBack").focus();
+ const bridge=window.StreamingBridge;
+ if(bridge&&typeof bridge.loadXtreamDetails==="function")bridge.loadXtreamDetails(section,String(item.id||""));
+ else document.getElementById("detailsPlot").textContent="Sinopse indisponível para este conteúdo.";
+}
+function playSelectedContent(item,section,url){
+ const target=url||item.url||"";
+ if(!target){const p=document.getElementById("detailsPlot");if(p)p.textContent="A reprodução deste conteúdo não está disponível no momento.";return;}
+ const overlay=document.getElementById("contentDetails");if(overlay)overlay.remove();
+ let player=document.getElementById("player");
+ if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;document.getElementById("content").appendChild(player);}
+ player.src=target;player.play().catch(()=>{});
+ player.scrollIntoView({behavior:"smooth",block:"center"});
+}
+window.onXtreamDetailsError=function(message){const plot=document.getElementById('detailsPlot');if(plot)plot.textContent=message||'Sinopse indisponível no servidor.';const meta=document.getElementById('detailsMeta');if(meta)meta.textContent='NEON PLAY';};
+
+window.onXtreamDetails=function(raw){
+ try{
+  const data=typeof raw==="string"?JSON.parse(raw):raw;
+  const overlay=document.getElementById("contentDetails");if(!overlay)return;
+  const info=data.info||{};
+  const title=data.name||selectedContentItem?.name||"Conteúdo";
+  document.getElementById("detailsTitle").textContent=title;
+  const plot=info.plot||info.description||info.overview||"A sinopse não foi disponibilizada pelo servidor.";
+  document.getElementById("detailsPlot").textContent=plot;
+  const meta=[info.releasedate||info.releaseDate,info.duration,info.rating?("★ "+info.rating):""].filter(Boolean).join("  •  ");
+  document.getElementById("detailsMeta").textContent=meta||"NEON PLAY";
+  const poster=info.movie_image||info.cover_big||info.cover||selectedContentItem?.logo||"";
+  if(poster){const img=document.getElementById("detailsPoster");img.src=poster;img.style.visibility="visible";}
+  const episodes=document.getElementById("episodeList");episodes.innerHTML="";
+  if(Array.isArray(data.episodes)&&data.episodes.length){
+   const heading=document.createElement("div");heading.className="details-meta";heading.textContent="EPISÓDIOS";episodes.appendChild(heading);
+   data.episodes.forEach(ep=>{
+    const button=document.createElement("button");button.className="episode-button";button.textContent=ep.title||("Episódio "+ep.id);
+    button.onclick=()=>playSelectedContent(selectedContentItem,selectedContentSection,ep.url);
+    episodes.appendChild(button);
+   });
+   document.getElementById("detailsPlay").textContent="▶ ESCOLHER EPISÓDIO";
+   document.getElementById("detailsPlay").onclick=()=>{const first=episodes.querySelector("button");if(first)first.click();};
+  }
+ }catch(e){console.error("Falha ao exibir detalhes",e);}
+};
+
 function showCategoryItems(data,section) {
  const items=document.getElementById("catalogItems");
  const status=document.getElementById("categoryStatus");
@@ -253,12 +375,17 @@ function showCategoryItems(data,section) {
  if(status)status.textContent=data.length+" conteúdo(s)";
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
+ if(section!=="live")items.className="poster-grid";
  data.forEach(item=>{
-  const b=document.createElement("button");b.className="channel";
+  const b=document.createElement("button");b.className=section==="live"?"channel":"poster-card";
   if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="";img.onerror=()=>img.remove();b.appendChild(img);}
-  const label=document.createElement("span");label.textContent=item.name||"Conteúdo";b.appendChild(label);
-  if(section==="series"){b.onclick=()=>{const st=document.getElementById("categoryStatus");if(st)st.textContent="Série selecionada. A reprodução de episódios será carregada na próxima etapa.";};}
-  else b.onclick=()=>{let player=document.getElementById("player");if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;items.appendChild(player);}player.src=item.url||"";player.play().catch(()=>{});};
+  const label=document.createElement("span");label.className=section==="live"?"":"poster-title";label.textContent=item.name||"Conteúdo";b.appendChild(label);
+  if(section==="live"){
+   b.onclick=()=>{let player=document.getElementById("player");if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;items.appendChild(player);}player.src=item.url||"";player.play().catch(()=>{});};
+  }else{
+   const hint=document.createElement("span");hint.className="poster-rating";hint.textContent="Ver detalhes";b.appendChild(hint);
+   b.onclick=()=>openContentDetails(item,section);
+  }
   items.appendChild(b);
  });
 }
@@ -286,8 +413,9 @@ window.onXtreamCategoryItems=function(section,categoryId,raw){
   const data=typeof raw==="string"?JSON.parse(raw):raw;
   xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
   try{localStorage.setItem("streamingtv_cache_"+section+":"+categoryId,JSON.stringify(xtreamCache[section+":"+categoryId]));}catch(e){}
-  if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
+  if((currentTab==="canais"?"live":currentTab==="series"?"series":"movie")===section&&selectedCategoryId===categoryId)
    showCategoryItems(xtreamCache[section+":"+categoryId],section);
+  else if(currentTab==="home")renderHome();
  }catch(e){console.error("Falha ao exibir categoria",e);}
 };
 window.onXtreamCategoryError=function(section,categoryId,message){

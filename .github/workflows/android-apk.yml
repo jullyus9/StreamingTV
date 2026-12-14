@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - master
+      - neon-play-blue-redesign
 
 permissions:
   contents: read
