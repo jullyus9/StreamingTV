@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>StreamingTV</title>
+<title>Neon Play</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
@@ -80,6 +80,7 @@ button:focus-visible,button:focus,input:focus-visible{outline:3px solid #168bff!
 .intro-orbit{border-color:#168bff55}
 .intro-orbit:before,.intro-orbit:after{background:#168bff;box-shadow:0 0 18px #168bff}
 .intro-bubble{border-color:#168bff66}
+.poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:8px 4px 28px}.poster-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;padding:8px;background:linear-gradient(160deg,#111f30,#080f19);border:1px solid #203a55;border-radius:12px;color:#fff;min-width:0}.poster-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#0a1522}.poster-card .poster-title{font-weight:700;font-size:14px;line-height:1.35;min-height:2.7em}.poster-card .poster-rating{font-size:12px;color:#75baff}.poster-card:focus,.poster-card:hover{border-color:#168bff;background:#0b2b4c;transform:translateY(-2px)}@media(max-width:700px){.poster-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px}.poster-card{padding:5px}.poster-card .poster-title{font-size:11px}}
 .details-overlay{position:fixed;inset:0;z-index:100000;background:#03070df5;display:flex;align-items:center;justify-content:center;padding:4vh 5vw;overflow-y:auto}
 .details-panel{width:min(1180px,100%);min-height:min(82vh,760px);display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:30px;background:linear-gradient(135deg,#0d1b2b,#070d16);border:1px solid #1767ad;border-radius:20px;padding:28px;box-shadow:0 20px 70px #000b}
 .details-poster{width:100%;height:100%;max-height:620px;object-fit:cover;border-radius:14px;background:#0b1623}
@@ -113,11 +114,11 @@ button:focus-visible,button:focus,input:focus-visible{outline:3px solid #168bff!
    <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
    <circle cx="98" cy="54" r="4" fill="#4bdcf4"/>
   </svg>
-  <div>STREAMING<span>TV</span></div>
+  <div>NEON<span> PLAY</span></div>
  </div>
  <div class="intro-line"></div>
- <div class="intro-caption">TECNOLOGIA E ENTRETENIMENTO</div>
- <div class="intro-tag">SUA DIVERSÃO COMEÇA AQUI!</div>
+ <div class="intro-caption">SEU UNIVERSO DE ENTRETENIMENTO</div>
+ <div class="intro-tag">SEU ENTRETENIMENTO EM UM SÓ LUGAR</div>
 </div>
 
 <div class="app">
@@ -125,7 +126,7 @@ button:focus-visible,button:focus,input:focus-visible{outline:3px solid #168bff!
  <div class="topline">
   <div class="brand">
    <svg class="brand-mark" viewBox="0 0 100 88" aria-label="Logotipo StreamingTV"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#087dff" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#087dff"/></svg>
-   <div class="brand-word">Streaming<span>TV</span></div>
+   <div class="brand-word">NEON<span> PLAY</span></div>
   </div>
   <nav class="main-nav" aria-label="Menu principal">
    <button class="tab active" data-tab="home">⌂ HOME</button>
@@ -237,7 +238,7 @@ function renderHome() {
  <div class="hero">
   <div class="hero-brand">
    <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#087dff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#087dff"/></svg>
-   <div class="hero-brand-name">Streaming<span>TV</span></div>
+   <div class="hero-brand-name">NEON<span> PLAY</span></div>
   </div>
   <div class="eyebrow">BEM-VINDO AO</div>
   <p>Filmes, séries, programação infantil e canais em um só lugar.</p>
@@ -331,6 +332,7 @@ function playSelectedContent(item,section,url){
  player.src=target;player.play().catch(()=>{});
  player.scrollIntoView({behavior:"smooth",block:"center"});
 }
+window.onXtreamDetailsError=function(message){const plot=document.getElementById('detailsPlot');if(plot)plot.textContent=message||'Sinopse indisponível no servidor.';const meta=document.getElementById('detailsMeta');if(meta)meta.textContent='NEON PLAY';};
 window.onXtreamDetails=function(raw){
  try{
   const data=typeof raw==="string"?JSON.parse(raw):raw;
@@ -365,13 +367,15 @@ function showCategoryItems(data,section) {
  if(status)status.textContent=data.length+" conteúdo(s)";
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
+ if(section!=="live")items.className="poster-grid";
  data.forEach(item=>{
-  const b=document.createElement("button");b.className="channel";
+  const b=document.createElement("button");b.className=section==="live"?"channel":"poster-card";
   if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="";img.onerror=()=>img.remove();b.appendChild(img);}
-  const label=document.createElement("span");label.textContent=item.name||"Conteúdo";b.appendChild(label);
+  const label=document.createElement("span");label.className=section==="live"?"":"poster-title";label.textContent=item.name||"Conteúdo";b.appendChild(label);
   if(section==="live"){
    b.onclick=()=>{let player=document.getElementById("player");if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;items.appendChild(player);}player.src=item.url||"";player.play().catch(()=>{});};
   }else{
+   const hint=document.createElement("span");hint.className="poster-rating";hint.textContent="Ver detalhes";b.appendChild(hint);
    b.onclick=()=>openContentDetails(item,section);
   }
   items.appendChild(b);
