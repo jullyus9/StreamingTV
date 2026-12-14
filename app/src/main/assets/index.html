@@ -81,6 +81,7 @@ button:focus-visible,button:focus,input:focus-visible{outline:3px solid #168bff!
 .intro-orbit:before,.intro-orbit:after{background:#168bff;box-shadow:0 0 18px #168bff}
 .intro-bubble{border-color:#168bff66}
 .poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:8px 4px 28px}.poster-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;padding:8px;background:linear-gradient(160deg,#111f30,#080f19);border:1px solid #203a55;border-radius:12px;color:#fff;min-width:0}.poster-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#0a1522}.poster-card .poster-title{font-weight:700;font-size:14px;line-height:1.35;min-height:2.7em}.poster-card .poster-rating{font-size:12px;color:#75baff}.poster-card:focus,.poster-card:hover{border-color:#168bff;background:#0b2b4c;transform:translateY(-2px)}@media(max-width:700px){.poster-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px}.poster-card{padding:5px}.poster-card .poster-title{font-size:11px}}
+.poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:8px 4px 28px}.poster-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;padding:8px;background:linear-gradient(160deg,#111f30,#080f19);border:1px solid #203a55;border-radius:12px;color:#fff;min-width:0}.poster-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#0a1522}.poster-card .poster-title{font-weight:700;font-size:14px;line-height:1.35;min-height:2.7em}.poster-card .poster-rating{font-size:12px;color:#75baff}.poster-card:focus,.poster-card:hover{border-color:#168bff;background:#0b2b4c;transform:translateY(-2px)}@media(max-width:700px){.poster-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px}.poster-card{padding:5px}.poster-card .poster-title{font-size:11px}}
 .details-overlay{position:fixed;inset:0;z-index:100000;background:#03070df5;display:flex;align-items:center;justify-content:center;padding:4vh 5vw;overflow-y:auto}
 .details-panel{width:min(1180px,100%);min-height:min(82vh,760px);display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:30px;background:linear-gradient(135deg,#0d1b2b,#070d16);border:1px solid #1767ad;border-radius:20px;padding:28px;box-shadow:0 20px 70px #000b}
 .details-poster{width:100%;height:100%;max-height:620px;object-fit:cover;border-radius:14px;background:#0b1623}
@@ -333,6 +334,7 @@ function playSelectedContent(item,section,url){
  player.scrollIntoView({behavior:"smooth",block:"center"});
 }
 window.onXtreamDetailsError=function(message){const plot=document.getElementById('detailsPlot');if(plot)plot.textContent=message||'Sinopse indisponível no servidor.';const meta=document.getElementById('detailsMeta');if(meta)meta.textContent='NEON PLAY';};
+window.onXtreamDetailsError=function(message){const plot=document.getElementById('detailsPlot');if(plot)plot.textContent=message||'Sinopse indisponível no servidor.';const meta=document.getElementById('detailsMeta');if(meta)meta.textContent='NEON PLAY';};
 window.onXtreamDetails=function(raw){
  try{
   const data=typeof raw==="string"?JSON.parse(raw):raw;
@@ -405,7 +407,7 @@ window.onXtreamCategoryItems=function(section,categoryId,raw){
   const data=typeof raw==="string"?JSON.parse(raw):raw;
   xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
   try{localStorage.setItem("streamingtv_cache_"+section+":"+categoryId,JSON.stringify(xtreamCache[section+":"+categoryId]));}catch(e){}
-  if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
+  if((currentTab==="canais"?"live":currentTab==="series"?"series":"movie")===section&&selectedCategoryId===categoryId)
    showCategoryItems(xtreamCache[section+":"+categoryId],section);
  }catch(e){console.error("Falha ao exibir categoria",e);}
 };
