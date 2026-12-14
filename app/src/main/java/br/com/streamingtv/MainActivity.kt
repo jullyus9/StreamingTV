@@ -130,8 +130,7 @@ class MainActivity : Activity() {
         }
         if ((event.keyCode == KeyEvent.KEYCODE_BACK ||
              event.keyCode == KeyEvent.KEYCODE_ESCAPE ||
-             event.keyCode == KeyEvent.KEYCODE_BUTTON_B ||
-             event.keyCode == KeyEvent.KEYCODE_HOME) &&
+             event.keyCode == KeyEvent.KEYCODE_BUTTON_B) &&
             event.action == KeyEvent.ACTION_DOWN) {
             if (event.repeatCount == 0) dispatchBackToWebApp()
             return true
@@ -304,12 +303,6 @@ class MainActivity : Activity() {
             return
         }
 
-        // Persiste antes da chamada de rede para manter os campos mesmo se a conexão falhar.
-        saveConnectionCredentials(base, username, password)
-        xtreamBase = base
-        xtreamUsername = username
-        xtreamPassword = password
-
         worker.execute {
             try {
                 val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
@@ -325,6 +318,8 @@ class MainActivity : Activity() {
                 if (live.length() + movies.length() + series.length() == 0)
                     throw IllegalStateException("Login aceito, mas o servidor não retornou categorias.")
 
+                // Só grava as credenciais depois de autenticação e carregamento inicial bem-sucedidos.
+                saveConnectionCredentials(base, username, password)
                 xtreamBase = base
                 xtreamUsername = username
                 xtreamPassword = password
