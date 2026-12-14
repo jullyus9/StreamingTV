@@ -1050,13 +1050,14 @@ function selectLivePreview(item,channels,index){
  if(title)title.textContent=item&&item.name?item.name:"Canal selecionado";
  if(play)play.disabled=!(item&&item.url);
  if(!video||!item||!item.url)return;
+ if(placeholder){placeholder.style.display="flex";placeholder.classList.remove("preview-error");}
+ video.onplaying=()=>{if(placeholder)placeholder.style.display="none";};
+ video.onerror=()=>{if(placeholder){placeholder.style.display="flex";placeholder.classList.add("preview-error");}};
  if(video.getAttribute("src")!==item.url){
   video.pause();video.src=item.url;video.load();
  }
- if(placeholder)placeholder.classList.remove("preview-error");
  const attempt=video.play();
  if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>{if(placeholder)placeholder.classList.add("preview-error");});
- video.onerror=()=>{if(placeholder)placeholder.classList.add("preview-error");};
 }
 function openLivePreviewFullscreen(){
  if(!livePreviewItem||!livePreviewItem.url)return;
