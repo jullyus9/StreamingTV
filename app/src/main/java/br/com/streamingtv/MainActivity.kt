@@ -230,6 +230,28 @@ class MainActivity : Activity() {
     }
 
     @JavascriptInterface
+    fun loadXtreamVodInfo(streamId: String, title: String) {
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        worker.execute {
+            try {
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=get_vod_info&vod_id=${java.net.URLEncoder.encode(streamId, "UTF-8")}"
+                val result = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
+                    ?: throw IllegalStateException("Detalhes do filme indisponíveis.")
+                val payload = JSONObject.quote(result.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamVodInfo && window.onXtreamVodInfo($payload);", null)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("StreamingTV", "Não foi possível carregar sinopse do filme", e)
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun loadXtreamSeriesInfo(seriesId: String, title: String) {
         val base = xtreamBase
         val username = xtreamUsername
