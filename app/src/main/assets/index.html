@@ -89,7 +89,7 @@ const content=document.getElementById("content");
 
 // Navegação espacial por controle remoto (D-pad): move o foco entre botões e campos.
 function moveRemoteFocus(direction) {
- const candidates=[...document.querySelectorAll("button,input,[tabindex]")].filter(el=>{
+ const modal=document.getElementById("contentDetails");const candidates=[...(modal?modal.querySelectorAll("button,input,select,[tabindex]"):document.querySelectorAll("button,input,select,[tabindex]"))].filter(el=>{
   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
   return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"&&!el.disabled;
  });
@@ -113,6 +113,8 @@ function moveRemoteFocus(direction) {
 
 // Voltar/Escape retorna à tela anterior/inicial quando usado pelo controle remoto.
 document.addEventListener("keydown",event=>{
+ const details=document.getElementById("contentDetails");
+ if(details&&(event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack")){event.preventDefault();details.remove();return;}
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)){
   const active=document.activeElement;
   if(active&&(active.tagName==="INPUT"||active.tagName==="TEXTAREA"))return;
@@ -285,7 +287,21 @@ function openContentDetails(item,section,list,index){
  };
  overlay.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="Backspace"){e.preventDefault();close();}});
  const play=document.getElementById("detailsPlay");play.focus();
+ if(section==="movie"&&window.StreamingBridge&&window.StreamingBridge.loadXtreamVodInfo)window.StreamingBridge.loadXtreamVodInfo(String(item.id),name);
 }
+window.onXtreamVodInfo=function(raw){
+ const data=typeof raw==="string"?JSON.parse(raw):raw;
+ const info=data&&data.info?data.info:{};
+ const overlay=document.getElementById("contentDetails");if(!overlay)return;
+ const summary=overlay.querySelector(".details-summary");
+ if(summary)summary.textContent=info.plot||info.overview||info.description||summary.textContent;
+ const meta=overlay.querySelector(".details-meta");
+ if(meta){const values=[info.releasedate||info.releaseDate||info.year,info.genre,info.rating&&info.rating!=="0"?"★ "+info.rating:""].filter(Boolean);meta.textContent=values.join("  •  ");}
+ const poster=overlay.querySelector(".details-poster");
+ const image=info.movie_image||info.cover_big||info.backdrop_path;
+ if(poster&&image)poster.innerHTML='<img src="'+safeDetailText(image)+'" alt="">';
+};
+window.onXtreamSeriesInfoError=function(message){const hint=document.querySelector("#contentDetails .details-hint");if(hint)hint.textContent=message||"Não foi possível carregar a série.";};
 window.onXtreamSeriesInfo=function(raw,title){
  const data=typeof raw==="string"?JSON.parse(raw):raw;
  const overlay=document.getElementById("contentDetails");if(!overlay)return;
