@@ -262,7 +262,7 @@ function renderConnect(){
 function connectFromFields(){
  const server=document.getElementById("xtServer").value.trim(),user=document.getElementById("xtUser").value.trim(),pass=document.getElementById("xtPass").value,status=document.getElementById("connectionStatus");
  if(!server||!user||!pass){status.textContent="Preencha servidor, usuário e senha.";return;}
- let normalized=server;if(!/^https?:\\/\\//i.test(normalized))normalized="http://"+normalized;while(normalized.endsWith("/"))normalized=normalized.slice(0,-1);
+ let normalized=server;if(!/^https?:\/\//i.test(normalized))normalized="http://"+normalized;while(normalized.endsWith("/"))normalized=normalized.slice(0,-1);
  try{const parsed=new URL(normalized);if(!parsed.hostname||!["http:","https:"].includes(parsed.protocol))throw new Error("Endereço inválido");}catch(e){status.textContent="Informe um endereço válido.";return;}
  localStorage.setItem("streamingtv_source",JSON.stringify({server:normalized,user}));const bridge=window.StreamingBridge;if(!bridge||typeof bridge.connectXtream!=="function"){status.textContent="Integração Xtream indisponível.";return;}status.textContent="Conectando ao servidor...";try{bridge.connectXtream(normalized,user,pass);}catch(e){status.textContent="Não foi possível iniciar a conexão.";}
 }
