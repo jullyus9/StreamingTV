@@ -15,7 +15,7 @@ body{background:#05090d!important}#intro{opacity:1;visibility:visible;pointer-ev
 body{overflow-x:hidden}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,button:focus,input:focus{outline:4px solid var(--yellow);outline-offset:3px;box-shadow:0 0 0 3px #ffd21c33}
 @media(min-width:900px){button{min-height:48px}.tab,.settings-button{font-size:16px;padding:14px 18px}.genre{min-height:52px;font-size:16px}.channel{min-height:64px;font-size:17px}.content{padding:28px}.catalog{grid-template-columns:260px minmax(0,1fr);gap:24px}.genres{max-height:calc(100vh - 110px);overflow-y:auto}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 button:focus-visible,button:focus{background:#3a3515!important;color:#fff!important;border-color:var(--yellow)!important;transform:scale(1.025);z-index:2}
-.app{min-height:100vh;display:flex;flex-direction:column}.sidebar{display:none}.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.app{min-height:100vh;display:flex;flex-direction:column;visibility:hidden}.app.ready{visibility:visible}.sidebar{display:none}.main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topline{min-height:70px;padding:10px 22px;display:flex;align-items:center;gap:24px;background:#08111a;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:900;white-space:nowrap}.brand span,.logo span{color:var(--yellow)}
 .brand-mark{display:block;visibility:visible;opacity:1;width:46px;height:46px;flex:0 0 46px;filter:drop-shadow(0 0 8px #ffd21c88)}
@@ -41,7 +41,7 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:bold;color:#dce
 .channel img{width:38px;height:38px;object-fit:contain;border-radius:5px;background:#07111a}.empty{padding:20px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
 video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .logo{font-size:clamp(40px,8vw,70px);font-weight:900;letter-spacing:-2px}.logo span{color:var(--yellow)}
-#intro{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;z-index:99999;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14536a 0%,#092333 42%,#05090d 78%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;animation:introOut .45s ease 1.8s forwards}
+#intro{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;z-index:99999;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14536a 0%,#092333 42%,#05090d 78%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;animation:none}
 .intro-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#ffd21c 1px,transparent 2px);background-size:73px 83px,117px 109px;background-position:0 0,30px 40px;opacity:.35;animation:starsDrift 8s linear infinite}
 .intro-orbit{position:absolute;width:min(76vw,360px);aspect-ratio:1;border:1px solid #65d9ed55;border-radius:50%;animation:orbitSpin 8s linear infinite}
 .intro-orbit:before,.intro-orbit:after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--yellow);box-shadow:0 0 18px #ffd21c;top:12%;left:17%}
@@ -116,6 +116,8 @@ let xtreamCategories={live:[],movie:[],series:[]};
 let xtreamCache={};
 let selectedCategoryId=null;
 let loadingCategory=false;
+let isAutoConnecting=false;
+let startupMessage="";
 
 const content=document.getElementById("content");
 
@@ -233,7 +235,10 @@ function renderCategory(title) {
  });
  const items=document.getElementById("catalogItems");
  const cacheKey=section+":"+selectedCategoryId;
- const cached=xtreamCache[cacheKey];
+ let cached=xtreamCache[cacheKey];
+ if(!cached){
+  try{cached=JSON.parse(localStorage.getItem("streamingtv_cache_"+cacheKey)||"null");if(Array.isArray(cached))xtreamCache[cacheKey]=cached;}catch(e){}
+ }
  if(cached){showCategoryItems(cached,section);return;}
  document.getElementById("categoryStatus").textContent="Carregando "+selected.name+"...";
  items.innerHTML="<div class='empty'>Buscando conteúdos desta categoria...</div>";
@@ -260,16 +265,27 @@ function showCategoryItems(data,section) {
 window.onXtreamCategories=function(raw){
  try{
   const data=typeof raw==="string"?JSON.parse(raw):raw;
-  xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;
-  const status=document.getElementById("connectionStatus");
-  if(status)status.textContent="Conectado! Categorias carregadas. Escolha uma categoria.";
-  setTab("canais");
+  xtreamCategories=data||{live:[],movie:[],series:[]};
+  try{localStorage.setItem("streamingtv_categories",JSON.stringify(xtreamCategories));}catch(e){}
+  xtreamCache={};selectedCategoryId=null;
+  document.querySelector(".app").classList.add("ready");
+  isAutoConnecting=false;
+  setTab("home");
  }catch(e){console.error(e);}
+};
+window.onXtreamConnectionError=function(message){
+ isAutoConnecting=false;
+ document.querySelector(".app").classList.add("ready");
+ startupMessage=message||"Não foi possível conectar ao servidor.";
+ setTab("settings");
+ const status=document.getElementById("connectionStatus");
+ if(status)status.textContent=startupMessage;
 };
 window.onXtreamCategoryItems=function(section,categoryId,raw){
  try{
   const data=typeof raw==="string"?JSON.parse(raw):raw;
   xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
+  try{localStorage.setItem("streamingtv_cache_"+section+":"+categoryId,JSON.stringify(xtreamCache[section+":"+categoryId]));}catch(e){}
   if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
    showCategoryItems(xtreamCache[section+":"+categoryId],section);
  }catch(e){console.error("Falha ao exibir categoria",e);}
@@ -298,11 +314,13 @@ function renderSettings() {
 
  let saved={};
  try {
-  saved=JSON.parse(localStorage.getItem("streamingtv_source")||"{}");
+  const raw=window.StreamingBridge?.getSavedXtreamCredentials?.();
+  saved=raw?JSON.parse(raw):{};
  } catch(e) {}
-
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
+ document.getElementById("xtPass").value=saved.password||"";
+ if(startupMessage){const st=document.getElementById("connectionStatus");if(st)st.textContent=startupMessage;startupMessage="";}
 
  document.getElementById("backHome").onclick=()=>setTab("home");
 
@@ -326,7 +344,6 @@ function renderSettings() {
    status.textContent="Informe um endereço válido, com ou sem porta.";
    return;
   }
-  localStorage.setItem("streamingtv_source",JSON.stringify({server:normalized,user}));
   const bridge=window.StreamingBridge;
   if(!bridge||typeof bridge.connectXtream!=="function") {
    status.textContent="Integração Xtream Codes indisponível nesta versão do aplicativo.";
@@ -380,9 +397,25 @@ function render() {
  else renderCategory(currentTab.toUpperCase());
 }
 
-render();
-// Mantém a abertura como uma camada independente e em tela cheia.
-(function(){const dismissIntro=()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.animation="none";splash.style.opacity="0";splash.style.visibility="hidden";splash.style.pointerEvents="none";splash.setAttribute("aria-hidden","true");};setTimeout(dismissIntro,2200);window.addEventListener("load",dismissIntro,{once:true});})();
+// Fluxo de entrada: splash por 3,5 s; login manual apenas na primeira conexão.
+// Depois de credenciais válidas, conecta em segundo plano e entra direto na Home.
+(function(){
+ const splash=document.getElementById("intro");
+ const finishSplash=()=>{
+  if(splash){splash.style.opacity="0";splash.style.visibility="hidden";splash.style.pointerEvents="none";splash.setAttribute("aria-hidden","true");}
+  const bridge=window.StreamingBridge;
+  let saved={};
+  try{const raw=bridge?.getSavedXtreamCredentials?.();saved=raw?JSON.parse(raw):{};}catch(e){}
+  if(saved.server&&saved.user&&saved.password&&bridge&&typeof bridge.connectXtream==="function"){
+   isAutoConnecting=true;
+   bridge.connectXtream(saved.server,saved.user,saved.password);
+  }else{
+   document.querySelector(".app").classList.add("ready");
+   setTab("settings");
+  }
+ };
+ window.setTimeout(finishSplash,3500);
+})();
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
