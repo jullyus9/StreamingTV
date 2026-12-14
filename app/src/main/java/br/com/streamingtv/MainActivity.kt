@@ -583,6 +583,19 @@ class MainActivity : Activity() {
         }
     }
 
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (!::webView.isInitialized || isFinishing || isDestroyed) {
+            super.onBackPressed()
+            return
+        }
+        webView.evaluateJavascript(
+            "(function(){return window.handleNativeBack ? window.handleNativeBack() : false;})();"
+        ) { handled ->
+            if (handled != "true" && !isFinishing) super.onBackPressed()
+        }
+    }
+
     override fun onDestroy() {
         worker.shutdownNow()
 
