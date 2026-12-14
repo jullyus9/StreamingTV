@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>StreamingTV</title>
+<title>Neon Play</title>
 
 <style>
 :root{color-scheme:dark;--bg:#08090f;--surface:#11131d;--surface2:#191c29;--line:#292d3d;--text:#f7f7fb;--muted:#9da3b8;--accent:#9b6cff;--accent2:#c4a7ff;--cyan:#5edcf4;--radius:18px}
@@ -50,7 +50,7 @@ h1{font-size:25px;margin:0 0 16px;letter-spacing:-.6px}.panel{max-width:760px;pa
  <div class="topline">
   <div class="brand">
    <svg class="brand-mark" viewBox="0 0 100 88" aria-label="Logotipo StreamingTV"><path d="M20 24a42 42 0 0 1 60 0M30 36a28 28 0 0 1 40 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="7" y="40" width="86" height="43" rx="12" fill="#081722" stroke="#ffd21c" stroke-width="5"/><path d="M42 49v25l23-12.5z" fill="#ffd21c"/></svg>
-   <div class="brand-word">Streaming<span>TV</span></div>
+   <div class="brand-word">NEON <span>PLAY</span></div>
   </div>
   <nav class="main-nav" aria-label="Menu principal">
    <button class="tab active" data-tab="home">⌂ HOME</button>
@@ -331,10 +331,14 @@ window.onPlaylistLoaded=function(raw) {
 };
 function renderChannels() { renderCategory("TV AO VIVO"); }
 
+function renderKids() {
+ content.innerHTML=`<section class="hero"><div class="eyebrow">ESPAÇO PARA TODA A FAMÍLIA</div><h1>Pequenos momentos,<br>grandes aventuras.</h1><p>A área infantil está preparada para receber seu catálogo. Os conteúdos serão exibidos assim que a integração infantil estiver disponível no servidor.</p></section>`;
+}
 function render() {
  if(currentTab==="home") renderHome();
  else if(currentTab==="settings") renderSettings();
  else if(currentTab==="canais") renderChannels();
+ else if(currentTab==="kids") renderKids();
  else renderCategory(currentTab.toUpperCase());
 }
 
