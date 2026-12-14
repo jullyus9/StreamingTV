@@ -12,8 +12,27 @@ android {
         applicationId = "br.com.streamingtv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.2"
+    }
+
+    signingConfigs {
+        create("release") {
+            val storeFilePath = System.getenv("NEON_STORE_FILE")
+            if (!storeFilePath.isNullOrBlank()) {
+                storeFile = file(storeFilePath)
+                storePassword = System.getenv("NEON_STORE_PASSWORD")
+                keyAlias = System.getenv("NEON_KEY_ALIAS")
+                keyPassword = System.getenv("NEON_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
     }
 
     buildFeatures {

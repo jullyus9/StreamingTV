@@ -182,29 +182,521 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
 }
 @media(min-width:761px){body.connected .sidebar{display:flex}}
 
+
+/* TV ao vivo: categorias e lista otimizadas para controle remoto */
+.live-catalog{display:grid;grid-template-columns:minmax(190px,250px) minmax(0,1fr);gap:20px;align-items:start}
+.live-categories{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding:14px;background:linear-gradient(160deg,#101b34,#0b1022);border:1px solid #285b89;border-radius:14px;box-shadow:0 10px 30px #0005}
+.live-categories h2{margin:2px 8px 12px;font-size:12px;letter-spacing:1.6px;color:#8feaff}
+.live-category{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin:5px 0;padding:9px 11px;text-align:left;border:1px solid transparent;border-radius:9px;background:transparent;color:#d9e8ff;font-size:13px;font-weight:750}
+.live-category .cat-mark{width:27px;height:27px;display:grid;place-items:center;flex:0 0 27px;border-radius:8px;background:#172b49;color:#79dfff}
+.live-category .cat-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-category.active{background:linear-gradient(100deg,#103d69,#21133f);border-color:#168bff;color:#fff;box-shadow:inset 3px 0 #36f4ff,0 0 13px #168bff30}
+.live-category:focus-visible,.live-channel:focus-visible{outline:3px solid #36f4ff;outline-offset:2px;background:#17365a;z-index:3}
+.live-list-panel{min-width:0;padding:2px 0}
+.live-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:2px 2px 13px;border-bottom:1px solid #263d60}
+.live-list-head h1{margin:0;font-size:clamp(20px,3vw,27px)}
+.live-list-head .live-count{color:#9ccce7;font-size:12px;white-space:nowrap}
+.live-channel-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.live-channel{display:flex;align-items:center;gap:11px;width:100%;min-width:0;min-height:62px;margin:0;padding:10px 13px;text-align:left;border:1px solid #294465;border-radius:10px;background:linear-gradient(105deg,#111d34,#101326);color:#f5f8ff;transition:border-color .15s,background .15s,box-shadow .15s}
+.live-channel .channel-number{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:8px;background:#142d4b;color:#69dcff;font-size:11px;font-weight:900}
+.live-channel .channel-name{min-width:0;flex:1;font-size:13px;line-height:1.3;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-channel .channel-play{color:#59dfff;font-size:16px;opacity:.8}
+.live-channel:hover,.live-channel:focus-visible{border-color:#36f4ff;background:linear-gradient(105deg,#12375b,#1a1740);box-shadow:0 0 15px #168bff40}
+.live-channel:active{transform:scale(.99)}
+.live-empty{padding:18px;border:1px dashed #36577a;border-radius:10px;color:#a9c2df;background:#0d1629}
+@media(max-width:850px){.live-catalog{grid-template-columns:170px minmax(0,1fr);gap:12px}.live-categories{padding:9px}.live-category{font-size:12px;padding:8px}.live-channel-list{grid-template-columns:1fr}}
+@media(max-width:560px){.live-catalog{grid-template-columns:116px minmax(0,1fr);gap:8px}.live-categories{padding:6px;border-radius:10px}.live-categories h2{font-size:10px;margin:3px 4px 8px}.live-category{gap:5px;min-height:42px;padding:6px 5px;font-size:10px}.live-category .cat-mark{width:22px;height:22px;flex-basis:22px;font-size:11px}.live-list-head h1{font-size:18px}.live-list-head .live-count{font-size:10px}.live-channel{min-height:52px;padding:8px;gap:7px}.live-channel .channel-number{width:25px;height:25px;flex-basis:25px;font-size:10px}.live-channel .channel-name{font-size:11px}.live-channel-list{gap:7px}}
+@media(min-width:1100px){.live-channel-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Abertura estática Black Premium: imagem local em tela cheia, sem vídeo. */
+#intro{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:99999!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;background:#020202!important;opacity:1;visibility:visible;pointer-events:auto;animation:none!important;transition:opacity .55s ease,visibility .55s ease}
+#intro #introArtwork{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#020202}
+#intro.intro-exit{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+@media(prefers-reduced-motion:reduce){#intro{transition:none!important}}
+
+/* Tela inicial: amostras visuais, sem botão redundante de configurar servidor. */
+.home-hero{min-height:190px;padding:24px 28px}
+.home-hero .hero-brand-name{font-size:clamp(28px,4vw,42px)}
+.home-samples{margin-top:26px}
+.sample-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sample-heading h2{margin:5px 0 0;font-size:clamp(18px,2.4vw,23px)}
+.sample-more{border:1px solid #60408a;border-radius:8px;padding:8px 11px;background:#15102a;color:#8feaff;font-size:11px;font-weight:900;white-space:nowrap}
+.sample-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.sample-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:7px;border:1px solid #493064;border-radius:12px;background:linear-gradient(145deg,#1c1234,#0d1226);color:#fff;text-align:left;overflow:hidden}
+.sample-art{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:2/2.35;min-height:130px;padding:12px;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 70% 25%,#35e8ff55,transparent 35%),linear-gradient(145deg,#182c55,#090817 70%)}
+.sample-art:before{content:"";position:absolute;inset:15% 12%;border:1px solid #ffffff44;border-radius:50%;transform:rotate(-25deg) scaleY(.45);box-shadow:0 0 28px #35e8ff22}
+.sample-art small,.sample-art strong,.sample-art em{position:relative;z-index:1}
+.sample-art small{font-size:8px;letter-spacing:1.2px;color:#b9efff}
+.sample-art strong{font-size:clamp(16px,2.2vw,25px);line-height:1.02;text-shadow:0 2px 12px #000}
+.sample-art em{font-size:8px;font-style:normal;letter-spacing:1.4px;color:#c5d8ff}
+.sample-space{background:radial-gradient(circle at 50% 38%,#f3c77a66,transparent 18%),radial-gradient(circle at 50% 45%,#35e8ff55,transparent 38%),linear-gradient(160deg,#08152f,#241044 65%,#05030d)}
+.sample-matrix{background:repeating-linear-gradient(90deg,#052b20 0 2px,transparent 2px 17px),linear-gradient(145deg,#061b17,#020504 75%)}
+.sample-dream{background:radial-gradient(circle at 50% 45%,#ff3bd477,transparent 28%),linear-gradient(145deg,#291348,#101a3c 65%,#070512)}
+.sample-chemistry{background:radial-gradient(circle at 72% 25%,#a6f45b66,transparent 25%),linear-gradient(145deg,#1c3526,#11152b 70%)}
+.sample-portal{background:radial-gradient(ellipse at 50% 45%,#ff3bd488,transparent 25%),radial-gradient(ellipse at 50% 45%,#35e8ff55,transparent 48%),linear-gradient(145deg,#121536,#080817)}
+.sample-last{background:radial-gradient(circle at 70% 28%,#d7a86b66,transparent 25%),linear-gradient(145deg,#263b2a,#101827 70%,#080b12)}
+.sample-caption{padding:2px 4px 4px;font-size:12px;font-weight:800}
+.sample-card:hover,.sample-card:focus-visible{border-color:#36f4ff;box-shadow:0 0 14px #36f4ff44}
+.sample-disclaimer{margin:14px 2px 0;color:#a99fc2;font-size:10px;line-height:1.5}
+@media(max-width:560px){.home-hero{min-height:150px;padding:18px 14px}.home-hero p{font-size:13px}.sample-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.sample-card{padding:5px}.sample-art{min-height:108px;padding:8px}.sample-art small{font-size:6px;letter-spacing:.5px}.sample-art strong{font-size:14px}.sample-art em{font-size:6px}.sample-caption{font-size:10px}.sample-heading h2{font-size:17px}.sample-more{font-size:9px;padding:7px 8px}}
+/* Ao focar/posicionar o cursor na lista da direita, recolhe as categorias da esquerda. */
+.live-catalog{grid-template-columns:minmax(0,250px) minmax(0,1fr);transition:grid-template-columns .22s ease}
+.live-categories{opacity:1;visibility:visible;transform:translateX(0);transition:opacity .18s ease,transform .22s ease,visibility .18s ease}
+.live-catalog.focus-right{grid-template-columns:minmax(0,0fr) minmax(0,1fr)}
+.live-catalog.focus-right .live-categories{opacity:0;visibility:hidden;transform:translateX(-10px);pointer-events:none;overflow:hidden;padding-left:0;padding-right:0;border-width:0}
+@media(max-width:560px){.live-catalog{grid-template-columns:minmax(0,116px) minmax(0,1fr)}.live-catalog.focus-right{grid-template-columns:minmax(0,0fr) minmax(0,1fr)}}
+
+/* Página inicial: somente imagens promocionais de filmes do catálogo conectado. */
+.home-promotions{width:100%;min-height:50vh}
+.home-promo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:15px;width:100%}
+.home-promo-image{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#100b20;border:1px solid #493064;box-shadow:0 8px 22px #0007}
+@media(max-width:560px){.home-promo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.home-promo-image{border-radius:7px}.cinema-poster{flex-basis:clamp(132px,42vw,170px);padding:7px}}
+
+
+/* Modo TV: esconde a navegação principal; mantém as categorias de canais fixas à esquerda. */
+body.channels-mode .app>.sidebar{display:none!important}
+body.channels-mode .app>.main{width:100%;min-width:0}
+body.channels-mode .content{padding:14px 18px}
+body.channels-mode .live-catalog{grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:18px}
+body.channels-mode .live-categories{position:fixed;left:16px;top:16px;bottom:16px;width:250px;max-height:none;overflow-y:auto;z-index:30}
+body.channels-mode .live-list-panel{margin-left:268px}
+@media(max-width:760px){
+ body.channels-mode .content{padding:10px}
+ body.channels-mode .live-catalog{display:block}
+ body.channels-mode .live-categories{left:10px;top:10px;bottom:10px;width:clamp(145px,42vw,220px);padding:8px}
+ body.channels-mode .live-list-panel{margin-left:clamp(155px,44vw,230px)}
+}
+
+
+#exitConfirm{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:20px;background:#02030bd9;backdrop-filter:blur(7px)}
+.exit-confirm-card{width:min(440px,100%);padding:25px;border:1px solid #168bff;border-radius:16px;background:linear-gradient(145deg,#17102d,#080d1b);box-shadow:0 0 28px #168bff44;text-align:center}
+.exit-confirm-card h2{margin:0 0 10px;font-size:22px;color:#fff}
+.exit-confirm-card p{margin:0 0 22px;color:#c6d5eb;line-height:1.5}
+.exit-confirm-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.exit-confirm-actions button{min-width:120px;min-height:46px;border-radius:9px;font-weight:900}
+.exit-no{background:#17243a;color:#fff;border:1px solid #54708f}
+.exit-yes{background:linear-gradient(110deg,#168bff,#9b5cff);color:#fff;border:1px solid #8edfff}
+#backPressNotice{position:fixed;left:50%;bottom:28px;z-index:100000;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:13px 18px;border:1px solid #36f4ff;border-radius:10px;background:#10172d;color:#fff;font-size:14px;font-weight:800;text-align:center;box-shadow:0 0 18px #168bff55;white-space:nowrap}
+\n
+/* NEON PLAY — BLUE DIAMOND CINEMA: camada visual sem alterar a lógica de conexão. */
+:root{
+ --bg:#07111f;--panel:#0d1b2d;--yellow:#168bff;--white:#f5f8fc;--muted:#a8b9cd;--line:#29415e;
+ --diamond-blue:#168bff;--diamond-ice:#dcecff;--diamond-silver:#aebed0;--diamond-deep:#07111f;
+}
+html,body{background:#050d18;color:var(--white)}
+body{background:radial-gradient(ellipse at 12% 0%,#142b48 0%,#07111f 46%,#040912 100%)!important}
+button:focus-visible,button:focus,input:focus-visible,input:focus{outline:3px solid #dcecff;outline-offset:3px;box-shadow:0 0 0 3px #168bff55,0 0 18px #168bff55}
+.topline{background:linear-gradient(100deg,#081626,#10243b 58%,#091626);border-bottom:1px solid #294a70;box-shadow:0 8px 28px #0008}
+.sidebar{background:linear-gradient(180deg,#0c1c30,#081321 76%,#060e19);border-right-color:#294a70}
+.sidebar-brand{border-bottom-color:#29415e}
+.sidebar-brand b,.brand-word span,.hero-brand-name span{color:#8fc8ff;text-shadow:0 0 13px #168bff66}
+.sidebar-brand svg{filter:drop-shadow(0 0 9px #168bff88)}
+.side-nav .tab.active,.side-nav .tab:hover{background:linear-gradient(100deg,#123b63,#142b46);border-color:#398bd4;color:#fff;box-shadow:0 0 15px #168bff33,inset 3px 0 #dcecff}
+.sidebar-bottom .settings-button,.settings-button,.primary{background:linear-gradient(110deg,#126bc1,#168bff 58%,#8fc8ff);color:#fff;border:1px solid #a9d6ff;box-shadow:0 0 16px #168bff33}
+.panel,.genres{background:linear-gradient(150deg,#10233a,#0a1728);border-color:#294a70;box-shadow:0 10px 26px #0005}
+input{background:#071321;border-color:#355575;color:#f5f8fc}
+input:focus{border-color:#8fc8ff;box-shadow:0 0 0 2px #168bff33,0 0 14px #168bff44}
+.genre.active,.genre:hover{background:linear-gradient(100deg,#123b63,#142b46);border-color:#5aaeff;color:#fff;box-shadow:0 0 12px #168bff33}
+.channel{background:linear-gradient(100deg,#10233a,#0b192b);border-color:#29415e}
+.channel:hover,.channel:focus{background:linear-gradient(100deg,#14395d,#102a45);border-color:#8fc8ff;box-shadow:0 0 14px #168bff44}
+.channel img{background:#071321;border-color:#355575}
+.empty{background:#0b192a;border-color:#355575;color:#b9cbe0}
+.status{color:#b9dcff}
+#intro{background:radial-gradient(ellipse at 50% 42%,#183d62 0%,#0c2037 44%,#040912 82%)}
+.intro-stars{background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#8fc8ff 1px,transparent 2px);opacity:.42}
+.intro-orbit{border-color:#8fc8ff88;box-shadow:0 0 28px #168bff22}
+.intro-orbit:before{background:#168bff;box-shadow:0 0 18px #168bff}
+.intro-orbit:after{background:#e6f1ff;box-shadow:0 0 18px #e6f1ff}
+.intro-line{background:linear-gradient(90deg,#168bff,#dcecff,#8fc8ff);box-shadow:0 0 18px #168bff88}
+.intro-tag{color:#dcecff;text-shadow:0 0 12px #168bff77}
+.intro-bubble{border-color:#8fc8ff99;box-shadow:0 0 12px #168bff22}
+.intro-bubble.two{border-color:#e6f1ffaa}
+#settingsFab{background:linear-gradient(110deg,#126bc1,#168bff 58%,#8fc8ff);color:#fff;border-color:#dcecff;box-shadow:0 0 18px #168bff44,0 5px 22px #0009}
+.exit-confirm-card{border-color:#398bd4;background:linear-gradient(145deg,#10233a,#081321);box-shadow:0 0 28px #168bff44}
+.exit-no{background:#14263b;border-color:#54708f}
+.exit-yes{background:linear-gradient(110deg,#126bc1,#168bff);border-color:#a9d6ff}
+#backPressNotice{border-color:#8fc8ff;background:#10233a;box-shadow:0 0 18px #168bff55}
+.live-category.active,.live-category:hover,.live-channel:focus{border-color:#8fc8ff;background:linear-gradient(100deg,#123b63,#142b46);box-shadow:0 0 14px #168bff33}
+.live-categories{transition:opacity .18s ease,transform .18s ease,visibility .18s ease}
+.live-catalog.focus-right .live-categories{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-12px)}
+.live-channel{background:linear-gradient(100deg,#10233a,#0b192b);border-color:#29415e}
+.live-channel:hover,.live-channel:focus{border-color:#8fc8ff;background:linear-gradient(100deg,#14395d,#102a45)}
+/* Home cinematográfica */
+.home-cinema{width:100%;max-width:1500px;margin:0 auto}
+.cinema-hero{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:clamp(300px,42vw,490px);overflow:hidden;border:1px solid #31577e;border-radius:22px;background:linear-gradient(115deg,#102943,#071321 68%,#0c1d32);box-shadow:0 18px 42px #0007}
+.cinema-hero-media{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.cinema-hero-media img{width:100%;height:100%;object-fit:cover;object-position:center 30%;opacity:.72;filter:saturate(.82)}
+.cinema-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#06101df5 0%,#071321d9 42%,#07132166 72%,#07132133),linear-gradient(0deg,#06101df2 0%,transparent 65%)}
+.cinema-hero-copy{position:relative;z-index:1;width:min(720px,100%);padding:clamp(22px,4vw,48px)}
+.cinema-kicker{display:block;color:#9bcfff;font-size:11px;font-weight:900;letter-spacing:2.4px}
+.cinema-hero h1{max-width:680px;margin:12px 0;font-size:clamp(30px,5vw,58px);line-height:1.04;letter-spacing:-1.5px;text-shadow:0 3px 20px #0008}
+.cinema-hero p{max-width:540px;margin:0;color:#d1dfed;font-size:clamp(13px,1.5vw,16px);line-height:1.6}
+.cinema-hero-actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:22px}
+.cinema-primary,.cinema-secondary{min-height:46px;padding:12px 19px;border-radius:9px;font-weight:900;letter-spacing:.3px}
+.cinema-primary{background:linear-gradient(110deg,#126bc1,#168bff 65%,#8fc8ff);color:#fff;border:1px solid #c4e2ff;box-shadow:0 6px 20px #168bff44}
+.cinema-secondary{background:#0b1b2dcc;color:#e8f2ff;border:1px solid #7399bd}
+.cinema-hero-shine{position:absolute;right:-12%;top:-55%;width:45%;height:180%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#dcecff0a,transparent);pointer-events:none}
+.cinema-section{margin-top:28px}
+.cinema-section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.cinema-section-head h2{margin:6px 0 0;font-size:clamp(19px,2.5vw,25px)}
+.cinema-link{background:transparent;border:0;color:#a9d5ff;font-weight:900;padding:9px}
+.cinema-rail{display:flex;gap:13px;overflow-x:auto;padding:3px 2px 14px;scrollbar-width:thin;scrollbar-color:#3e6b96 transparent}
+.cinema-poster{flex:0 0 clamp(145px,16vw,205px);display:flex;flex-direction:column;gap:9px;padding:8px;border:1px solid #294a70;border-radius:12px;background:linear-gradient(150deg,#10243b,#091625);color:#fff;text-align:left;overflow:hidden}
+.cinema-poster img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:7px;background:#0a1728}
+.cinema-poster span{min-height:30px;font-size:12px;font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cinema-poster:focus,.cinema-poster:hover{border-color:#a9d5ff;box-shadow:0 0 16px #168bff55;transform:translateY(-2px)}
+.cinema-empty{padding:20px;color:#b9cbe0;border:1px dashed #355575;border-radius:10px;min-width:260px}
+.cinema-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 6px}
+.cinema-shortcuts button{display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;text-align:left;padding:14px;border:1px solid #294a70;border-radius:12px;background:linear-gradient(145deg,#10243b,#091625);color:#fff}
+.cinema-shortcuts button>span{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#123b63;color:#dcecff;font-size:20px}
+.cinema-shortcuts b{font-size:12px;letter-spacing:.7px}
+.cinema-shortcuts small{margin-top:4px;color:#a8bfd7;font-size:11px}
+.cinema-shortcuts button:focus,.cinema-shortcuts button:hover{border-color:#8fc8ff;box-shadow:0 0 14px #168bff33}
+@media(max-width:650px){
+ .cinema-hero{min-height:330px;border-radius:15px}
+ .cinema-hero:after{background:linear-gradient(90deg,#06101df2,#071321b3 75%),linear-gradient(0deg,#06101df5,transparent 75%)}
+ .cinema-hero-copy{padding:20px 16px}
+ .cinema-hero h1{font-size:30px}
+ .cinema-hero-actions{gap:8px}
+ .cinema-primary,.cinema-secondary{min-height:42px;padding:10px 12px;font-size:11px}
+ .cinema-shortcuts{grid-template-columns:1fr;gap:8px}
+ .cinema-shortcuts button{padding:11px}
+}
+@media(prefers-reduced-motion:reduce){.live-categories,.cinema-poster{transition:none}}
+
+
+/* Correção TV ao vivo: painel de categorias sempre fixo, visível e navegável pelo controle. */
+body.channels-mode .live-catalog{display:grid!important;grid-template-columns:250px minmax(0,1fr)!important;gap:18px!important;}
+body.channels-mode .live-categories,
+body.channels-mode .live-catalog.focus-right .live-categories{position:fixed!important;left:16px!important;top:16px!important;bottom:16px!important;width:250px!important;max-height:none!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important;overflow-y:auto!important;padding:14px!important;border-width:1px!important;z-index:40!important;}
+body.channels-mode .live-list-panel{margin-left:268px!important;min-width:0!important;}
+body.channels-mode .live-catalog.focus-right{grid-template-columns:250px minmax(0,1fr)!important;}
+@media(max-width:760px){
+ body.channels-mode .live-catalog{display:block!important;}
+ body.channels-mode .live-categories,
+ body.channels-mode .live-catalog.focus-right .live-categories{left:10px!important;top:10px!important;bottom:10px!important;width:clamp(145px,42vw,220px)!important;padding:8px!important;}
+ body.channels-mode .live-list-panel{margin-left:clamp(155px,44vw,230px)!important;}
+}
+
+
+/* =========================================================
+   NEON PLAY — MINIMAL DIAMOND
+   Interface leve: superfícies sólidas, contraste limpo,
+   foco amplo para controle remoto e menos efeitos visuais.
+   ========================================================= */
+:root{
+ --bg:#080f1b;--panel:#101d2d;--white:#f4f8fc;--muted:#9aadc1;
+ --line:#263b52;--yellow:#56b8ff;--neon-cyan:#56b8ff;
+ --neon-pink:#56b8ff;--neon-purple:#367fc2;
+ --surface:#101d2d;--surface-raised:#15263a;--accent:#2588d8;
+}
+html,body{background:var(--bg)!important;color:var(--white);font-family:Arial,Helvetica,sans-serif}
+body{background:var(--bg)!important}
+.app{min-height:100vh;background:var(--bg)}
+.topline{position:sticky;top:0;z-index:25;min-height:66px;padding:9px 22px;gap:22px;background:#0c1725;border-bottom:1px solid #20364c}
+.brand-word,.hero-brand-name{letter-spacing:-.7px}
+.brand-mark{filter:none!important}
+.brand-word span,.hero-brand-name span,.brand span,.logo span{color:#69c2ff}
+.main-nav{gap:7px}
+.tab,.settings-button{min-height:40px;padding:10px 14px;border-radius:8px;border:1px solid transparent;background:transparent;color:#c6d5e4;font-size:13px;font-weight:700}
+.tab.active,.tab:hover{background:#172b40;border-color:#315675;color:#fff}
+.settings-button{margin-left:auto;background:#267fc2;color:#fff;border-color:#398fce}
+.settings-button:hover{background:#328ed0}
+.content{padding:22px;max-width:1800px;width:100%;margin:0 auto}
+.hero,.cinema-hero{border:1px solid #29435c;border-radius:16px;background:#122238;box-shadow:none}
+.hero{min-height:220px;padding:28px}
+.hero h1{letter-spacing:-.8px}
+.eyebrow,.cinema-kicker{color:#80caff;letter-spacing:1.5px}
+.primary,.cinema-primary{background:#267fc2;color:#fff;border:1px solid #398fce;border-radius:8px;box-shadow:none}
+.primary:hover,.cinema-primary:hover{background:#328ed0}
+.secondary,.cinema-secondary{background:#17283b;color:#dce9f5;border:1px solid #38536d;box-shadow:none}
+.grid{gap:12px}
+.tile{min-height:100px;padding:20px 14px;border:1px solid #2b455f;border-radius:10px;background:#122238;color:#edf5fc;box-shadow:none}
+.panel,.genres,.live-categories{background:#0f1d2d;border:1px solid #29435c;border-radius:12px;box-shadow:none}
+.panel{padding:22px}
+h1,h2,h3{letter-spacing:-.25px}
+input{background:#091522;border:1px solid #36516a;border-radius:8px;color:#f5f9fc}
+input:focus{border-color:#6bc3ff}
+.catalog{gap:16px}
+.genres{padding:12px}
+.genre{min-height:40px;padding:10px;border-radius:7px;color:#c6d5e4}
+.genre.active,.genre:hover{background:#19324a;border-color:#37658b;color:#fff}
+.channel,.live-channel{background:#122238;border:1px solid #2a455f;border-radius:9px;color:#edf5fc;box-shadow:none;transition:background .12s,border-color .12s}
+.channel:hover,.channel:focus,.live-channel:hover,.live-channel:focus{background:#19334b;border-color:#68bfff;box-shadow:none;transform:none}
+.live-categories{background:#0f1d2d;border-color:#29435c;box-shadow:none}
+.live-categories h2{color:#8bcaff}
+.live-category{min-height:43px;margin:3px 0;border-radius:8px;color:#cbd9e7;font-size:12px}
+.live-category .cat-mark{background:#1a3046;color:#83caff}
+.live-category.active,.live-category:hover{background:#1a354e;border-color:#477ca6;color:#fff;box-shadow:inset 3px 0 #69bfff}
+.live-category:focus-visible,.live-channel:focus-visible,.genre:focus-visible,.channel:focus-visible,.tab:focus-visible{outline:3px solid #8bd0ff!important;outline-offset:2px;transform:none!important;z-index:4}
+.live-list-head{border-color:#29435c}
+.live-list-head h1{font-size:clamp(21px,2.5vw,29px)}
+.live-channel-list{gap:8px}
+.live-channel{min-height:56px;padding:9px 11px}
+.live-channel .channel-number{background:#1b344b;color:#8bceff}
+.live-channel .channel-name{font-size:12px}
+.empty,.live-empty{background:#0f1d2d;border:1px dashed #34516c;color:#aebfd0;border-radius:9px}
+.cinema-hero{min-height:clamp(270px,36vw,410px);border-radius:15px}
+.cinema-hero-media img{filter:none;opacity:.58}
+.cinema-hero:after{background:linear-gradient(90deg,#091523ed 0%,#091523b8 55%,#09152350 100%),linear-gradient(0deg,#091523d9,transparent 65%)}
+.cinema-hero h1{text-shadow:none;letter-spacing:-.8px}
+.cinema-hero p{color:#c4d2e0}
+.cinema-hero-shine{display:none}
+.cinema-section{margin-top:24px}
+.cinema-rail{gap:11px;scrollbar-color:#45627e transparent}
+.cinema-poster{background:#101f30;border:1px solid #2a435a;border-radius:10px;box-shadow:none;transition:border-color .12s}
+.cinema-poster img{border-radius:6px}
+.cinema-poster:hover,.cinema-poster:focus{border-color:#79c7ff;box-shadow:none;transform:none}
+.cinema-link{color:#8bcaff}
+.cinema-empty{background:#0f1d2d;border-color:#34516c;color:#b7c7d7}
+.detail-card{background:#101f30;border:1px solid #2b465f;border-radius:12px;box-shadow:none}
+.detail-cover{border-radius:8px}
+.episode-button{background:#14283d;border:1px solid #304d68;color:#eaf4fc;border-radius:8px}
+#settingsFab{background:#267fc2;color:#fff;border:1px solid #69bfff;box-shadow:none;min-height:42px;padding:10px 14px;font-size:11px}
+#settingsFab:focus-visible{outline:3px solid #a5d9ff}
+#exitConfirm{background:#07111dcc;backdrop-filter:none}
+.exit-confirm-card{background:#102238;border:1px solid #3b6689;box-shadow:none;border-radius:13px}
+.exit-no{background:#1a2e43;border-color:#4b657d}
+.exit-yes{background:#267fc2;border-color:#69bfff}
+#backPressNotice{background:#142b41;border-color:#69bfff;box-shadow:none}
+#intro{background:#07111d!important;animation:none!important;transition:opacity .25s ease,visibility .25s ease}
+#intro .intro-stars,#intro .intro-orbit,#intro .intro-bubble{display:none!important}
+#intro #introArtwork{object-fit:contain}
+button:focus-visible,input:focus-visible{outline:3px solid #8bd0ff;outline-offset:2px;box-shadow:none}
+button:focus{transform:none!important}
+@media(max-width:760px){
+ .content{padding:12px}
+ .topline{padding:8px 12px;gap:9px}
+ .brand-word{font-size:20px}
+ .tab{padding:9px 10px;font-size:11px}
+ .settings-button{padding:8px 10px;font-size:11px}
+ .panel{padding:15px}
+ .cinema-hero{min-height:300px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+
+/* Categorias de TV, filmes, séries e infantil: abas mais compridas e painel em altura total. */
+.catalog{grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:20px;min-height:calc(100vh - 112px)}
+.genres,.live-categories{width:100%;min-height:calc(100vh - 112px);max-height:calc(100vh - 36px);height:calc(100vh - 112px);overflow-y:auto;overscroll-behavior:contain}
+.genre,.live-category{width:100%;min-height:58px;padding:14px 15px;margin:6px 0;font-size:14px;line-height:1.25;border-radius:9px}
+.live-catalog{grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:20px}
+.live-category .cat-mark{width:30px;height:30px;flex-basis:30px}
+@media(max-width:850px){
+ .catalog{grid-template-columns:minmax(165px,210px) minmax(0,1fr);gap:12px}
+ .genres,.live-categories{min-height:calc(100vh - 90px);height:calc(100vh - 90px);max-height:calc(100vh - 24px)}
+ .genre,.live-category{min-height:54px;padding:12px 10px;font-size:12px}
+ .live-catalog{grid-template-columns:minmax(165px,210px) minmax(0,1fr);gap:12px}
+}
+@media(max-width:560px){
+ .catalog{grid-template-columns:minmax(138px,40vw) minmax(0,1fr);gap:8px}
+ .genres,.live-categories{min-height:calc(100vh - 80px);height:calc(100vh - 80px);max-height:calc(100vh - 18px);padding:7px}
+ .genre,.live-category{min-height:50px;padding:10px 7px;margin:4px 0;font-size:11px;white-space:normal}
+ .live-catalog{grid-template-columns:minmax(138px,40vw) minmax(0,1fr);gap:8px}
+ .live-category .cat-mark{width:24px;height:24px;flex-basis:24px}
+}
+
+
+/* FIX DEFINITIVO TV AO VIVO: painel de categorias sempre visível e abas expandidas na vertical. */
+body.channels-mode .app,
+body.channels-mode .app>.main,
+body.channels-mode .content,
+body.channels-mode .live-catalog{min-height:100vh!important;height:100vh!important;max-height:100vh!important}
+body.channels-mode .content{padding:0!important;overflow:visible!important}
+body.channels-mode .live-catalog{display:grid!important;grid-template-columns:clamp(250px,24vw,340px) minmax(0,1fr)!important;gap:20px!important;align-items:stretch!important;padding:14px!important}
+body.channels-mode .live-categories,
+body.channels-mode .live-catalog.focus-right .live-categories{
+ display:flex!important;flex-direction:column!important;position:fixed!important;
+ left:14px!important;top:14px!important;bottom:14px!important;
+ width:clamp(250px,24vw,340px)!important;height:auto!important;max-height:none!important;
+ opacity:1!important;visibility:visible!important;transform:none!important;
+ pointer-events:auto!important;overflow-y:auto!important;overflow-x:hidden!important;
+ padding:14px!important;margin:0!important;border:1px solid #37658b!important;
+ z-index:999!important;background:#0f1d2d!important;
+}
+body.channels-mode .live-categories h2{flex:0 0 auto!important;font-size:15px!important;margin:4px 10px 14px!important}
+body.channels-mode #genreList{display:flex!important;flex-direction:column!important;gap:9px!important;flex:1 0 auto!important}
+body.channels-mode .live-category{
+ display:flex!important;align-items:center!important;width:100%!important;
+ min-height:clamp(66px,9vh,92px)!important;height:clamp(66px,9vh,92px)!important;
+ flex:0 0 auto!important;margin:0!important;padding:14px 15px!important;
+ gap:12px!important;font-size:clamp(14px,1.25vw,18px)!important;
+ white-space:normal!important;border-radius:11px!important;
+}
+body.channels-mode .live-category .cat-mark{width:34px!important;height:34px!important;flex-basis:34px!important;font-size:18px!important}
+body.channels-mode .live-category .cat-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25!important}
+body.channels-mode .live-list-panel{margin:0 0 0 clamp(280px,26vw,370px)!important;min-width:0!important}
+body.channels-mode .live-catalog.focus-right{grid-template-columns:clamp(250px,24vw,340px) minmax(0,1fr)!important}
+@media(max-width:760px){
+ body.channels-mode .live-catalog{display:block!important;padding:8px!important}
+ body.channels-mode .live-categories,
+ body.channels-mode .live-catalog.focus-right .live-categories{
+  left:8px!important;top:8px!important;bottom:8px!important;
+  width:clamp(190px,38vw,260px)!important;padding:9px!important
+ }
+ body.channels-mode .live-categories h2{font-size:12px!important;margin:4px 5px 10px!important}
+ body.channels-mode #genreList{gap:7px!important}
+ body.channels-mode .live-category{min-height:clamp(58px,8vh,76px)!important;height:clamp(58px,8vh,76px)!important;padding:10px 8px!important;font-size:12px!important;gap:7px!important}
+ body.channels-mode .live-category .cat-mark{width:27px!important;height:27px!important;flex-basis:27px!important;font-size:14px!important}
+ body.channels-mode .live-list-panel{margin-left:clamp(205px,41vw,275px)!important}
+}
+
+
+/* NEON PLAY — NOVA IDENTIDADE DIAMOND CLEAN: interface leve, clara e sem efeitos pesados. */
+:root{
+ --bg:#071522;--panel:#0d2235;--white:#f4f9ff;--muted:#a8bdcf;--line:#24445d;
+ --yellow:#55c8ff;--neon-cyan:#55c8ff;--neon-pink:#55c8ff;--neon-purple:#2c8fd0;
+}
+html,body{background:#071522!important;color:#f4f9ff!important}
+body{background-color:#071522!important}
+.topline,.sidebar,.sidebar-bottom,.genres,.live-categories,.panel,.detail-card{
+ background:#0d2235!important;border-color:#24445d!important;box-shadow:none!important
+}
+.topline{min-height:62px;border-bottom:1px solid #24445d!important}
+.brand-word span,.hero-brand-name span,.sidebar-brand b,.eyebrow,.cinema-kicker{color:#70d4ff!important;text-shadow:none!important}
+.brand-mark,.sidebar-brand svg,.hero-brand svg{filter:none!important}
+.tab,.side-nav .tab,.sidebar-bottom .tab{background:transparent!important;border-color:transparent!important;color:#d7e8f5!important;box-shadow:none!important}
+.tab.active,.side-nav .tab.active,.side-nav .tab:hover,.tab:hover{
+ background:#153b58!important;border:1px solid #3988b7!important;color:#fff!important;box-shadow:none!important
+}
+.settings-button,.primary,.cinema-primary,#settingsFab{
+ background:#167bb5!important;color:#fff!important;border:1px solid #55c8ff!important;box-shadow:none!important
+}
+.hero,.cinema-hero,.grid .tile,.tile,.poster-card,.cinema-poster,.episode-button,.channel,.live-channel{
+ background:#102b42!important;border:1px solid #244b68!important;box-shadow:none!important
+}
+.hero{background:#102b42!important}
+.hero p,.cinema-hero p,.small,.status{color:#b8cddd!important}
+.grid .tile:hover,.grid .tile:focus,.poster-card:hover,.poster-card:focus,.cinema-poster:hover,.cinema-poster:focus,
+.channel:hover,.channel:focus,.live-channel:hover,.live-channel:focus-visible{
+ background:#173c59!important;border-color:#55c8ff!important;box-shadow:none!important;transform:none!important
+}
+input{background:#081a29!important;border-color:#31536d!important;color:#fff!important}
+input:focus{border-color:#55c8ff!important;box-shadow:none!important}
+button{transition:none!important;filter:none!important}
+button:focus,button:focus-visible,input:focus-visible{outline:3px solid #70d4ff!important;outline-offset:2px!important;box-shadow:none!important;transform:none!important}
+#intro{background:#071522!important}
+#intro .intro-stars,#intro .intro-orbit,#intro .intro-bubble{display:none!important}
+#intro #introArtwork{background:#071522!important}
+.live-catalog{display:grid!important;grid-template-columns:clamp(230px,22vw,300px) minmax(0,1fr)!important;gap:18px!important;align-items:stretch!important;height:calc(100vh - 24px)!important;min-height:calc(100vh - 24px)!important;padding:12px!important}
+body.channels-mode .app,body.channels-mode .app>.main,body.channels-mode .content{height:100vh!important;min-height:100vh!important;max-height:100vh!important}
+body.channels-mode .content{padding:0!important;overflow:hidden!important}
+body.channels-mode .live-categories{
+ display:flex!important;flex-direction:column!important;position:relative!important;
+ inset:auto!important;left:auto!important;top:auto!important;bottom:auto!important;
+ width:auto!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ margin:0!important;padding:12px!important;overflow-x:hidden!important;overflow-y:auto!important;
+ opacity:1!important;visibility:visible!important;transform:none!important;
+ pointer-events:auto!important;z-index:2!important;background:#0d2235!important;
+ border:1px solid #244b68!important;border-radius:10px!important
+}
+body.channels-mode .live-categories h2{flex:0 0 auto!important;margin:4px 8px 12px!important;color:#80d8ff!important;font-size:13px!important;letter-spacing:1px!important}
+body.channels-mode #genreList{display:flex!important;flex-direction:column!important;gap:7px!important;flex:1 0 auto!important}
+body.channels-mode .live-category{
+ display:flex!important;position:relative!important;z-index:1!important;pointer-events:auto!important;
+ width:100%!important;min-height:clamp(58px,8vh,76px)!important;height:auto!important;
+ flex:0 0 auto!important;margin:0!important;padding:11px 12px!important;gap:10px!important;
+ color:#e9f6ff!important;background:#102b42!important;border:1px solid #244b68!important;
+ border-radius:8px!important;font-size:clamp(13px,1.1vw,16px)!important;text-align:left!important;
+ cursor:pointer!important;white-space:normal!important
+}
+body.channels-mode .live-category.active,body.channels-mode .live-category:focus{
+ background:#174568!important;border-color:#55c8ff!important;color:#fff!important
+}
+body.channels-mode .live-category .cat-mark{background:#173d59!important;color:#70d4ff!important}
+body.channels-mode .live-category .cat-name{white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.25!important}
+body.channels-mode .live-list-panel{min-width:0!important;margin:0!important;padding:3px 0!important;overflow-y:auto!important}
+body.channels-mode .live-list-head{background:transparent!important}
+body.channels-mode .live-channel{min-height:58px!important;border-radius:8px!important}
+@media(max-width:760px){
+ body.channels-mode .live-catalog{grid-template-columns:minmax(170px,34vw) minmax(0,1fr)!important;gap:9px!important;padding:8px!important}
+ body.channels-mode .live-categories{padding:8px!important}
+ body.channels-mode .live-category{min-height:56px!important;padding:9px 7px!important;font-size:12px!important;gap:6px!important}
+ body.channels-mode .live-category .cat-mark{width:25px!important;height:25px!important;flex-basis:25px!important}
+ body.channels-mode .live-list-panel{margin:0!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+/* TV ao vivo — layout limpo de duas áreas, sem prévia embutida. */
+body.channels-mode .content{padding:12px 16px!important}
+body.channels-mode .live-catalog{display:grid!important;grid-template-columns:minmax(210px,25%) minmax(0,1fr)!important;gap:16px!important;align-items:stretch!important;min-height:calc(100vh - 24px)}
+body.channels-mode .live-categories{position:relative!important;inset:auto!important;width:auto!important;max-height:calc(100vh - 48px)!important;min-height:calc(100vh - 48px);overflow-y:auto!important;padding:12px!important}
+body.channels-mode .live-list-panel{margin:0!important;min-width:0;max-height:calc(100vh - 48px);overflow-y:auto;padding:3px 2px}
+body.channels-mode .live-list-head{position:sticky;top:0;z-index:4;background:#080514;padding:9px 4px 12px}
+body.channels-mode .live-channel-list{display:flex;flex-direction:column;gap:5px}
+body.channels-mode .live-channel{min-height:58px;padding:8px 12px;border-radius:7px}
+body.channels-mode .live-channel .channel-number{width:36px;height:36px;flex-basis:36px}
+body.channels-mode .live-channel .channel-name{font-size:15px}
+@media(max-width:650px){
+ body.channels-mode .live-catalog{grid-template-columns:125px minmax(0,1fr)!important;gap:8px!important}
+ body.channels-mode .live-categories{min-height:calc(100vh - 24px);max-height:calc(100vh - 24px);padding:6px!important}
+ body.channels-mode .live-list-panel{max-height:calc(100vh - 24px)}
+}
+
 </style>
 </head>
 
 <body>
 
-<div id="intro">
- <video id="introVideo" class="intro-video" autoplay muted playsinline preload="auto"><source src="intro.mp4" type="video/mp4"></video>
- <div class="intro-stars"></div>
- <div class="intro-orbit"></div>
- <div class="intro-bubble one"></div><div class="intro-bubble two"></div><div class="intro-bubble three"></div>
- <div class="intro-logo">
-  <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play">
-   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#b34cff"/></linearGradient></defs>
-   <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/>
-   <rect x="9" y="42" width="102" height="52" rx="15" fill="#081722" stroke="url(#streamGlow)" stroke-width="5"/>
-   <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
-   <circle cx="98" cy="54" r="4" fill="#4bdcf4"/>
-  </svg>
-  <div>NEON<span> PLAY</span></div>
- </div>
- <div class="intro-line"></div>
- <div class="intro-caption">TECNOLOGIA E ENTRETENIMENTO</div>
- <div class="intro-tag">SUA DIVERSÃO COMEÇA AQUI!</div>
+<div id="intro" role="img" aria-label="Neon Play Black Premium">
+ <img id="introArtwork" src="intro-static.svg" alt="NEON PLAY PREMIUM">
+ <script>(function(){var node=document.getElementById("intro");if(!node)return;var done=false;function closeIntro(){if(done)return;done=true;node.classList.add("intro-exit");window.setTimeout(function(){if(node&&node.parentNode)node.parentNode.removeChild(node);},650);}window.setTimeout(closeIntro,1600);var art=document.getElementById("introArtwork");if(art)art.addEventListener("error",closeIntro,{once:true});})();</script>
+
+<script>
+(function(){
+ var lastError="";
+ window.__neonRecoveryState="aguardando-script-principal";
+ function describeError(e){
+  var detail=e&&e.error&&e.error.stack?e.error.stack:(e&&e.message?e.message:"Erro JavaScript sem descrição");
+  if(e&&e.filename)detail+="\\nArquivo: "+e.filename+" · linha: "+(e.lineno||"?");
+  return String(detail);
+ }
+ window.addEventListener("error",function(e){lastError=describeError(e);window.__neonRecoveryState="erro-javascript";});
+ window.addEventListener("unhandledrejection",function(e){
+  var reason=e&&e.reason;
+  lastError=reason&&reason.stack?reason.stack:(reason&&reason.message?reason.message:String(reason||"Falha inesperada ao iniciar"));
+  window.__neonRecoveryState="promessa-rejeitada";
+ });
+ function showRecovery(){
+  var area=document.getElementById("content");
+  if(!area||area.children.length)return;
+  var state=window.__neonRecoveryState||"estado-desconhecido";
+  var diagnostic=lastError||("Estado: "+state+". O script principal "+(window.__neonMainScriptStarted?"foi executado, mas não montou a tela.":"não chegou a iniciar."));
+  area.innerHTML='<section style="max-width:680px;margin:8vh auto;padding:28px;background:#10233a;border:1px solid #168bff;border-radius:16px;color:#fff;font-family:Arial,sans-serif"><div style="font-size:12px;letter-spacing:3px;color:#9bcfff;font-weight:bold">NEON PLAY · DIAGNÓSTICO</div><h1 style="margin:12px 0">Não foi possível montar a interface</h1><p style="line-height:1.5;color:#c9d8e8">A abertura terminou, mas a tela principal não foi carregada. O diagnóstico abaixo ajuda a localizar a falha.</p><pre id="neonBootError" style="white-space:pre-wrap;font-size:12px;color:#ffd1a8;overflow-wrap:anywhere;max-height:34vh;overflow:auto">'+String(diagnostic).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</pre><button id="neonRetry" style="padding:13px 20px;border:0;border-radius:8px;background:#168bff;color:white;font-weight:bold">TENTAR NOVAMENTE</button></section>';
+  var retry=document.getElementById("neonRetry");
+  if(retry)retry.onclick=function(){
+   retry.disabled=true;retry.textContent="TENTANDO...";
+   try{
+    if(typeof render==="function"){
+     area.innerHTML="";
+     render();
+     window.__neonRecoveryState="render-manual-concluido";
+     window.setTimeout(function(){
+      if(area.children.length)return;
+      var detail=document.getElementById("neonBootError");
+      if(detail)detail.textContent=lastError||"A função render() foi chamada, mas não gerou conteúdo. Estado: "+window.__neonRecoveryState;
+      retry.disabled=false;retry.textContent="TENTAR NOVAMENTE";
+     },900);
+    }else{
+     var detail=document.getElementById("neonBootError");
+     if(detail)detail.textContent="A função principal render() não está disponível. O JavaScript principal não foi carregado. Estado: "+state;
+     retry.disabled=false;retry.textContent="TENTAR NOVAMENTE";
+    }
+   }catch(error){
+    lastError=error&&error.stack?error.stack:String(error);
+    var detail=document.getElementById("neonBootError");
+    if(detail)detail.textContent=lastError;
+    retry.disabled=false;retry.textContent="TENTAR NOVAMENTE";
+   }
+  };
+ }
+ window.setTimeout(showRecovery,8000);
+})();;
+</script>
 </div>
 
 <div class="app">
@@ -231,6 +723,8 @@ body:not(.connected) .content{max-width:760px;margin:0 auto;padding:clamp(22px,5
 
 <script>
 "use strict";
+window.__neonMainScriptStarted=true;
+window.__neonRecoveryState="script-principal-iniciado";
 
 let currentTab="connect";
 // A tela inicial é sempre a primeira tela após a animação; nunca abrir configurações automaticamente.
@@ -242,9 +736,33 @@ let selectedCategoryId=null;
 let selectedCategoryBySection={live:null,movie:null,series:null};
 let loadingCategory=false,selectedContentItem=null,selectedContentSection="movie",detailViewOpen=false,previousTab="home";
 
+
 const content=document.getElementById("content");
+function updateLivePanelFocus(target){
+ // As categorias de TV ao vivo permanecem sempre visíveis e fixas.
+ const catalog=target&&target.closest?target.closest(".live-catalog"):null;
+ if(!catalog)return;
+ catalog.classList.remove("focus-right");
+ const categories=catalog.querySelector(".live-categories");
+ if(categories)categories.setAttribute("aria-hidden","false");
+}
+content.addEventListener("focusin",event=>updateLivePanelFocus(event.target));
+content.addEventListener("pointerover",event=>{
+ if(event.target.closest&&event.target.closest(".live-list-panel"))updateLivePanelFocus(event.target);
+ else if(event.target.closest&&event.target.closest(".live-categories"))updateLivePanelFocus(event.target);
+});
+
 
 // Navegação espacial por controle remoto (D-pad): move o foco entre botões e campos.
+function activateRemoteFocusedElement() {
+ const active=document.activeElement;
+ if(active&&active.tagName==="BUTTON"&&!active.disabled){active.click();return true;}
+ const focused=document.querySelector(".live-category:focus,.genre:focus");
+ if(focused&&!focused.disabled){focused.click();return true;}
+ return false;
+}
+window.activateRemoteFocusedElement=activateRemoteFocusedElement;
+
 function moveRemoteFocus(direction) {
  const candidates=[...document.querySelectorAll("button,input,[tabindex]")].filter(el=>{
   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
@@ -268,7 +786,56 @@ function moveRemoteFocus(direction) {
  if(best)best.focus();
 }
 
-// Voltar/Escape retorna à tela anterior/inicial quando usado pelo controle remoto.
+// Exige dois comandos de voltar e confirmação antes de encerrar o aplicativo.
+let backPressPending=false;
+let backPressReset=null;
+function showExitConfirmation(){
+ if(document.getElementById("exitConfirm"))return;
+ const dialog=document.createElement("div");
+ dialog.id="exitConfirm";
+ dialog.setAttribute("role","dialog");
+ dialog.setAttribute("aria-modal","true");
+ dialog.setAttribute("aria-labelledby","exitConfirmTitle");
+ dialog.innerHTML=`<div class="exit-confirm-card"><h2 id="exitConfirmTitle">Deseja realmente sair?</h2><p>Tem certeza de que deseja fechar o Neon Play?</p><div class="exit-confirm-actions"><button type="button" id="exitNo" class="exit-no">NÃO</button><button type="button" id="exitYes" class="exit-yes">SIM, FECHAR</button></div></div>`;
+ document.body.appendChild(dialog);
+ document.getElementById("exitNo").onclick=()=>{dialog.remove();backPressPending=false;clearTimeout(backPressReset);};
+ document.getElementById("exitYes").onclick=()=>{
+  if(window.StreamingBridge&&typeof window.StreamingBridge.closeApp==="function")window.StreamingBridge.closeApp();
+  else dialog.remove();
+ };
+ document.getElementById("exitNo").focus();
+}
+function handleBackPress(){
+ const active=document.activeElement;
+ if(active&&active.tagName==="INPUT")return;
+ if(document.getElementById("exitConfirm"))return;
+ if(detailViewOpen){detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
+ if(currentTab==="settings"){setTab(previousTab||"home",false);return;}
+ if(currentTab==="connect")return;
+ if(currentTab!=="home"){
+  setTab("home");
+  backPressPending=true;
+  const notice=document.getElementById("backPressNotice")||document.createElement("div");
+  notice.id="backPressNotice";notice.textContent="Pressione VOLTAR novamente para sair";
+  if(!notice.parentNode)document.body.appendChild(notice);
+  clearTimeout(backPressReset);
+  backPressReset=setTimeout(()=>{backPressPending=false;const current=document.getElementById("backPressNotice");if(current&&current.parentNode)current.parentNode.removeChild(current);},2200);
+  return;
+ }
+ if(!backPressPending){
+  backPressPending=true;
+  const notice=document.createElement("div");
+  notice.id="backPressNotice";notice.textContent="Pressione VOLTAR novamente para sair";
+  document.body.appendChild(notice);
+  clearTimeout(backPressReset);
+  backPressReset=setTimeout(()=>{backPressPending=false;const current=document.getElementById("backPressNotice");if(current&&current.parentNode)current.parentNode.removeChild(current);},2200);
+  return;
+ }
+ backPressPending=false;clearTimeout(backPressReset);
+ const notice=document.getElementById("backPressNotice");if(notice&&notice.parentNode)notice.parentNode.removeChild(notice);
+ showExitConfirmation();
+}
+window.handleSystemBack=handleBackPress;
 document.addEventListener("keydown",event=>{
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)){
   const active=document.activeElement;
@@ -281,17 +848,14 @@ document.addEventListener("keydown",event=>{
  }
 
  if(event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack"){
-  if(document.activeElement&&document.activeElement.tagName==="INPUT")return;
-  if(detailViewOpen){event.preventDefault();detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
-  if(currentTab==="settings"){event.preventDefault();setTab(previousTab||"home",false);return;}
-  if(currentTab==="connect"){event.preventDefault();return;}
-  if(currentTab!=="home"){event.preventDefault();setTab("home");}
+  event.preventDefault();handleBackPress();
  }
 });
 
 function setTab(tab,remember=true) {
  if(currentTab!==tab){if(remember&&currentTab!=="settings")previousTab=currentTab;selectedGenre="Todos";detailViewOpen=false;}
  currentTab=tab;
+ document.body.classList.toggle("channels-mode",tab==="canais");
 
  document.querySelectorAll("[data-tab]").forEach(b=>{
   b.classList.toggle("active",b.dataset.tab===tab);
@@ -304,6 +868,7 @@ document.querySelectorAll("[data-tab]").forEach(b=>{
  b.onclick=()=>setTab(b.dataset.tab);
 });
 
+
 document.getElementById("settingsBtn").onclick=()=>{
  setTab("settings");
 };
@@ -312,33 +877,65 @@ document.getElementById("settingsBtn").onclick=()=>{
 const settingsFab=document.getElementById("settingsFab");
 if(settingsFab) settingsFab.addEventListener("click",()=>setTab("settings"));
 
-function renderHome() {
+function renderHome(items=[]) {
+ const promos=(Array.isArray(items)?items:[]).filter(item=>item&&item.logo);
+ const featured=promos[0]||null;
  content.innerHTML=`
- <div class="hero">
-  <div class="hero-brand">
-   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo Neon Play"><path d="M25 25a50 50 0 0 1 70 0M37 38a33 33 0 0 1 46 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/><rect x="8" y="43" width="104" height="50" rx="14" fill="#07131d" stroke="#35e8ff" stroke-width="5"/><path d="M49 53v30l27-15z" fill="#35e8ff"/></svg>
-   <div class="hero-brand-name">Streaming<span>TV</span></div>
-  </div>
-  <div class="eyebrow">BEM-VINDO AO</div>
-  <p>Filmes, séries, programação infantil e canais em um só lugar.</p>
-  <button class="primary" id="heroSettings">CONFIGURAR SERVIDOR</button>
- </div>
- <div class="grid">
-  <button class="tile" data-go="filmes">🎬<br>FILMES</button>
-  <button class="tile" data-go="series">▣<br>SÉRIES</button>
-  <button class="tile" data-go="kids">★<br>KIDS</button>
-  <button class="tile" data-go="canais">▶<br>CANAIS</button>
- </div>`;
-
- document.getElementById("heroSettings").onclick=()=>{
-  setTab("settings");
+  <section class="home-cinema" aria-label="Início Neon Play">
+   <div class="cinema-hero" id="cinemaHero">
+    <div class="cinema-hero-media" id="cinemaHeroMedia"></div>
+    <div class="cinema-hero-copy">
+     <div class="cinema-kicker">NEON PLAY · BLUE DIAMOND</div>
+     <h1 id="cinemaHeroTitle">Uma experiência de cinema em casa</h1>
+     <p id="cinemaHeroDescription">Descubra filmes e séries no seu catálogo, com uma experiência premium na sua televisão.</p>
+     <div class="cinema-hero-actions"><button class="cinema-primary" id="cinemaPlay">▶ ASSISTIR AGORA</button><button class="cinema-secondary" id="cinemaExplore">EXPLORAR FILMES</button></div>
+    </div>
+    <div class="cinema-hero-shine" aria-hidden="true"></div>
+   </div>
+   <section class="cinema-section"><div class="cinema-section-head"><div><span class="cinema-kicker">SELEÇÃO ESPECIAL</span><h2>Em destaque no seu catálogo</h2></div><button class="cinema-link" id="cinemaAllMovies">VER TODOS ›</button></div><div class="cinema-rail" id="homePromoGrid"></div></section>
+   
+  </section>`;
+ const heroMedia=document.getElementById("cinemaHeroMedia");
+ const heroTitle=document.getElementById("cinemaHeroTitle");
+ const heroDescription=document.getElementById("cinemaHeroDescription");
+ if(featured){
+  heroTitle.textContent=featured.name||"Destaque do catálogo";
+  heroDescription.textContent="Disponível no seu catálogo. Prepare a sessão e aproveite a experiência Neon Play.";
+  if(featured.logo){const art=document.createElement("img");art.src=featured.logo;art.alt="";art.loading="eager";art.onerror=()=>art.remove();heroMedia.appendChild(art);}
+ }
+ const play=document.getElementById("cinemaPlay");
+ play.onclick=()=>{
+  if(featured&&featured.url&&window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
+   window.StreamingBridge.playStream(featured.url,featured.name||"Filme");
+  else setTab("filmes");
  };
-
- content.querySelectorAll("[data-go]").forEach(b=>{
-  b.onclick=()=>setTab(b.dataset.go);
+ document.getElementById("cinemaExplore").onclick=()=>setTab("filmes");
+ document.getElementById("cinemaAllMovies").onclick=()=>setTab("filmes");
+ document.querySelectorAll("[data-home-tab]").forEach(button=>button.onclick=()=>setTab(button.dataset.homeTab));
+ const grid=document.getElementById("homePromoGrid");
+ promos.slice(0,10).forEach((item,index)=>{
+  const card=document.createElement("button");card.className="cinema-poster";card.type="button";
+  const image=document.createElement("img");image.src=item.logo;image.alt="";image.loading="lazy";image.decoding="async";image.onerror=()=>image.remove();
+  const label=document.createElement("span");label.textContent=item.name||"Filme";
+  card.append(image,label);
+  card.onclick=()=>{
+   if(item.url&&window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")window.StreamingBridge.playStream(item.url,item.name||"Filme");
+   else setTab("filmes");
+  };
+  grid.appendChild(card);
  });
+ if(!promos.length){const empty=document.createElement("div");empty.className="cinema-empty";empty.textContent="Seu catálogo aparecerá aqui assim que os destaques forem carregados.";grid.appendChild(empty);}
 }
-
+function loadHomePromotions(){
+ const categories=xtreamCategories.movie||[];
+ if(!categories.length){renderHome([]);return;}
+ const categoryId=categories[0].id;
+ const cached=xtreamCache["movie:"+categoryId];
+ if(cached){renderHome(cached);return;}
+ content.innerHTML='<section class="home-promotions"><div class="home-promo-grid" id="homePromoGrid"></div></section>';
+ if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")
+  window.StreamingBridge.loadXtreamCategory("movie",categoryId);
+}
 function renderCategory(title) {
  const section=currentTab==="filmes"?"movie":(currentTab==="series"||currentTab==="kids")?"series":"live";
  const categories=xtreamCategories[section]||[];
@@ -347,22 +944,61 @@ function renderCategory(title) {
   return;
  }
  selectedCategoryId=selectedCategoryBySection[section]||null;
- if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId)) selectedCategoryId=categories[0].id;
+ if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId)) selectedCategoryId=section==="live"?null:categories[0].id;
  selectedCategoryBySection[section]=selectedCategoryId;
  const selected=categories.find(c=>c.id===selectedCategoryId);
- content.innerHTML=`<div class="catalog">
-  <aside class="genres"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
-  <section class="catalog-items"><h1>${title}</h1><div class="small" id="categoryStatus">Escolha uma categoria para carregar os conteúdos.</div><div id="catalogItems"></div></section>
- </div>`;
+ if(section==="live"){
+  content.innerHTML=`<div class="live-catalog">
+   <aside class="live-categories"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
+   <section class="live-list-panel"><div class="live-list-head"><h1>LISTA DE CANAIS</h1><span class="live-count" id="categoryStatus">${selected?"Carregando categoria":"Selecione uma categoria"}</span></div><div id="catalogItems">${selected?"<div class='empty'>Carregando canais...</div>":"<div class='empty'>Escolha uma categoria para visualizar os canais.</div>"}</div></section>
+  </div>`;
+ }else{
+  content.innerHTML=`<div class="catalog">
+   <aside class="genres"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
+   <section class="catalog-items"><h1>${title}</h1><div class="small" id="categoryStatus">Escolha uma categoria para carregar os conteúdos.</div><div id="catalogItems"></div></section>
+  </div>`;
+ }
  const genreList=document.getElementById("genreList");
- categories.forEach(category=>{
+ categories.forEach((category,index)=>{
   const b=document.createElement("button");
-  b.className="genre"+(category.id===selectedCategoryId?" active":"");
-  b.textContent=category.name;
-  b.onclick=()=>{selectedCategoryId=category.id;selectedCategoryBySection[section]=category.id;detailViewOpen=false;renderCategory(title);};
+  b.className=(section==="live"?"live-category":"genre")+(category.id===selectedCategoryId?" active":"");
+  if(section==="live"){
+   const mark=document.createElement("span");mark.className="cat-mark";mark.textContent="▦";
+   const name=document.createElement("span");name.className="cat-name";name.textContent=category.name;
+   b.append(mark,name);
+  }else b.textContent=category.name;
+  b.setAttribute("aria-pressed",String(category.id===selectedCategoryId));
+  b.type="button";
+  b.dataset.categoryId=String(category.id);
+  b.addEventListener("click",()=>{
+   const id=String(category.id);
+   selectedCategoryId=id;
+   selectedCategoryBySection[section]=id;
+   detailViewOpen=false;
+   genreList.querySelectorAll("button").forEach(button=>{
+    const active=button===b;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-pressed",active?"true":"false");
+   });
+   const items=document.getElementById("catalogItems");
+   const status=document.getElementById("categoryStatus");
+   const cacheKey=section+":"+id;
+   if(status)status.textContent="Carregando "+category.name+"...";
+   if(items)items.innerHTML="<div class='empty'>Carregando "+(section==="live"?"canais":"conteúdos")+"...</div>";
+   if(Object.prototype.hasOwnProperty.call(xtreamCache,cacheKey)){
+    showCategoryItems(xtreamCache[cacheKey],section);
+   }else if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function"){
+    try{window.StreamingBridge.loadXtreamCategory(section,id);}
+    catch(error){if(status)status.textContent="Falha ao abrir a categoria. Selecione novamente para tentar.";}
+   }else if(status){status.textContent="Serviço de catálogo indisponível nesta versão.";}
+   b.focus({preventScroll:true});
+  });
   genreList.appendChild(b);
  });
  const items=document.getElementById("catalogItems");
+ // Ao entrar em TV ao vivo, mostra apenas a lista fixa de categorias.
+ // Os canais só são buscados depois que o usuário escolhe uma categoria.
+ if(section==="live"&&!selected)return;
  const cacheKey=section+":"+selectedCategoryId;
  const cached=xtreamCache[cacheKey];
  if(cached){showCategoryItems(cached,section);return;}
@@ -373,61 +1009,83 @@ function renderCategory(title) {
   window.StreamingBridge.loadXtreamCategory(section,selectedCategoryId);
 }
 function showCategoryItems(data,section) {
- const items=document.getElementById("catalogItems");
- const status=document.getElementById("categoryStatus");
+ const items=document.getElementById("catalogItems"),status=document.getElementById("categoryStatus");
  if(!items)return;
  if(status)status.textContent=data.length+" conteúdo(s)";
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
- if(section==="live"){
-  data.forEach(item=>{
-   const b=document.createElement("button");b.className="channel live-name";
-   b.textContent=item.name||"Canal";
-   b.onclick=()=>{
-    if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
-     window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
-    else if(status)status.textContent="Player nativo indisponível nesta versão.";
-   };
-   items.appendChild(b);
-  });
-  return;
- }
- const grid=document.createElement("div");grid.className="poster-grid";items.appendChild(grid);
- data.forEach(item=>{
-  const b=document.createElement("button");b.className="poster-card";
-  if(item.logo){
-   const img=document.createElement("img");img.src=item.logo;img.alt="Capa de "+(item.name||"conteúdo");img.loading="lazy";
-   img.onerror=()=>{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";img.replaceWith(ph);};
-   b.appendChild(img);
-  }else{
-   const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";b.appendChild(ph);
+ const isLive=section==="live";
+ const list=document.createElement("div");
+ list.className=isLive?"live-channel-list":"poster-grid";
+ items.appendChild(list);
+ if(status)status.textContent=data.length+(isLive?" CANAIS":" CONTEÚDOS");
+ // Renderização em lotes: evita criar milhares de elementos e imagens de uma só vez.
+ const batchSize=isLive?60:36;
+ let rendered=0;
+ const renderNextBatch=()=>{
+  const limit=Math.min(rendered+batchSize,data.length);
+  const fragment=document.createDocumentFragment();
+  for(let index=rendered;index<limit;index++){
+   const item=data[index];
+   if(isLive){
+    const button=document.createElement("button");button.className="live-channel";button.type="button";
+    button.setAttribute("aria-label","Canal "+(index+1)+": "+(item.name||"Canal"));
+    const number=document.createElement("span");number.className="channel-number";number.textContent=String(index+1).padStart(2,"0");
+    const name=document.createElement("span");name.className="channel-name";name.textContent=item.name||"Canal";
+    const play=document.createElement("span");play.className="channel-play";play.textContent="▶";button.append(number,name,play);
+    button.onclick=()=>{
+     if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")
+      window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
+     else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
+      window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
+     else if(status)status.textContent="Player nativo indisponível nesta versão.";
+    };
+    fragment.appendChild(button);
+   }else{
+    const button=document.createElement("button");button.className="poster-card";button.type="button";
+    if(item.logo){
+     const img=document.createElement("img");img.src=item.logo;img.alt="Capa de "+(item.name||"conteúdo");
+     img.loading="lazy";img.decoding="async";
+     img.onerror=()=>{const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";img.replaceWith(ph);};
+     button.appendChild(img);
+    }else{
+     const ph=document.createElement("div");ph.className="poster-placeholder";ph.textContent="▶";button.appendChild(ph);
+    }
+    const label=document.createElement("span");label.className="poster-name";label.textContent=item.name||"Conteúdo";
+    button.appendChild(label);button.onclick=()=>openContentDetails(item,section);fragment.appendChild(button);
+   }
   }
-  const label=document.createElement("span");label.className="poster-name";label.textContent=item.name||"Conteúdo";b.appendChild(label);
-  b.onclick=()=>openContentDetails(item,section);
-  grid.appendChild(b);
- });
+  list.appendChild(fragment);
+  rendered=limit;
+  const previous=items.querySelector(".load-more-items");if(previous)previous.remove();
+  if(rendered<data.length){
+   const more=document.createElement("button");more.className="secondary load-more-items";more.type="button";
+   more.textContent=isLive?"CARREGAR MAIS CANAIS":"CARREGAR MAIS";
+   more.onclick=()=>{more.remove();renderNextBatch();};
+   items.appendChild(more);
+  }
+ };
+ renderNextBatch();
 }
 window.onXtreamCategories=function(raw){
- try{
-  const data=typeof raw==="string"?JSON.parse(raw):raw;
-  xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;selectedCategoryBySection={live:null,movie:null,series:null};
-  const status=document.getElementById("connectionStatus");
-  if(status)status.textContent="Conectado! Categorias carregadas.";
-  document.body.classList.add("connected");
-  setTab("home");
- }catch(e){console.error(e);}
+ try{const data=typeof raw==="string"?JSON.parse(raw):raw;xtreamCategories=data||{live:[],movie:[],series:[]};xtreamCache={};selectedCategoryId=null;selectedCategoryBySection={live:null,movie:null,series:null};const status=document.getElementById("connectionStatus");if(status)status.textContent="Conectado! Categorias carregadas.";document.body.classList.add("connected");setTab("home");}
+ catch(e){console.error(e);}
 };
 window.onXtreamCategoryItems=function(section,categoryId,raw){
- try{
-  const data=typeof raw==="string"?JSON.parse(raw):raw;
-  xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
-  if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
-   showCategoryItems(xtreamCache[section+":"+categoryId],section);
- }catch(e){console.error("Falha ao exibir categoria",e);}
+ try{const data=typeof raw==="string"?JSON.parse(raw):raw;xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];if(currentTab==="home"&&section==="movie"){renderHome(xtreamCache[section+":"+categoryId]);return;}if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)showCategoryItems(xtreamCache[section+":"+categoryId],section);}
+ catch(e){console.error("Falha ao exibir categoria",e);}
 };
 window.onXtreamCategoryError=function(section,categoryId,message){
- const status=document.getElementById("categoryStatus");
- if(status)status.textContent=message||"Erro ao carregar categoria.";
+  const status=document.getElementById("categoryStatus");
+  const text=message||"Não foi possível carregar esta categoria.";
+  if(status)status.textContent=text;
+  const currentSection=currentTab==="canais"?"live":currentTab==="filmes"?"movie":(currentTab==="series"||currentTab==="kids")?"series":"";
+  if(currentSection===section&&selectedCategoryId===categoryId){
+   const items=document.getElementById("catalogItems");
+   if(items)items.innerHTML="<div class='empty'>"+escapeHtml(text)+"<br><br>Verifique a conexão com o servidor e tente novamente.</div><button class='secondary' type='button' id='retryCategory'>TENTAR NOVAMENTE</button>";
+   const retry=document.getElementById("retryCategory");
+   if(retry)retry.onclick=function(){if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")window.StreamingBridge.loadXtreamCategory(section,categoryId);};
+  }
 };
 
 
@@ -495,8 +1153,17 @@ function renderSettings(isInitial=false) {
   saved=JSON.parse(localStorage.getItem("streamingtv_source")||"{}");
  } catch(e) {}
 
+ // O Android mantém as credenciais no armazenamento privado, protegidas pelo Android Keystore.
+ try {
+  if(window.StreamingBridge && typeof window.StreamingBridge.getSavedConnection==="function") {
+   const nativeSaved=JSON.parse(window.StreamingBridge.getSavedConnection()||"{}");
+   saved={...saved,...nativeSaved};
+  }
+ } catch(e) { console.warn("Não foi possível recuperar os dados salvos",e); }
+
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
+ document.getElementById("xtPass").value=saved.password||"";
 
  const backHome=document.getElementById("backHome");
  if(backHome)backHome.onclick=()=>setTab(previousTab||"home",false);
@@ -521,13 +1188,14 @@ function renderSettings(isInitial=false) {
    status.textContent="Informe um endereço válido, com ou sem porta.";
    return;
   }
-  localStorage.setItem("streamingtv_source",JSON.stringify({server:normalized,user}));
   const bridge=window.StreamingBridge;
   if(!bridge||typeof bridge.connectXtream!=="function") {
    status.textContent="Integração Xtream Codes indisponível nesta versão do aplicativo.";
    return;
   }
-  status.textContent="Autenticando no servidor Xtream Codes...";
+  // Mantém uma cópia não sensível para compatibilidade e grava a senha no armazenamento nativo protegido.
+  localStorage.setItem("streamingtv_source",JSON.stringify({server:normalized,user}));
+  status.textContent="Salvando acesso e autenticando no servidor Xtream Codes...";
   try { bridge.connectXtream(normalized,user,pass); }
   catch(e) { status.textContent="Não foi possível iniciar a conexão. Tente novamente."; }
  };
@@ -570,15 +1238,36 @@ function renderChannels() { renderCategory("TV AO VIVO"); }
 
 function render() {
  if(currentTab==="connect") renderSettings(true);
- else if(currentTab==="home") renderHome();
+ else if(currentTab==="home") loadHomePromotions();
  else if(currentTab==="settings") renderSettings(false);
  else if(currentTab==="canais") renderChannels();
  else renderCategory(currentTab.toUpperCase());
 }
 
-render();
-// Mantém a abertura como uma camada independente e em tela cheia.
-(()=>{const splash=document.getElementById("intro");if(!splash)return;splash.style.display="flex";const finish=()=>{splash.classList.add("intro-exit");window.setTimeout(()=>splash.remove(),750);};const video=document.getElementById("introVideo");if(video){video.addEventListener("ended",finish,{once:true});video.addEventListener("error",()=>{video.style.display="none";window.setTimeout(finish,6200);},{once:true});const p=video.play();if(p&&p.catch)p.catch(()=>{video.style.display="none";window.setTimeout(finish,6200);});}else window.setTimeout(finish,6200);})();
+try{render();window.__neonRecoveryState="render-inicial-concluido";}
+catch(bootError){window.__neonRecoveryState="falha-no-render-inicial";console.error("Neon Play: falha ao montar a tela inicial",bootError);throw bootError;}
+// Reconecta automaticamente com as credenciais protegidas pelo Android.
+// Se a autenticação falhar, a tela de conexão permanece disponível com os campos preenchidos.
+(()=>{
+ let attempted=false;
+ const connectSaved=()=>{
+  if(attempted)return;
+  const bridge=window.StreamingBridge;
+  if(!bridge||typeof bridge.getSavedConnection!=="function"||typeof bridge.connectXtream!=="function")return;
+  let saved={};
+  try{saved=JSON.parse(bridge.getSavedConnection()||"{}");}catch(e){console.warn("Credenciais salvas indisponíveis",e);}
+  if(!saved.server||!saved.user||!saved.password)return;
+  attempted=true;
+  const status=document.getElementById("connectionStatus");
+  if(status)status.textContent="Conectando automaticamente ao servidor salvo...";
+  try{bridge.connectXtream(saved.server,saved.user,saved.password);}
+  catch(e){if(status)status.textContent="Não foi possível iniciar a conexão automática. Confira seus dados.";}
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",connectSaved,{once:true});
+ else connectSaved();
+})();
+// Abertura estática com limite absoluto de 8 segundos e saída idempotente.
+(()=>{const splash=document.getElementById("intro");if(!splash)return;let finished=false;let removeTimer=0;const finish=()=>{if(finished)return;finished=true;window.clearTimeout(watchdog);splash.classList.add("intro-exit");removeTimer=window.setTimeout(()=>{if(splash.isConnected)splash.remove();},600);};const watchdog=window.setTimeout(finish,8000);const artwork=document.getElementById("introArtwork");if(artwork)artwork.addEventListener("error",finish,{once:true});window.addEventListener("pagehide",()=>{window.clearTimeout(watchdog);window.clearTimeout(removeTimer);},{once:true});})();
 </script>
 
 <button id="settingsFab" type="button" aria-label="Abrir configurações" onclick="setTab('settings')">⚙ CONFIGURAÇÕES</button>
