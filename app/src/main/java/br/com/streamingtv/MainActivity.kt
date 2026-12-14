@@ -2,6 +2,8 @@
 package br.com.streamingtv
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.widget.Toast
 import android.util.Base64
 import android.util.JsonReader
 import android.util.JsonToken
@@ -31,6 +33,7 @@ class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val credentialPrefs by lazy { getSharedPreferences("neonplay_secure_credentials", MODE_PRIVATE) }
     private val credentialKeyAlias = "neonplay_server_credentials_v1"
+    private var lastBackPressAt = 0L
 
     private fun getOrCreateCredentialKey(): SecretKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -321,6 +324,62 @@ class MainActivity : Activity() {
     }
     }
 
+
+    @JavascriptInterface
+    fun loadXtreamDetails(section: String, contentId: String) {
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank() || contentId.isBlank()) return
+        if (section != "movie" && section != "series") return
+        worker.execute {
+            try {
+                val credentials = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
+                val action = if (section == "series") "get_series_info&series_id=" else "get_vod_info&vod_id="
+                val response = requestJson(URL("$base/player_api.php?$credentials&action=${action.substringBefore("&")}&${action.substringAfter("&")}${java.net.URLEncoder.encode(contentId, "UTF-8")}")) as? JSONObject
+                    ?: throw IllegalStateException("Detalhes não disponíveis.")
+                val info = response.optJSONObject("info") ?: JSONObject()
+                val payload = JSONObject()
+                    .put("name", response.optString("name", ""))
+                    .put("info", info)
+                val episodes = JSONArray()
+                if (section == "series") {
+                    val seasons = response.optJSONObject("episodes")
+                    if (seasons != null) {
+                        val keys = seasons.keys()
+                        while (keys.hasNext()) {
+                            val seasonKey = keys.next()
+                            val seasonEpisodes = seasons.optJSONArray(seasonKey) ?: continue
+                            for (i in 0 until seasonEpisodes.length()) {
+                                val ep = seasonEpisodes.optJSONObject(i) ?: continue
+                                val epId = ep.optString("id")
+                                if (epId.isBlank() || epId == "null") continue
+                                val ext = ep.optString("container_extension", "mp4").ifBlank { "mp4" }
+                                episodes.put(JSONObject()
+                                    .put("id", epId)
+                                    .put("title", ep.optString("title", "Episódio ${i + 1}"))
+                                    .put("url", "$base/series/$username/$password/$epId.$ext"))
+                            }
+                        }
+                    }
+                }
+                payload.put("episodes", episodes)
+                val encoded = JSONObject.quote(payload.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamDetails && window.onXtreamDetails($encoded);", null)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("NeonPlay", "Não foi possível carregar detalhes", e)
+                val message = e.message ?: "Não foi possível carregar os detalhes deste conteúdo."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamDetailsError && window.onXtreamDetailsError(${JSONObject.quote(message)});", null)
+                }
+            }
+        }
+    }
+
     private fun notifyXtreamError(message: String) {
         runOnUiThread {
             if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
@@ -529,6 +588,40 @@ class MainActivity : Activity() {
                 }
             }
             sendNext(0)
+        }
+    }
+
+
+    @Deprecated("Deprecated in Android API")
+    override fun onBackPressed() {
+        if (!::webView.isInitialized || isFinishing) {
+            super.onBackPressed()
+            return
+        }
+        webView.evaluateJavascript(
+            "(window.handleBackFromAndroid && window.handleBackFromAndroid()) ? 'handled' : 'exit'",
+        ) { result ->
+            if (result == "\"handled\"" || result == "true") return@evaluateJavascript
+            val now = System.currentTimeMillis()
+            if (now - lastBackPressAt <= 850L) {
+                lastBackPressAt = 0L
+                val dialog = AlertDialog.Builder(this)
+                    .setTitle("Sair do Neon Play?")
+                    .setMessage("Deseja realmente sair do aplicativo?")
+                    .setPositiveButton("SIM") { _, _ -> finish() }
+                    .setNegativeButton("NÃO") { d, _ -> d.dismiss() }
+                    .create()
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setTextColor(android.graphics.Color.rgb(22, 139, 255))
+                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+                        .setTextColor(android.graphics.Color.rgb(22, 139, 255))
+                }
+                dialog.show()
+            } else {
+                lastBackPressAt = now
+                Toast.makeText(this, "Pressione voltar novamente para sair.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
