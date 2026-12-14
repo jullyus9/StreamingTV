@@ -339,8 +339,10 @@ class MainActivity : Activity() {
         worker.execute {
             try {
                 val credentials = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
-                val action = if (section == "series") "get_series_info&series_id=" else "get_vod_info&vod_id="
-                val response = requestJson(URL("$base/player_api.php?$credentials&action=${action.substringBefore("&")}&${action.substringAfter("&")}${java.net.URLEncoder.encode(contentId, "UTF-8")}")) as? JSONObject
+                val action = if (section == "series") "get_series_info" else "get_vod_info"
+                val idParameter = if (section == "series") "series_id" else "vod_id"
+                val encodedId = java.net.URLEncoder.encode(contentId, "UTF-8")
+                val response = requestJson(URL("$base/player_api.php?$credentials&action=$action&$idParameter=$encodedId")) as? JSONObject
                     ?: throw IllegalStateException("Detalhes não disponíveis.")
                 val info = response.optJSONObject("info") ?: JSONObject()
                 val payload = JSONObject()
