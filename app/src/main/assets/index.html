@@ -992,7 +992,8 @@ function renderCategory(title) {
  if(section==="live"){
   content.innerHTML=`<div class="live-catalog">
    <aside class="live-categories"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
-   <section class="live-list-panel"><div class="live-list-head"><h1>LISTA DE CANAIS</h1><span class="live-count" id="categoryStatus">${selected?"Carregando categoria":"Selecione uma categoria"}</span></div><div id="catalogItems">${selected?"<div class='empty'>Carregando canais...</div>":"<div class='empty'>Escolha uma categoria para visualizar os canais.</div>"}</div></section>
+   <section class="live-list-panel"><div class="live-list-head"><h1>TV AO VIVO</h1><span class="live-count" id="categoryStatus">${selected?"Carregando categoria":"Selecione uma categoria"}</span></div><div id="catalogItems">${selected?"<div class='empty'>Carregando canais...</div>":"<div class='empty'>Escolha uma categoria para visualizar os canais.</div>"}</div></section>
+   <aside class="live-preview-panel" id="livePreview"><div class="live-preview-screen"><span>▶</span></div><div class="live-preview-label">PRÉ-VISUALIZAÇÃO</div><h2 class="live-preview-title">Escolha um canal</h2><p class="live-preview-description">Selecione um canal na lista para ver as informações e iniciar a reprodução.</p></aside>
   </div>`;
  }else{
   content.innerHTML=`<div class="catalog">
@@ -1053,6 +1054,20 @@ function renderCategory(title) {
  if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")
   window.StreamingBridge.loadXtreamCategory(section,selectedCategoryId);
 }
+function showLivePreview(item,index,data){
+ const panel=document.getElementById("livePreview");
+ if(!panel)return;
+ document.querySelectorAll(".live-channel.selected").forEach(el=>el.classList.remove("selected"));
+ const buttons=document.querySelectorAll(".live-channel");
+ if(buttons[index])buttons[index].classList.add("selected");
+ panel.innerHTML='<div class="live-preview-screen"><span>▶</span></div><div class="live-preview-label">CANAL SELECIONADO · '+String(index+1).padStart(2,"0")+'</div><h2 class="live-preview-title">'+escapeHtml(item.name||"Canal")+'</h2><p class="live-preview-description">Canal disponível no seu catálogo. Pressione assistir para abrir a reprodução em tela cheia.</p><div class="live-preview-actions"><button class="primary" id="livePreviewPlay">▶ ASSISTIR AGORA</button></div>';
+ const play=document.getElementById("livePreviewPlay");
+ if(play)play.onclick=()=>{
+  if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
+  else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
+ };
+}
+
 function showCategoryItems(data,section) {
  const items=document.getElementById("catalogItems"),status=document.getElementById("categoryStatus");
  if(!items)return;
@@ -1078,13 +1093,8 @@ function showCategoryItems(data,section) {
     const number=document.createElement("span");number.className="channel-number";number.textContent=String(index+1).padStart(2,"0");
     const name=document.createElement("span");name.className="channel-name";name.textContent=item.name||"Canal";
     const play=document.createElement("span");play.className="channel-play";play.textContent="▶";button.append(number,name,play);
-    button.onclick=()=>{
-     if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")
-      window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
-     else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
-      window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
-     else if(status)status.textContent="Player nativo indisponível nesta versão.";
-    };
+    button.addEventListener("focus",()=>showLivePreview(item,index,data));
+    button.onclick=()=>showLivePreview(item,index,data);
     fragment.appendChild(button);
    }else{
     const button=document.createElement("button");button.className="poster-card";button.type="button";
