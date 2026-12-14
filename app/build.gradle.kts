@@ -1,4 +1,3 @@
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,8 +11,8 @@ android {
         applicationId = "br.com.streamingtv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.1"
+        versionCode = 8
+        versionName = "1.1.0"
     }
 
     signingConfigs {
@@ -50,7 +49,8 @@ android {
 }
 
 dependencies {
-    // Player nativo para HLS, MPEG-TS e vídeos VOD.
+    // Media3: reprodução nativa de vídeos VOD, MPEG-TS e streams HLS.
     implementation("androidx.media3:media3-exoplayer:1.6.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.6.1")
     implementation("androidx.media3:media3-ui:1.6.1")
 }
