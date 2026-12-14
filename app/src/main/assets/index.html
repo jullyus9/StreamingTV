@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>StreamingTV</title>
+<title>NeoPlayer</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
@@ -41,7 +41,11 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:bold;color:#dce
 .channel img{width:38px;height:38px;object-fit:contain;border-radius:5px;background:#07111a}.empty{padding:20px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
 video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .logo{font-size:clamp(40px,8vw,70px);font-weight:900;letter-spacing:-2px}.logo span{color:var(--yellow)}
-#intro{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;z-index:99999;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14536a 0%,#092333 42%,#05090d 78%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;animation:none}
+#intro{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;z-index:99999;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#14536a 0%,#092333 42%,#05090d 78%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;animation:none}
+.intro-version{position:relative;color:#b9cbd5;font-size:14px;letter-spacing:2px;font-weight:700;margin-top:2px}
+.intro-logo{opacity:1;transform:none;animation:none}
+#intro .intro-logo svg{width:clamp(68px,17vw,112px);height:auto}
+
 .intro-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#ffd21c 1px,transparent 2px);background-size:73px 83px,117px 109px;background-position:0 0,30px 40px;opacity:.35;animation:starsDrift 8s linear infinite}
 .intro-orbit{position:absolute;width:min(76vw,360px);aspect-ratio:1;border:1px solid #65d9ed55;border-radius:50%;animation:orbitSpin 8s linear infinite}
 .intro-orbit:before,.intro-orbit:after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--yellow);box-shadow:0 0 18px #ffd21c;top:12%;left:17%}
@@ -67,22 +71,17 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 <body>
 
 <div id="intro">
- <div class="intro-stars"></div>
- <div class="intro-orbit"></div>
- <div class="intro-bubble one"></div><div class="intro-bubble two"></div><div class="intro-bubble three"></div>
  <div class="intro-logo">
-  <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo StreamingTV">
+  <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo NeoPlayer">
    <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#ff9d18"/></linearGradient></defs>
    <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/>
    <rect x="9" y="42" width="102" height="52" rx="15" fill="#081722" stroke="url(#streamGlow)" stroke-width="5"/>
    <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
    <circle cx="98" cy="54" r="4" fill="#4bdcf4"/>
   </svg>
-  <div>STREAMING<span>TV</span></div>
+  <div>Neo<span>Player</span></div>
  </div>
- <div class="intro-line"></div>
- <div class="intro-caption">TECNOLOGIA E ENTRETENIMENTO</div>
- <div class="intro-tag">SUA DIVERSÃO COMEÇA AQUI!</div>
+ <div class="intro-version">VERSÃO 1.0</div>
 </div>
 
 <div class="app">
