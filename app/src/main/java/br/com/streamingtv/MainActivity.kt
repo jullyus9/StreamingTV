@@ -2,12 +2,15 @@
 package br.com.streamingtv
 
 import android.app.Activity
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.JsonReader
 import android.util.JsonToken
 import java.io.InputStreamReader
 import android.os.Bundle
 import android.view.View
+import android.view.KeyEvent
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -22,24 +25,26 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
-    private val credentialPrefs by lazy { getSharedPreferences("neonplay_secure_credentials", MODE_PRIVATE) }
-    private val credentialKeyAlias = "neonplay_server_credentials_v1"
+    @Volatile private var xtreamBase: String = ""
+    @Volatile private var xtreamUsername: String = ""
+    @Volatile private var xtreamPassword: String = ""
+    private val credentialPrefs by lazy {
+        getSharedPreferences("neon_play_connection", MODE_PRIVATE)
+    }
 
-    private fun getOrCreateCredentialKey(): SecretKey {
+    private fun credentialKey(): SecretKey {
+        val alias = "neon_play_credentials_key"
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val existing = keyStore.getKey(credentialKeyAlias, null) as? SecretKey
-        if (existing != null) return existing
+        (keyStore.getKey(alias, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         generator.init(
             KeyGenParameterSpec.Builder(
-                credentialKeyAlias,
+                alias,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -50,31 +55,107 @@ class MainActivity : Activity() {
         return generator.generateKey()
     }
 
-    private fun saveCredentialsSecurely(server: String, username: String, password: String) {
-        val json = JSONObject().put("server", server).put("user", username).put("password", password).toString()
+    private fun encryptCredential(value: String): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateCredentialKey())
-        val encrypted = cipher.doFinal(json.toByteArray(Charsets.UTF_8))
-        val payload = cipher.iv + encrypted
-        credentialPrefs.edit().putString("credentials", Base64.encodeToString(payload, Base64.NO_WRAP)).apply()
+        cipher.init(Cipher.ENCRYPT_MODE, credentialKey())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)
     }
 
-    private fun readCredentialsSecurely(): JSONObject? {
+    private fun decryptCredential(value: String?): String {
+        if (value.isNullOrBlank()) return ""
         return runCatching {
-            val encoded = credentialPrefs.getString("credentials", null) ?: return null
-            val payload = Base64.decode(encoded, Base64.NO_WRAP)
-            if (payload.size <= 12) return null
-            val iv = payload.copyOfRange(0, 12)
-            val encrypted = payload.copyOfRange(12, payload.size)
+            val bytes = Base64.decode(value, Base64.NO_WRAP)
+            require(bytes.size > 12) { "Credencial criptografada inválida" }
+            val iv = bytes.copyOfRange(0, 12)
+            val encrypted = bytes.copyOfRange(12, bytes.size)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateCredentialKey(), GCMParameterSpec(128, iv))
-            JSONObject(String(cipher.doFinal(encrypted), Charsets.UTF_8))
-        }.getOrNull()
+            cipher.init(Cipher.DECRYPT_MODE, credentialKey(), GCMParameterSpec(128, iv))
+            String(cipher.doFinal(encrypted), Charsets.UTF_8)
+        }.getOrElse {
+            android.util.Log.e("StreamingTV", "Não foi possível recuperar uma credencial salva", it)
+            ""
+        }
+    }
+
+    private fun saveConnectionCredentials(server: String, username: String, password: String) {
+        runCatching {
+            credentialPrefs.edit()
+                .putString("server", encryptCredential(server))
+                .putString("username", encryptCredential(username))
+                .putString("password", encryptCredential(password))
+                .apply()
+        }.onFailure {
+            android.util.Log.e("StreamingTV", "Falha ao salvar os dados de conexão", it)
+        }
+    }
+
+    private fun savedConnectionJson(): String {
+        return JSONObject()
+            .put("server", decryptCredential(credentialPrefs.getString("server", null)))
+            .put("user", decryptCredential(credentialPrefs.getString("username", null)))
+            .put("password", decryptCredential(credentialPrefs.getString("password", null)))
+            .toString()
+    }
+
+    private fun dispatchBackToWebApp(): Boolean {
+        if (!::webView.isInitialized || isFinishing) return false
+        webView.post {
+            if (!isFinishing && !isDestroyed) {
+                webView.evaluateJavascript("if (window.handleSystemBack) window.handleSystemBack();", null)
+            }
+        }
+        return true
+    }
+
+    // Alguns aparelhos Android TV não encaminham o botão VOLTAR para onBackPressed.
+    // Intercepta o evento físico do controle e entrega ao fluxo de confirmação do app.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Ativa o item focado com um único toque no botão central/OK do controle remoto.
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+            event.keyCode == KeyEvent.KEYCODE_ENTER ||
+            event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
+                ::webView.isInitialized && !isFinishing) {
+                webView.post {
+                    if (!isFinishing && !isDestroyed) {
+                        webView.evaluateJavascript(
+                            "if (window.activateRemoteFocusedElement) window.activateRemoteFocusedElement();",
+                            null
+                        )
+                    }
+                }
+            }
+            return true
+        }
+        if ((event.keyCode == KeyEvent.KEYCODE_BACK ||
+             event.keyCode == KeyEvent.KEYCODE_ESCAPE ||
+             event.keyCode == KeyEvent.KEYCODE_BUTTON_B) &&
+            event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) dispatchBackToWebApp()
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    @Deprecated("Use the in-app confirmation flow for the Back action")
+    override fun onBackPressed() {
+        if (!dispatchBackToWebApp()) super.onBackPressed()
     }
 
     @Suppress("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Restaura a conexão salva para sobreviver ao encerramento e reabertura do aplicativo.
+        runCatching {
+            val saved = JSONObject(savedConnectionJson())
+            xtreamBase = saved.optString("server")
+            xtreamUsername = saved.optString("user")
+            xtreamPassword = saved.optString("password")
+        }.onFailure {
+            android.util.Log.e("StreamingTV", "Falha ao restaurar conexão salva", it)
+        }
 
         window.decorView.systemUiVisibility =
             (View.SYSTEM_UI_FLAG_FULLSCREEN or
@@ -110,9 +191,12 @@ class MainActivity : Activity() {
     inner class PlaylistBridge {
 
         @JavascriptInterface
-        fun getSavedXtreamCredentials(): String {
-            return readCredentialsSecurely()?.toString() ?: "{}"
+        fun closeApp() {
+            runOnUiThread { finish() }
         }
+
+        @JavascriptInterface
+        fun getSavedConnection(): String = savedConnectionJson()
 
         @JavascriptInterface
         fun loadPlaylist(address: String) {
@@ -205,23 +289,20 @@ class MainActivity : Activity() {
                 }
             }
         }
-    @Volatile private var xtreamBase: String = ""
-    @Volatile private var xtreamUsername: String = ""
-    @Volatile private var xtreamPassword: String = ""
-
     @JavascriptInterface
     fun connectXtream(serverInput: String, username: String, password: String) {
         val normalized = serverInput.trim().trimEnd('/')
         val base = if (normalized.startsWith("http://", true) || normalized.startsWith("https://", true)) normalized else "http://$normalized"
         val parsed = runCatching { URL(base) }.getOrNull()
         if (parsed == null || parsed.host.isBlank() || (parsed.protocol != "http" && parsed.protocol != "https")) {
-            notifyXtreamError("Endereço do servidor inválido. Informe domínio ou IP, com ou sem porta.")
+            notifyPage(false, "Endereço do servidor inválido. Informe domínio ou IP, com ou sem porta.", JSONArray())
             return
         }
         if (username.isBlank() || password.isBlank()) {
-            notifyXtreamError("Informe usuário e senha do Xtream Codes.")
+            notifyPage(false, "Informe usuário e senha do Xtream Codes.", JSONArray())
             return
         }
+
         worker.execute {
             try {
                 val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
@@ -237,7 +318,8 @@ class MainActivity : Activity() {
                 if (live.length() + movies.length() + series.length() == 0)
                     throw IllegalStateException("Login aceito, mas o servidor não retornou categorias.")
 
-                saveCredentialsSecurely(base, username, password)
+                // Só grava as credenciais depois de autenticação e carregamento inicial bem-sucedidos.
+                saveConnectionCredentials(base, username, password)
                 xtreamBase = base
                 xtreamUsername = username
                 xtreamPassword = password
@@ -256,7 +338,7 @@ class MainActivity : Activity() {
                     is java.net.UnknownHostException -> "Servidor não encontrado. Confira o domínio ou IP."
                     else -> e.message ?: "Não foi possível conectar ao servidor."
                 }
-                notifyXtreamError(message)
+                notifyPage(false, message, JSONArray())
             }
         }
     }
@@ -283,11 +365,26 @@ class MainActivity : Activity() {
         val base = xtreamBase
         val username = xtreamUsername
         val password = xtreamPassword
-        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        if (base.isBlank() || username.isBlank() || password.isBlank() || categoryId.isBlank()) {
+            val message = if (categoryId.isBlank()) "Categoria inválida. Escolha outra categoria." else "Conexão não encontrada. Reconecte ao servidor."
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed && ::webView.isInitialized) {
+                    webView.evaluateJavascript("window.onXtreamCategoryError && window.onXtreamCategoryError(${JSONObject.quote(section)}, ${JSONObject.quote(categoryId)}, ${JSONObject.quote(message)});", null)
+                }
+            }
+            return
+        }
         worker.execute {
             try {
                 val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=$action&category_id=${java.net.URLEncoder.encode(categoryId, "UTF-8")}"
-                val streams = requestJson(URL("$base/player_api.php?$query"), 500) as? JSONArray ?: JSONArray()
+                val response = requestJson(URL("$base/player_api.php?$query"), 1500)
+                val streams = response as? JSONArray ?: run {
+                    val details = response as? JSONObject
+                    val reason = details?.optString("message")?.takeIf { it.isNotBlank() }
+                        ?: details?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "O servidor não retornou uma lista de conteúdos válida."
+                    throw IllegalStateException(reason)
+                }
                 val items = JSONArray()
                 for (i in 0 until streams.length()) {
                     val item = streams.optJSONObject(i) ?: continue
@@ -301,7 +398,7 @@ class MainActivity : Activity() {
                         .put("type", section)
                     if (section != "series") {
                         val ext = if (section == "live") "ts" else item.optString("container_extension", "mp4").ifBlank { "mp4" }
-                        entry.put("url", "$base/${if (section == "live") "live" else "movie"}/$username/$password/$id.$ext")
+                        entry.put("url", "$base/${if (section == "live") "live" else "movie"}/${java.net.URLEncoder.encode(username, "UTF-8")}/${java.net.URLEncoder.encode(password, "UTF-8")}/$id.$ext")
                     }
                     items.put(entry)
                 }
@@ -319,16 +416,159 @@ class MainActivity : Activity() {
             }
         }
     }
+
+    @JavascriptInterface
+    fun getXtreamDetails(section: String, contentId: String) {
+        if (section != "movie" && section != "series") return
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        worker.execute {
+            try {
+                val action = if (section == "movie") "get_vod_info" else "get_series_info"
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=$action&${if (section == "movie") "vod_id" else "series_id"}=${java.net.URLEncoder.encode(contentId, "UTF-8")}"
+                val response = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
+                    ?: throw IllegalStateException("Resposta de detalhes inválida.")
+                val info = response.optJSONObject("info") ?: JSONObject()
+                val result = JSONObject().put("info", info)
+                if (section == "movie") {
+                    val movieData = response.optJSONObject("movie_data") ?: JSONObject()
+                    val extension = movieData.optString("container_extension", "mp4").ifBlank { "mp4" }
+                    result.put("url", "$base/movie/$username/$password/$contentId.$extension")
+                } else {
+                    val episodesOut = JSONArray()
+                    val seasons = response.optJSONObject("episodes") ?: JSONObject()
+                    val seasonKeys = seasons.keys()
+                    while (seasonKeys.hasNext()) {
+                        val seasonKey = seasonKeys.next()
+                        val seasonEpisodes = seasons.optJSONArray(seasonKey) ?: continue
+                        for (i in 0 until seasonEpisodes.length()) {
+                            val episode = seasonEpisodes.optJSONObject(i) ?: continue
+                            val episodeId = episode.optString("id")
+                            if (episodeId.isBlank() || episodeId == "null") continue
+                            val extension = episode.optString("container_extension", "mp4").ifBlank { "mp4" }
+                            val episodeTitle = episode.optString("title", episode.optString("name", "Episódio"))
+                            episodesOut.put(JSONObject()
+                                .put("id", episodeId)
+                                .put("name", episodeTitle)
+                                .put("season", seasonKey)
+                                .put("url", "$base/series/$username/$password/$episodeId.$extension"))
+                        }
+                    }
+                    result.put("episodes", episodesOut)
+                }
+                val payload = JSONObject.quote(result.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamDetails && window.onXtreamDetails($payload);", null)
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Não foi possível carregar os detalhes."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamDetails && window.onXtreamDetails(${JSONObject.quote(JSONObject().put("error", message).toString())});", null)
+                }
+            }
+        }
     }
 
-    private fun notifyXtreamError(message: String) {
-        runOnUiThread {
-            if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
-            webView.evaluateJavascript(
-                "window.onXtreamConnectionError && window.onXtreamConnectionError(${JSONObject.quote(message)});",
-                null
-            )
+
+    @JavascriptInterface
+    fun playStream(url: String, title: String) {
+        val safeUrl = url.trim()
+        if (!(safeUrl.startsWith("http://") || safeUrl.startsWith("https://"))) {
+            runOnUiThread {
+                android.widget.Toast.makeText(this@MainActivity, "Endereço de reprodução inválido.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
         }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            startActivity(android.content.Intent(this@MainActivity, PlayerActivity::class.java).apply {
+                putExtra(PlayerActivity.EXTRA_URL, safeUrl)
+                putExtra(PlayerActivity.EXTRA_TITLE, title)
+            })
+        }
+    }
+
+    // Abre TV ao vivo levando a lista da categoria para permitir troca de canais no player.
+    @JavascriptInterface
+    fun playLiveChannel(url: String, title: String, channelsJson: String, channelIndex: Int) {
+        val channels = runCatching { JSONArray(channelsJson) }.getOrNull() ?: JSONArray()
+        val safeUrl = url.trim()
+        if (!(safeUrl.startsWith("http://") || safeUrl.startsWith("https://"))) {
+            runOnUiThread {
+                android.widget.Toast.makeText(this@MainActivity, "Endereço de reprodução inválido.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            startActivity(android.content.Intent(this@MainActivity, PlayerActivity::class.java).apply {
+                putExtra(PlayerActivity.EXTRA_URL, safeUrl)
+                putExtra(PlayerActivity.EXTRA_TITLE, title)
+                putExtra(PlayerActivity.EXTRA_CHANNELS, channels.toString())
+                putExtra(PlayerActivity.EXTRA_CHANNEL_INDEX, channelIndex)
+            })
+        }
+    }
+
+    @JavascriptInterface
+    fun loadXtreamSeriesEpisodes(seriesId: String) {
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        worker.execute {
+            try {
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=get_series_info&series_id=${java.net.URLEncoder.encode(seriesId, "UTF-8")}"
+                val info = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
+                    ?: throw IllegalStateException("Resposta de episódios inválida.")
+                val episodes = info.optJSONObject("episodes")
+                val result = JSONArray()
+                if (episodes != null) {
+                    val seasons = episodes.keys()
+                    while (seasons.hasNext()) {
+                        val seasonKey = seasons.next()
+                        val seasonEpisodes = episodes.optJSONArray(seasonKey) ?: continue
+                        for (i in 0 until seasonEpisodes.length()) {
+                            val episode = seasonEpisodes.optJSONObject(i) ?: continue
+                            val id = episode.optString("id", episode.optString("stream_id"))
+                            if (id.isBlank() || id == "null") continue
+                            val ext = episode.optString("container_extension", "mp4").ifBlank { "mp4" }
+                            val episodeName = episode.optString("title", episode.optString("name", "Episódio ${i + 1}"))
+                            val season = episode.optString("season", seasonKey)
+                            val number = episode.optString("episode_num", (i + 1).toString())
+                            result.put(JSONObject()
+                                .put("id", id)
+                                .put("name", "T$season • E$number — $episodeName")
+                                .put("url", "$base/series/$username/$password/$id.$ext"))
+                        }
+                    }
+                }
+                val payload = JSONObject.quote(result.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript(
+                        "window.onXtreamSeriesEpisodes && window.onXtreamSeriesEpisodes(${JSONObject.quote(seriesId)}, $payload);",
+                        null
+                    )
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Não foi possível carregar os episódios."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript(
+                        "window.onXtreamSeriesError && window.onXtreamSeriesError(${JSONObject.quote(seriesId)}, ${JSONObject.quote(message)});",
+                        null
+                    )
+                }
+            }
+        }
+    }
+
+    // Fim da ponte JavaScript.
     }
 
     // Processa respostas JSON em fluxo para reduzir o uso de memória.
