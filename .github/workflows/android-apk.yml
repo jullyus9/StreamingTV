@@ -42,11 +42,6 @@ jobs:
         run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
 
       - name: Compilar aplicativo
-        env:
-          NEON_AUTO_LOGIN: ${{ secrets.NEON_AUTO_LOGIN }}
-          NEON_AUTO_SERVER: ${{ secrets.NEON_AUTO_SERVER }}
-          NEON_AUTO_USERNAME: ${{ secrets.NEON_AUTO_USERNAME }}
-          NEON_AUTO_PASSWORD: ${{ secrets.NEON_AUTO_PASSWORD }}
         run: gradle --no-daemon :app:assembleDebug --stacktrace
 
       - name: Salvar APK
