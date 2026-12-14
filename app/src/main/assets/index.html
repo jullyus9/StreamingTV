@@ -721,7 +721,7 @@ body:not(.connected) .connection-heading,body:not(.connected) .panel{width:min(1
 <body>
 
 <div id="intro" role="img" aria-label="Neon Play Black Premium">
- <img id="introArtwork" src="intro-static.svg" alt="NEON PLAY PREMIUM">
+ <img id="introArtwork" src="intro-static.svg" alt="NEON PLAY PREMIUM" loading="eager" fetchpriority="high" decoding="sync">
  
 
 <script>
@@ -1372,7 +1372,7 @@ window.finishNeonSplash=function(){
  splash.classList.add("intro-exit");
  window.setTimeout(()=>{if(splash.isConnected)splash.remove();},550);
 };
-neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,4200);
+neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,1600);
 // A abertura estática sempre termina na tela de conexão.
 // Credenciais salvas são preenchidas nos campos, mas o usuário confirma o acesso.
 // Falha da imagem estática também libera a interface imediatamente.
