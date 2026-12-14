@@ -620,6 +620,46 @@ body.channels-mode .live-channel{min-height:58px!important;border-radius:8px!imp
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+
+/* TV ao vivo — layout de três áreas com prévia persistente à direita. */
+body.channels-mode .content{padding:12px 16px!important}
+body.channels-mode .live-catalog{display:grid!important;grid-template-columns:minmax(190px,22%) minmax(290px,36%) minmax(300px,1fr)!important;gap:14px!important;align-items:stretch!important;min-height:calc(100vh - 24px)}
+body.channels-mode .live-categories{position:relative!important;inset:auto!important;width:auto!important;max-height:calc(100vh - 48px)!important;min-height:calc(100vh - 48px);overflow-y:auto!important;padding:12px!important}
+body.channels-mode .live-list-panel{margin:0!important;min-width:0;max-height:calc(100vh - 48px);overflow-y:auto;padding:3px 2px}
+body.channels-mode .live-list-head{position:sticky;top:0;z-index:4;background:#080514;padding:9px 4px 12px}
+body.channels-mode .live-channel-list{display:flex;flex-direction:column;gap:5px}
+body.channels-mode .live-channel{min-height:56px;padding:8px 10px;border-radius:7px}
+body.channels-mode .live-channel .channel-number{width:34px;height:34px;flex-basis:34px}
+body.channels-mode .live-channel .channel-name{font-size:14px}
+body.channels-mode .live-channel.preview-selected{border-color:#36f4ff;background:linear-gradient(100deg,#12375b,#1a1740);box-shadow:inset 3px 0 #36f4ff}
+.live-preview-panel{position:sticky;top:12px;align-self:start;min-width:0;padding:10px;border:1px solid #315b82;border-radius:12px;background:linear-gradient(145deg,#101b34,#0b1022);box-shadow:0 8px 24px #0005}
+.live-preview-screen{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#02040a;border:1px solid #263e60}
+.live-preview-screen video{display:block;width:100%;height:100%;max-height:none;margin:0;object-fit:contain;background:#02040a}
+.live-preview-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 45%,#183a5b,#060914 72%);color:#eaf8ff;text-align:center;pointer-events:none}
+.live-preview-placeholder>span{font-size:34px;color:#36f4ff}
+.live-preview-placeholder strong{font-size:13px;letter-spacing:1.5px}
+.live-preview-placeholder small{font-size:11px;color:#a9c3dd}
+.live-preview-placeholder.preview-error{background:linear-gradient(145deg,#15152a,#080914)}
+.live-preview-placeholder.preview-error small:after{content:" · A prévia pode não ser compatível com este formato"}
+.live-preview-live{position:absolute;top:9px;left:9px;padding:5px 8px;border-radius:5px;background:#090d18d9;color:#fff;font-size:10px;font-weight:900;letter-spacing:.7px}
+.live-preview-live i{display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#ff375f;box-shadow:0 0 8px #ff375f}
+.live-preview-info{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px 2px}
+.live-preview-info>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.live-preview-info small{font-size:9px;letter-spacing:1.2px;color:#8faac7}
+.live-preview-info strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-preview-info button{flex:0 0 auto;padding:9px 12px;border:1px solid #36f4ff;border-radius:7px;background:linear-gradient(110deg,#1267a8,#4c2c86);color:white;font-size:11px;font-weight:900}
+.live-preview-info button:disabled{opacity:.4}
+@media(max-width:1050px){
+ body.channels-mode .live-catalog{grid-template-columns:minmax(160px,22%) minmax(260px,1fr)!important}
+ .live-preview-panel{grid-column:2;position:relative;top:auto}
+}
+@media(max-width:650px){
+ body.channels-mode .live-catalog{grid-template-columns:118px minmax(0,1fr)!important;gap:8px!important}
+ body.channels-mode .live-categories{min-height:calc(100vh - 24px);max-height:calc(100vh - 24px);padding:6px!important}
+ body.channels-mode .live-list-panel{max-height:calc(100vh - 24px)}
+ .live-preview-panel{grid-column:1/-1}
+}
+
 </style>
 </head>
 
@@ -851,6 +891,10 @@ document.querySelectorAll("[data-tab]").forEach(b=>{
  b.onclick=()=>setTab(b.dataset.tab);
 });
 
+
+const livePreviewPlay=document.getElementById("livePreviewPlay");
+if(livePreviewPlay)livePreviewPlay.addEventListener("click",openLivePreviewFullscreen);
+
 document.getElementById("settingsBtn").onclick=()=>{
  setTab("settings");
 };
@@ -931,8 +975,16 @@ function renderCategory(title) {
  const selected=categories.find(c=>c.id===selectedCategoryId);
  if(section==="live"){
   content.innerHTML=`<div class="live-catalog">
-   <aside class="live-categories"><h2>CATEGORIAS DE CANAIS</h2><div id="genreList"></div></aside>
-   <section class="live-list-panel"><div class="live-list-head"><h1>TV AO VIVO</h1><span class="live-count" id="categoryStatus">${selected?"Carregando categoria":"Selecione uma categoria"}</span></div><div id="catalogItems">${selected?"<div class='empty'>Carregando canais...</div>":"<div class='empty'>Escolha uma categoria para visualizar os canais.</div>"}</div></section>
+   <aside class="live-categories"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
+   <section class="live-list-panel"><div class="live-list-head"><h1>LISTA DE CANAIS</h1><span class="live-count" id="categoryStatus">${selected?"Carregando categoria":"Selecione uma categoria"}</span></div><div id="catalogItems">${selected?"<div class='empty'>Carregando canais...</div>":"<div class='empty'>Escolha uma categoria para visualizar os canais.</div>"}</div></section>
+   <aside class="live-preview-panel" aria-label="Prévia do canal selecionado">
+    <div class="live-preview-screen">
+     <video id="livePreviewVideo" muted autoplay playsinline preload="none"></video>
+     <div class="live-preview-placeholder" id="livePreviewPlaceholder"><span>▶</span><strong>PRÉVIA AO VIVO</strong><small>Selecione um canal para visualizar</small></div>
+     <div class="live-preview-live"><i></i> AO VIVO</div>
+    </div>
+    <div class="live-preview-info"><div><small>CANAL SELECIONADO</small><strong id="livePreviewTitle">Nenhum canal selecionado</strong></div><button id="livePreviewPlay" type="button" disabled>▶ ASSISTIR</button></div>
+   </aside>
   </div>`;
  }else{
   content.innerHTML=`<div class="catalog">
@@ -990,6 +1042,29 @@ function renderCategory(title) {
  if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")
   window.StreamingBridge.loadXtreamCategory(section,selectedCategoryId);
 }
+let livePreviewItem=null,livePreviewChannels=[],livePreviewIndex=-1;
+function selectLivePreview(item,channels,index){
+ livePreviewItem=item||null;livePreviewChannels=Array.isArray(channels)?channels:[];livePreviewIndex=index;
+ const video=document.getElementById("livePreviewVideo"),placeholder=document.getElementById("livePreviewPlaceholder");
+ const title=document.getElementById("livePreviewTitle"),play=document.getElementById("livePreviewPlay");
+ if(title)title.textContent=item&&item.name?item.name:"Canal selecionado";
+ if(play)play.disabled=!(item&&item.url);
+ if(!video||!item||!item.url)return;
+ if(video.getAttribute("src")!==item.url){
+  video.pause();video.src=item.url;video.load();
+ }
+ if(placeholder)placeholder.classList.remove("preview-error");
+ const attempt=video.play();
+ if(attempt&&typeof attempt.catch==="function")attempt.catch(()=>{if(placeholder)placeholder.classList.add("preview-error");});
+ video.onerror=()=>{if(placeholder)placeholder.classList.add("preview-error");};
+}
+function openLivePreviewFullscreen(){
+ if(!livePreviewItem||!livePreviewItem.url)return;
+ if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")
+  window.StreamingBridge.playLiveChannel(livePreviewItem.url,livePreviewItem.name||"Canal",JSON.stringify(livePreviewChannels),livePreviewIndex);
+ else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")
+  window.StreamingBridge.playStream(livePreviewItem.url,livePreviewItem.name||"Canal");
+}
 function showCategoryItems(data,section) {
  const items=document.getElementById("catalogItems"),status=document.getElementById("categoryStatus");
  if(!items)return;
@@ -1016,9 +1091,8 @@ function showCategoryItems(data,section) {
     const name=document.createElement("span");name.className="channel-name";name.textContent=item.name||"Canal";
     const play=document.createElement("span");play.className="channel-play";play.textContent="▶";button.append(number,name,play);
     button.onclick=()=>{
-     if(window.StreamingBridge&&typeof window.StreamingBridge.playLiveChannel==="function")window.StreamingBridge.playLiveChannel(item.url||"",item.name||"Canal",JSON.stringify(data),index);
-     else if(window.StreamingBridge&&typeof window.StreamingBridge.playStream==="function")window.StreamingBridge.playStream(item.url||"",item.name||"Canal");
-     else if(status)status.textContent="Player nativo indisponível nesta versão.";
+     list.querySelectorAll(".live-channel").forEach(row=>row.classList.toggle("preview-selected",row===button));
+     selectLivePreview(item,data,index);
     };
     fragment.appendChild(button);
    }else{
@@ -1036,6 +1110,11 @@ function showCategoryItems(data,section) {
    }
   }
   list.appendChild(fragment);
+  if(isLive&&rendered===0&&data.length){
+   const first=list.querySelector(".live-channel");
+   if(first)first.classList.add("preview-selected");
+   selectLivePreview(data[0],data,0);
+  }
   rendered=limit;
   const previous=items.querySelector(".load-more-items");if(previous)previous.remove();
   if(rendered<data.length){
