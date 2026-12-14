@@ -637,6 +637,30 @@ body.channels-mode .live-channel .channel-name{font-size:15px}
  body.channels-mode .live-list-panel{max-height:calc(100vh - 24px)}
 }
 
+
+/* Ajuste final 1.4: duas listas verticais em altura total na TV ao vivo. */
+body.channels-mode .app,
+body.channels-mode .app>.main,
+body.channels-mode .content,
+body.channels-mode .live-catalog{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important}
+body.channels-mode .content{padding:0!important;overflow:hidden!important}
+body.channels-mode .live-catalog{display:grid!important;grid-template-columns:clamp(210px,25vw,310px) minmax(0,1fr)!important;gap:14px!important;align-items:stretch!important;padding:12px!important}
+body.channels-mode .live-categories{position:relative!important;inset:auto!important;width:auto!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+body.channels-mode #genreList{display:flex!important;flex-direction:column!important;gap:7px!important}
+body.channels-mode .live-category{width:100%!important;min-height:54px!important;height:auto!important;flex:0 0 auto!important}
+body.channels-mode .live-list-panel{height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+body.channels-mode .live-channel-list{display:flex!important;flex-direction:column!important;gap:6px!important}
+body.channels-mode .live-channel{width:100%!important;min-height:52px!important;height:auto!important;justify-content:flex-start!important}
+body.channels-mode .live-channel .channel-number,
+body.channels-mode .live-channel .channel-play{display:none!important}
+body.channels-mode .live-channel .channel-name{font-size:15px!important;white-space:normal!important}
+@media(max-width:760px){
+ body.channels-mode .live-catalog{grid-template-columns:minmax(145px,34vw) minmax(0,1fr)!important;gap:8px!important;padding:8px!important}
+ body.channels-mode .live-category{min-height:48px!important;padding:8px 7px!important;font-size:11px!important}
+ body.channels-mode .live-channel{min-height:46px!important;padding:8px 10px!important}
+ body.channels-mode .live-channel .channel-name{font-size:12px!important}
+}
+
 </style>
 </head>
 
@@ -970,6 +994,9 @@ function renderCategory(title) {
   b.setAttribute("aria-pressed",String(category.id===selectedCategoryId));
   b.type="button";
   b.dataset.categoryId=String(category.id);
+  // No controle remoto, focar uma categoria abre imediatamente a lista de canais ao lado.
+  b.addEventListener("focus",()=>{if(selectedCategoryId!==String(category.id))b.click();});
+  b.addEventListener("pointerenter",()=>{if(selectedCategoryId!==String(category.id))b.click();});
   b.addEventListener("click",()=>{
    const id=String(category.id);
    selectedCategoryId=id;
