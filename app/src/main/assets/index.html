@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>Neo Player 2 · 1.0.1</title>
+<title>Neon Play · 1.5</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
@@ -1192,6 +1192,78 @@ body.channels-mode .live-channel:hover,body.channels-mode .live-channel:focus-vi
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
+
+<style id="neon-play-navigation-polish">
+/* Neon Play 1.5 — navegação superior e rolagem das listas */
+.neo-main-nav{
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ justify-content:flex-start!important;flex-wrap:nowrap!important;gap:18px!important;
+ padding:10px clamp(12px,2.2vw,30px)!important;min-height:70px!important;
+ overflow:visible!important;background:linear-gradient(100deg,#071421,#0b1d30 70%,#081522)!important;
+ border-bottom:1px solid #1d4b70!important
+}
+.neo-brand{flex:0 0 auto!important;margin:0 10px 0 0!important;white-space:nowrap!important}
+.neo-nav-actions{
+ display:flex!important;flex:1 1 auto!important;justify-content:flex-start!important;
+ align-items:center!important;gap:8px!important;min-width:0!important;
+ overflow-x:auto!important;overflow-y:hidden!important;scroll-behavior:smooth!important;
+ scrollbar-width:thin;scrollbar-color:#287fba transparent;padding:5px 3px 8px!important;
+}
+.neo-nav-actions button{
+ flex:0 0 auto!important;min-width:clamp(88px,9vw,116px)!important;min-height:43px!important;
+ padding:10px 15px!important;border:1px solid #244967!important;border-radius:10px!important;
+ background:linear-gradient(180deg,#10263b,#0b1a2a)!important;color:#c9def1!important;
+ font-size:12px!important;font-weight:850!important;letter-spacing:.45px!important;
+ transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+.neo-nav-actions button.active,.neo-nav-actions button:focus-visible{
+ background:linear-gradient(110deg,#07549a,#116fb6 58%,#123b60)!important;
+ color:#fff!important;border:1px solid #62caff!important;
+ outline:2px solid #62caff!important;outline-offset:2px!important;
+ box-shadow:0 0 0 3px #168bff33,0 0 20px #168bff66,inset 0 0 14px #62caff22!important;
+ transform:translateY(-1px) scale(1.035)!important;z-index:3!important
+}
+.neo-nav-actions button:hover{background:#123b5b!important;border-color:#3b9fe2!important;color:#fff!important}
+.neo-nav-actions button.nav-settings{
+ min-width:0!important;min-height:35px!important;padding:7px 10px!important;
+ margin-left:5px!important;border-radius:8px!important;font-size:10px!important;
+ letter-spacing:.2px!important;background:#0b1a29!important;color:#a9c5dc!important;
+ border-color:#24415a!important;box-shadow:none!important
+}
+.neo-nav-actions button.nav-settings.active,.neo-nav-actions button.nav-settings:focus-visible{
+ background:#123b60!important;color:#fff!important;border-color:#62caff!important;
+ box-shadow:0 0 12px #168bff55!important
+}
+body.channels-mode .live-catalog{
+ height:calc(100dvh - 94px)!important;min-height:0!important;max-height:none!important;
+ align-items:stretch!important
+}
+body.channels-mode .live-list-panel{
+ min-height:0!important;height:100%!important;overflow:hidden!important;
+ display:flex!important;flex-direction:column!important
+}
+body.channels-mode #catalogItems{
+ flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+ scroll-behavior:smooth!important;overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;scrollbar-width:thin;scrollbar-color:#287fba #091522
+}
+body.channels-mode .live-categories,
+body:not(.channels-mode) .genres,
+body:not(.channels-mode) .catalog-items{
+ scroll-behavior:smooth!important;overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;scrollbar-width:thin;scrollbar-color:#287fba #091522
+}
+body.channels-mode .live-channel{scroll-margin-block:8px!important}
+@media(max-width:760px){
+ .neo-main-nav{gap:8px!important;padding:8px 9px!important;min-height:0!important;align-items:center!important}
+ .neo-brand{font-size:14px!important;margin-right:2px!important}
+ .neo-nav-actions{flex:1 1 100%!important;gap:6px!important;padding:5px 2px 8px!important}
+ .neo-nav-actions button{min-width:82px!important;min-height:39px!important;padding:8px 10px!important;font-size:10px!important}
+ .neo-nav-actions button.nav-settings{min-width:0!important;min-height:32px!important;padding:6px 8px!important;font-size:9px!important}
+ body.channels-mode .live-catalog{height:calc(100dvh - 88px)!important}
+}
+@media(prefers-reduced-motion:reduce){.neo-nav-actions button{transition:none!important}}
+</style>
 </head>
 
 <body>
@@ -1262,7 +1334,7 @@ body.channels-mode .live-channel:hover,body.channels-mode .live-channel:focus-vi
 </script>
 </div>
 
-<div class="app"><nav class="neo-main-nav" aria-label="Menu principal"><div class="neo-brand">NEO <span>PLAYER 2</span></div><div class="neo-nav-actions"><button type="button" data-tab="canais">TV AO VIVO</button><button type="button" data-tab="filmes">FILMES</button><button type="button" data-tab="series">SÉRIES</button><button type="button" data-tab="kids">KIDS</button><button type="button" data-tab="animes">ANIMES</button></div></nav>
+<div class="app"><nav class="neo-main-nav" aria-label="Menu principal"><div class="neo-brand">NEO <span>PLAYER 2</span></div><div class="neo-nav-actions"><button type="button" data-tab="canais">TV AO VIVO</button><button type="button" data-tab="filmes">FILMES</button><button type="button" data-tab="series">SÉRIES</button><button type="button" data-tab="kids">KIDS</button><button type="button" data-tab="animes">ANIMES</button><button type="button" id="settingsBtn" data-tab="settings" class="nav-settings" aria-label="Configurações">⚙ CONFIGURAÇÕES</button></div></nav>
  <main class="main">
   <header class="woo-topbar"><div class="woo-topbar-title">NEO PLAYER 2 <span class="app-version">1.0.1</span><small>SUA CENTRAL DE ENTRETENIMENTO</small></div><div class="woo-topbar-right"><span class="woo-topbar-pill">● CATÁLOGO</span><span id="wooClock">TV</span></div></header>
   <section class="content" id="content"></section>
