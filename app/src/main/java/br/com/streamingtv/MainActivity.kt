@@ -2,6 +2,16 @@
 package br.com.streamingtv
 
 import android.app.Activity
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -29,6 +39,99 @@ import javax.crypto.spec.GCMParameterSpec
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private val splashHandler = Handler(Looper.getMainLooper())
+    private var nativeSplashView: View? = null
+    private var nativeSplashStartedAt = 0L
+    private var webPageReady = false
+    private var splashReleaseScheduled = false
+
+    private fun nativeDp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    /** Splash nativa exibida imediatamente enquanto o WebView prepara a interface. */
+    private fun createNativeSplash(): View {
+        val root = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(13, 39, 65), Color.rgb(5, 14, 25), Color.rgb(2, 6, 11))
+            )
+            setBackgroundColor(Color.rgb(5, 13, 23))
+        }
+        val stack = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(nativeDp(20), nativeDp(20), nativeDp(20), nativeDp(20))
+        }
+        val mark = TextView(this).apply {
+            text = "▶"
+            textSize = 42f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(185, 225, 255))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(7, 27, 47))
+                setStroke(nativeDp(2), Color.rgb(22, 139, 255))
+            }
+        }
+        stack.addView(mark, LinearLayout.LayoutParams(nativeDp(88), nativeDp(88)).apply {
+            bottomMargin = nativeDp(22)
+        })
+        val brand = TextView(this).apply {
+            text = "NEO PLAYER 2"
+            textSize = 30f
+            letterSpacing = 0.07f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        stack.addView(brand)
+        val divider = View(this).apply {
+            setBackgroundColor(Color.rgb(22, 139, 255))
+        }
+        stack.addView(divider, LinearLayout.LayoutParams(nativeDp(250), nativeDp(2)).apply {
+            topMargin = nativeDp(18)
+            bottomMargin = nativeDp(18)
+        })
+        val subtitle = TextView(this).apply {
+            text = "ENTRETENIMENTO"
+            textSize = 13f
+            letterSpacing = 0.28f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(215, 235, 250))
+        }
+        stack.addView(subtitle)
+        val version = TextView(this).apply {
+            text = "VERSÃO 1.0.1"
+            textSize = 11f
+            letterSpacing = 0.18f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(126, 196, 245))
+        }
+        stack.addView(version, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = nativeDp(18) })
+        root.addView(stack, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
+        ))
+        return root
+    }
+
+    /** Só retira a splash nativa após a página estar pronta e 6,8s terem decorrido. */
+    private fun releaseNativeSplashWhenReady() {
+        if (!webPageReady || splashReleaseScheduled) return
+        splashReleaseScheduled = true
+        val remaining = (6800L - (System.currentTimeMillis() - nativeSplashStartedAt))
+            .coerceAtLeast(0L)
+        splashHandler.postDelayed({
+            val splash = nativeSplashView ?: return@postDelayed
+            splash.animate().alpha(0f).setDuration(250).withEndAction {
+                (splash.parent as? ViewGroup)?.removeView(splash)
+                nativeSplashView = null
+            }.start()
+        }, remaining)
+    }
     private val worker = Executors.newSingleThreadExecutor()
     @Volatile private var xtreamBase: String = ""
     @Volatile private var xtreamUsername: String = ""
@@ -130,8 +233,7 @@ class MainActivity : Activity() {
         }
         if ((event.keyCode == KeyEvent.KEYCODE_BACK ||
              event.keyCode == KeyEvent.KEYCODE_ESCAPE ||
-             event.keyCode == KeyEvent.KEYCODE_BUTTON_B ||
-             event.keyCode == KeyEvent.KEYCODE_HOME) &&
+             event.keyCode == KeyEvent.KEYCODE_BUTTON_B) &&
             event.action == KeyEvent.ACTION_DOWN) {
             if (event.repeatCount == 0) dispatchBackToWebApp()
             return true
@@ -182,7 +284,17 @@ class MainActivity : Activity() {
         webView.settings.allowContentAccess = false
         webView.settings.mediaPlaybackRequiresUserGesture = false
 
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                webPageReady = true
+                view?.evaluateJavascript(
+                    "if (window.finishNeonSplash) window.finishNeonSplash();",
+                    null
+                )
+                releaseNativeSplashWhenReady()
+            }
+        }
         webView.webChromeClient = WebChromeClient()
 
         webView.addJavascriptInterface(
@@ -190,8 +302,21 @@ class MainActivity : Activity() {
             "StreamingBridge"
         )
 
-        setContentView(webView)
+        nativeSplashStartedAt = System.currentTimeMillis()
+        val appRoot = FrameLayout(this)
+        appRoot.addView(webView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        val splash = createNativeSplash()
+        nativeSplashView = splash
+        appRoot.addView(splash, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(appRoot)
 
+        // O WebView carrega por trás da splash nativa, sem exibir uma tela vazia.
         webView.loadUrl("file:///android_asset/index.html")
     }
 
