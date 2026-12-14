@@ -21,6 +21,7 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
+    @Volatile private var autoLoginAttempted = false
 
     @Suppress("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +45,16 @@ class MainActivity : Activity() {
         webView.settings.allowContentAccess = false
         webView.settings.mediaPlaybackRequiresUserGesture = false
 
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (!autoLoginAttempted && BuildConfig.AUTO_LOGIN_ENABLED &&
+                    BuildConfig.AUTO_SERVER.isNotBlank() && BuildConfig.AUTO_USERNAME.isNotBlank() && BuildConfig.AUTO_PASSWORD.isNotBlank()) {
+                    autoLoginAttempted = true
+                    PlaylistBridge().connectXtream(BuildConfig.AUTO_SERVER, BuildConfig.AUTO_USERNAME, BuildConfig.AUTO_PASSWORD)
+                }
+            }
+        }
         webView.webChromeClient = WebChromeClient()
 
         webView.addJavascriptInterface(
