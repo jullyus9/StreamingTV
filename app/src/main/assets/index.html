@@ -52,7 +52,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .intro-orbit:after{width:8px;height:8px;background:#55d9f2;box-shadow:0 0 18px #55d9f2;top:auto;left:auto;right:7%;bottom:24%}
 .intro-logo{position:relative;display:flex;align-items:center;gap:14px;font-size:clamp(30px,7vw,54px);font-weight:900;letter-spacing:-1.5px;opacity:0;transform:scale(.72) translateY(24px);animation:logoPop 1.1s cubic-bezier(.2,1.4,.4,1) .35s forwards;text-shadow:0 5px 24px #0008}.intro-logo div{white-space:nowrap}.intro-logo div span{color:var(--yellow)}
 .intro-logo svg{width:clamp(68px,17vw,112px);height:auto;filter:drop-shadow(0 0 18px #168cff66)}
-.intro-line{height:5px;width:0;background:linear-gradient(90deg,#55d9f2,var(--yellow),#ff8b35);border-radius:8px;box-shadow:0 0 18px #168cff88;animation:lineIn 1.5s ease 1.35s forwards}
+.intro-line{height:5px;width:0;background:linear-gradient(90deg,#55d9f2,var(--yellow),#168cff);border-radius:8px;box-shadow:0 0 18px #168cff88;animation:lineIn 1.5s ease 1.35s forwards}
 .intro-caption{font-size:clamp(10px,2.6vw,13px);letter-spacing:3px;color:#d8f2f8;opacity:0;transform:translateY(12px);animation:captionIn .8s ease 2.1s forwards}
 .intro-tag{font-size:12px;letter-spacing:2px;color:var(--yellow);font-weight:800;opacity:0;animation:fadeIn .8s ease 3s forwards}
 .intro-bubble{position:absolute;border:2px solid #55d9f266;border-radius:50%;animation:bubbleFloat 5s ease-in-out infinite}
@@ -64,7 +64,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 /* Acesso permanente às configurações em telas pequenas */
 #settingsFab{position:fixed;right:14px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;background:#102b46;color:#eaf5ff;border:1px solid #168cff;border-radius:999px;padding:9px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 16px #0008;min-height:40px}
 #settingsFab:active{transform:scale(.97)}
-@media(min-width:900px){#settingsFab{display:none}}
+@media(min-width:900px){#settingsFab{display:none}.topline .settings-button{font-size:12px;padding:8px 11px;min-height:36px}}
 
 #detailOverlay{position:fixed;inset:0;z-index:10000;background:#02070def;display:none;align-items:center;justify-content:center;padding:24px}#detailOverlay.open{display:flex}.series-episode-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin-top:16px;max-height:42vh;overflow:auto}.episode-button{background:#102b46;color:#eaf5ff;border:1px solid #168cff;border-radius:8px;padding:12px;text-align:left;font-weight:700}.episode-button:focus{background:#168cff;color:white}.detail-card{width:min(850px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#102234,#08111a);border:1px solid #168cff;border-radius:16px;padding:26px;box-shadow:0 18px 70px #000c}.detail-card h2{font-size:clamp(24px,4vw,38px);margin:0 0 12px}.detail-card p{color:#c4d2de;line-height:1.6}.detail-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.detail-actions button{padding:13px 18px;border-radius:8px;font-weight:800}.detail-play{background:#168cff;color:white;border:0}.detail-close{background:transparent;color:white;border:1px solid #60788b}@media(max-width:650px){.catalog{grid-template-columns:105px minmax(0,1fr);gap:8px;min-height:calc(100vh - 130px)}.genres{min-height:calc(100vh - 145px);padding:6px}.catalog-items #catalogItems{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.catalog-items .channel{min-height:155px;padding:6px}.catalog-items .channel img{height:105px}}
 </style>
@@ -75,7 +75,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 <div id="intro">
  <div class="intro-logo">
   <svg viewBox="0 0 120 100" role="img" aria-label="Logotipo NeoPlayer">
-   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#ff9d18"/></linearGradient></defs>
+   <defs><linearGradient id="streamGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#55d9f2"/><stop offset="1" stop-color="#168cff"/></linearGradient></defs>
    <path d="M18 24a58 58 0 0 1 84 0M29 37a42 42 0 0 1 62 0" fill="none" stroke="#4bdcf4" stroke-width="7" stroke-linecap="round"/>
    <rect x="9" y="42" width="102" height="52" rx="15" fill="#081722" stroke="url(#streamGlow)" stroke-width="5"/>
    <path d="M49 53v30l27-15z" fill="url(#streamGlow)"/>
