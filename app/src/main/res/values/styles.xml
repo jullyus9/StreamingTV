@@ -2,7 +2,7 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">#05030D</item>
+        <item name="android:windowBackground">@drawable/splash_screen</item>
         <item name="android:colorAccent">#168BFF</item>
         <item name="android:statusBarColor">#05030D</item>
         <item name="android:navigationBarColor">#05030D</item>
