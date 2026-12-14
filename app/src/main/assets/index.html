@@ -128,6 +128,7 @@ document.addEventListener("keydown",event=>{
 
 function setTab(tab) {
  if(currentTab!==tab){tabHistory.push(currentTab);selectedGenre="Todos";}
+ if(tab!=="home"&&featuredTimer){clearInterval(featuredTimer);featuredTimer=null;}
  currentTab=tab;
 
  document.querySelectorAll("[data-tab]").forEach(b=>{
@@ -219,7 +220,7 @@ function showCategoryItems(data,section) {
 function openContentPlayer(item,index=-1,list=liveItems) {
  if(item.type==="live"||currentTab==="canais"){liveItems=Array.isArray(list)?list:liveItems;playingChannelIndex=index>=0?index:liveItems.findIndex(x=>x.id===item.id||x.url===item.url);}
  let wrap=document.getElementById("playerWrap");
- if(!wrap){wrap=document.createElement("section");wrap.id="playerWrap";wrap.className="player-wrap";const title=document.createElement("div");title.className="player-title";title.id="playerTitle";const player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;player.preload="none";wrap.append(title,player);const catalog=document.querySelector(".catalog-items");catalog.prepend(wrap);}
+ if(!wrap){wrap=document.createElement("section");wrap.id="playerWrap";wrap.className="player-wrap";const title=document.createElement("div");title.className="player-title";title.id="playerTitle";const player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;player.preload="none";wrap.append(title,player);const catalog=document.querySelector(".catalog-items")||content;catalog.prepend(wrap);}
  const player=document.getElementById("player");document.getElementById("playerTitle").textContent=item.name||"Reproduzindo";
  player.pause();player.removeAttribute("src");player.load();player.src=item.url||"";player.load();player.play().catch(()=>{});
  wrap.scrollIntoView({behavior:"smooth",block:"start"});
