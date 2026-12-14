@@ -60,6 +60,19 @@ class MainActivity : Activity() {
     inner class PlaylistBridge {
 
         @JavascriptInterface
+        fun openStream(url: String, title: String, playlistJson: String, index: Int) {
+            if (url.isBlank()) return
+            runOnUiThread {
+                startActivity(android.content.Intent(this@MainActivity, NativePlayerActivity::class.java)
+                    .putExtra(NativePlayerActivity.EXTRA_URL, url)
+                    .putExtra(NativePlayerActivity.EXTRA_TITLE, title)
+                    .putExtra(NativePlayerActivity.EXTRA_PLAYLIST, playlistJson)
+                    .putExtra(NativePlayerActivity.EXTRA_INDEX, index))
+            }
+        }
+
+
+        @JavascriptInterface
         fun loadPlaylist(address: String) {
 
             val parsed = runCatching { URL(address) }.getOrNull()
