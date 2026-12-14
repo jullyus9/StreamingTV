@@ -1203,6 +1203,14 @@ body.channels-mode .live-channel:hover,body.channels-mode .live-channel:focus-vi
 <script>
 (function(){
  var lastError="";
+ // Failsafe registrado antes do script principal: a abertura não pode ficar presa.
+ window.setTimeout(function(){
+  var splash=document.getElementById("intro");
+  if(splash){
+   splash.classList.add("intro-exit");
+   window.setTimeout(function(){if(splash.isConnected)splash.remove();},700);
+  }
+ },5000);
  window.__neonRecoveryState="aguardando-script-principal";
  function describeError(e){
   var detail=e&&e.error&&e.error.stack?e.error.stack:(e&&e.message?e.message:"Erro JavaScript sem descrição");
@@ -1821,9 +1829,8 @@ function render() {
  else renderCategory(currentTab==="animes"?"ANIMES":currentTab==="kids"?"KIDS":currentTab.toUpperCase());
 }
 
-try{render();window.__neonRecoveryState="render-inicial-concluido";}
-catch(bootError){window.__neonRecoveryState="falha-no-render-inicial";console.error("Neo Player 2: falha ao montar a tela inicial",bootError);throw bootError;}
-// A abertura é uma imagem estática. O watchdog garante que ela nunca bloqueie a entrada.
+// Registra o watchdog ANTES de montar a interface. Uma falha no render
+// não consegue deixar a abertura presa indefinidamente.
 let neonSplashFinished=false,neonSplashWatchdog=0;
 window.finishNeonSplash=function(){
  if(neonSplashFinished)return;
@@ -1835,6 +1842,21 @@ window.finishNeonSplash=function(){
  window.setTimeout(()=>{if(splash.isConnected)splash.remove();},550);
 };
 neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,1600);
+
+try{
+ render();
+ window.__neonRecoveryState="render-inicial-concluido";
+}catch(bootError){
+ window.__neonRecoveryState="falha-no-render-inicial";
+ console.error("Neo Player 2: falha ao montar a tela inicial",bootError);
+ try{
+  renderSettings(true);
+  window.__neonRecoveryState="tela-de-conexao-recuperada";
+ }catch(recoveryError){
+  console.error("Neo Player 2: falha também na recuperação da conexão",recoveryError);
+  if(content)content.innerHTML='<section class="panel"><h1>Não foi possível abrir a conexão</h1><p class="small">O aplicativo encontrou uma falha ao preparar a tela de acesso. Feche e abra novamente. Se persistir, envie este diagnóstico ao suporte.</p><pre class="small" style="white-space:pre-wrap">'+String(recoveryError&&recoveryError.stack||recoveryError).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];})+'</pre></section>';
+ }
+}
 // A abertura estática sempre termina na tela de conexão.
 // Credenciais salvas são preenchidas nos campos, mas o usuário confirma o acesso.
 // Falha da imagem estática também libera a interface imediatamente.
