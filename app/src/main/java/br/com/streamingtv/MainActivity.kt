@@ -2,6 +2,7 @@
 package br.com.streamingtv
 
 import android.app.Activity
+import android.util.Base64
 import android.util.JsonReader
 import android.util.JsonToken
 import java.io.InputStreamReader
@@ -16,11 +17,60 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
+    private val credentialPrefs by lazy { getSharedPreferences("neonplay_secure_credentials", MODE_PRIVATE) }
+    private val credentialKeyAlias = "neonplay_server_credentials_v1"
+
+    private fun getOrCreateCredentialKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = keyStore.getKey(credentialKeyAlias, null) as? SecretKey
+        if (existing != null) return existing
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                credentialKeyAlias,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private fun saveCredentialsSecurely(server: String, username: String, password: String) {
+        val json = JSONObject().put("server", server).put("user", username).put("password", password).toString()
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateCredentialKey())
+        val encrypted = cipher.doFinal(json.toByteArray(Charsets.UTF_8))
+        val payload = cipher.iv + encrypted
+        credentialPrefs.edit().putString("credentials", Base64.encodeToString(payload, Base64.NO_WRAP)).apply()
+    }
+
+    private fun readCredentialsSecurely(): JSONObject? {
+        return runCatching {
+            val encoded = credentialPrefs.getString("credentials", null) ?: return null
+            val payload = Base64.decode(encoded, Base64.NO_WRAP)
+            if (payload.size <= 12) return null
+            val iv = payload.copyOfRange(0, 12)
+            val encrypted = payload.copyOfRange(12, payload.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateCredentialKey(), GCMParameterSpec(128, iv))
+            JSONObject(String(cipher.doFinal(encrypted), Charsets.UTF_8))
+        }.getOrNull()
+    }
 
     @Suppress("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +108,11 @@ class MainActivity : Activity() {
     }
 
     inner class PlaylistBridge {
+
+        @JavascriptInterface
+        fun getSavedXtreamCredentials(): String {
+            return readCredentialsSecurely()?.toString() ?: "{}"
+        }
 
         @JavascriptInterface
         fun loadPlaylist(address: String) {
@@ -160,11 +215,11 @@ class MainActivity : Activity() {
         val base = if (normalized.startsWith("http://", true) || normalized.startsWith("https://", true)) normalized else "http://$normalized"
         val parsed = runCatching { URL(base) }.getOrNull()
         if (parsed == null || parsed.host.isBlank() || (parsed.protocol != "http" && parsed.protocol != "https")) {
-            notifyPage(false, "Endereço do servidor inválido. Informe domínio ou IP, com ou sem porta.", JSONArray())
+            notifyXtreamError("Endereço do servidor inválido. Informe domínio ou IP, com ou sem porta.")
             return
         }
         if (username.isBlank() || password.isBlank()) {
-            notifyPage(false, "Informe usuário e senha do Xtream Codes.", JSONArray())
+            notifyXtreamError("Informe usuário e senha do Xtream Codes.")
             return
         }
         worker.execute {
@@ -182,6 +237,7 @@ class MainActivity : Activity() {
                 if (live.length() + movies.length() + series.length() == 0)
                     throw IllegalStateException("Login aceito, mas o servidor não retornou categorias.")
 
+                saveCredentialsSecurely(base, username, password)
                 xtreamBase = base
                 xtreamUsername = username
                 xtreamPassword = password
@@ -200,7 +256,7 @@ class MainActivity : Activity() {
                     is java.net.UnknownHostException -> "Servidor não encontrado. Confira o domínio ou IP."
                     else -> e.message ?: "Não foi possível conectar ao servidor."
                 }
-                notifyPage(false, message, JSONArray())
+                notifyXtreamError(message)
             }
         }
     }
@@ -263,6 +319,16 @@ class MainActivity : Activity() {
             }
         }
     }
+    }
+
+    private fun notifyXtreamError(message: String) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
+            webView.evaluateJavascript(
+                "window.onXtreamConnectionError && window.onXtreamConnectionError(${JSONObject.quote(message)});",
+                null
+            )
+        }
     }
 
     // Processa respostas JSON em fluxo para reduzir o uso de memória.
