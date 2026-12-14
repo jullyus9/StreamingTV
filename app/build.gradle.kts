@@ -4,12 +4,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Valores privados fornecidos pelo ambiente de compilação; nunca gravados no repositório.
-fun String.asBuildConfigString(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-val autoLoginEnabled = System.getenv("NEON_AUTO_LOGIN")?.equals("true", ignoreCase = true) ?: false
-val autoServer = System.getenv("NEON_AUTO_SERVER").orEmpty()
-val autoUsername = System.getenv("NEON_AUTO_USERNAME").orEmpty()
-val autoPassword = System.getenv("NEON_AUTO_PASSWORD").orEmpty()
 android {
     namespace = "br.com.streamingtv"
     compileSdk = 35
@@ -20,10 +14,6 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("boolean", "AUTO_LOGIN_ENABLED", autoLoginEnabled.toString())
-        buildConfigField("String", "AUTO_SERVER", autoServer.asBuildConfigString())
-        buildConfigField("String", "AUTO_USERNAME", autoUsername.asBuildConfigString())
-        buildConfigField("String", "AUTO_PASSWORD", autoPassword.asBuildConfigString())
     }
 
     buildFeatures {
