@@ -544,6 +544,82 @@ body.channels-mode .live-catalog.focus-right{grid-template-columns:clamp(250px,2
  body.channels-mode .live-list-panel{margin-left:clamp(205px,41vw,275px)!important}
 }
 
+
+/* NEON PLAY — NOVA IDENTIDADE DIAMOND CLEAN: interface leve, clara e sem efeitos pesados. */
+:root{
+ --bg:#071522;--panel:#0d2235;--white:#f4f9ff;--muted:#a8bdcf;--line:#24445d;
+ --yellow:#55c8ff;--neon-cyan:#55c8ff;--neon-pink:#55c8ff;--neon-purple:#2c8fd0;
+}
+html,body{background:#071522!important;color:#f4f9ff!important}
+body{background-color:#071522!important}
+.topline,.sidebar,.sidebar-bottom,.genres,.live-categories,.panel,.detail-card{
+ background:#0d2235!important;border-color:#24445d!important;box-shadow:none!important
+}
+.topline{min-height:62px;border-bottom:1px solid #24445d!important}
+.brand-word span,.hero-brand-name span,.sidebar-brand b,.eyebrow,.cinema-kicker{color:#70d4ff!important;text-shadow:none!important}
+.brand-mark,.sidebar-brand svg,.hero-brand svg{filter:none!important}
+.tab,.side-nav .tab,.sidebar-bottom .tab{background:transparent!important;border-color:transparent!important;color:#d7e8f5!important;box-shadow:none!important}
+.tab.active,.side-nav .tab.active,.side-nav .tab:hover,.tab:hover{
+ background:#153b58!important;border:1px solid #3988b7!important;color:#fff!important;box-shadow:none!important
+}
+.settings-button,.primary,.cinema-primary,#settingsFab{
+ background:#167bb5!important;color:#fff!important;border:1px solid #55c8ff!important;box-shadow:none!important
+}
+.hero,.cinema-hero,.grid .tile,.tile,.poster-card,.cinema-poster,.episode-button,.channel,.live-channel{
+ background:#102b42!important;border:1px solid #244b68!important;box-shadow:none!important
+}
+.hero{background:#102b42!important}
+.hero p,.cinema-hero p,.small,.status{color:#b8cddd!important}
+.grid .tile:hover,.grid .tile:focus,.poster-card:hover,.poster-card:focus,.cinema-poster:hover,.cinema-poster:focus,
+.channel:hover,.channel:focus,.live-channel:hover,.live-channel:focus-visible{
+ background:#173c59!important;border-color:#55c8ff!important;box-shadow:none!important;transform:none!important
+}
+input{background:#081a29!important;border-color:#31536d!important;color:#fff!important}
+input:focus{border-color:#55c8ff!important;box-shadow:none!important}
+button{transition:none!important;filter:none!important}
+button:focus,button:focus-visible,input:focus-visible{outline:3px solid #70d4ff!important;outline-offset:2px!important;box-shadow:none!important;transform:none!important}
+#intro{background:#071522!important}
+#intro .intro-stars,#intro .intro-orbit,#intro .intro-bubble{display:none!important}
+#intro #introArtwork{background:#071522!important}
+.live-catalog{display:grid!important;grid-template-columns:clamp(230px,22vw,300px) minmax(0,1fr)!important;gap:18px!important;align-items:stretch!important;height:calc(100vh - 24px)!important;min-height:calc(100vh - 24px)!important;padding:12px!important}
+body.channels-mode .app,body.channels-mode .app>.main,body.channels-mode .content{height:100vh!important;min-height:100vh!important;max-height:100vh!important}
+body.channels-mode .content{padding:0!important;overflow:hidden!important}
+body.channels-mode .live-categories{
+ display:flex!important;flex-direction:column!important;position:relative!important;
+ inset:auto!important;left:auto!important;top:auto!important;bottom:auto!important;
+ width:auto!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ margin:0!important;padding:12px!important;overflow-x:hidden!important;overflow-y:auto!important;
+ opacity:1!important;visibility:visible!important;transform:none!important;
+ pointer-events:auto!important;z-index:2!important;background:#0d2235!important;
+ border:1px solid #244b68!important;border-radius:10px!important
+}
+body.channels-mode .live-categories h2{flex:0 0 auto!important;margin:4px 8px 12px!important;color:#80d8ff!important;font-size:13px!important;letter-spacing:1px!important}
+body.channels-mode #genreList{display:flex!important;flex-direction:column!important;gap:7px!important;flex:1 0 auto!important}
+body.channels-mode .live-category{
+ display:flex!important;position:relative!important;z-index:1!important;pointer-events:auto!important;
+ width:100%!important;min-height:clamp(58px,8vh,76px)!important;height:auto!important;
+ flex:0 0 auto!important;margin:0!important;padding:11px 12px!important;gap:10px!important;
+ color:#e9f6ff!important;background:#102b42!important;border:1px solid #244b68!important;
+ border-radius:8px!important;font-size:clamp(13px,1.1vw,16px)!important;text-align:left!important;
+ cursor:pointer!important;white-space:normal!important
+}
+body.channels-mode .live-category.active,body.channels-mode .live-category:focus{
+ background:#174568!important;border-color:#55c8ff!important;color:#fff!important
+}
+body.channels-mode .live-category .cat-mark{background:#173d59!important;color:#70d4ff!important}
+body.channels-mode .live-category .cat-name{white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.25!important}
+body.channels-mode .live-list-panel{min-width:0!important;margin:0!important;padding:3px 0!important;overflow-y:auto!important}
+body.channels-mode .live-list-head{background:transparent!important}
+body.channels-mode .live-channel{min-height:58px!important;border-radius:8px!important}
+@media(max-width:760px){
+ body.channels-mode .live-catalog{grid-template-columns:minmax(170px,34vw) minmax(0,1fr)!important;gap:9px!important;padding:8px!important}
+ body.channels-mode .live-categories{padding:8px!important}
+ body.channels-mode .live-category{min-height:56px!important;padding:9px 7px!important;font-size:12px!important;gap:6px!important}
+ body.channels-mode .live-category .cat-mark{width:25px!important;height:25px!important;flex-basis:25px!important}
+ body.channels-mode .live-list-panel{margin:0!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 
@@ -874,30 +950,31 @@ function renderCategory(title) {
    b.append(mark,name);
   }else b.textContent=category.name;
   b.setAttribute("aria-pressed",String(category.id===selectedCategoryId));
-  b.onclick=()=>{
-   selectedCategoryId=category.id;
-   selectedCategoryBySection[section]=category.id;
+  b.type="button";
+  b.dataset.categoryId=String(category.id);
+  b.addEventListener("click",()=>{
+   const id=String(category.id);
+   selectedCategoryId=id;
+   selectedCategoryBySection[section]=id;
    detailViewOpen=false;
-   // Atualiza somente a seleção: não reconstrói todo o catálogo a cada clique.
    genreList.querySelectorAll("button").forEach(button=>{
     const active=button===b;
     button.classList.toggle("active",active);
-    button.setAttribute("aria-pressed",String(active));
+    button.setAttribute("aria-pressed",active?"true":"false");
    });
    const items=document.getElementById("catalogItems");
    const status=document.getElementById("categoryStatus");
-   const cacheKey=section+":"+category.id;
-   const cached=xtreamCache[cacheKey];
-   if(cached){showCategoryItems(cached,section);}
-   else{
-    if(status)status.textContent="Carregando "+category.name+"...";
-    if(items)items.innerHTML="<div class='empty'>Buscando conteúdos desta categoria...</div>";
-    if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function"){
-     window.StreamingBridge.loadXtreamCategory(section,category.id);
-    }else if(status){status.textContent="Serviço de catálogo indisponível nesta versão.";}
-   }
-   if(section==="live")requestAnimationFrame(()=>b.focus({preventScroll:true}));
-  };
+   const cacheKey=section+":"+id;
+   if(status)status.textContent="Carregando "+category.name+"...";
+   if(items)items.innerHTML="<div class='empty'>Carregando "+(section==="live"?"canais":"conteúdos")+"...</div>";
+   if(Object.prototype.hasOwnProperty.call(xtreamCache,cacheKey)){
+    showCategoryItems(xtreamCache[cacheKey],section);
+   }else if(window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function"){
+    try{window.StreamingBridge.loadXtreamCategory(section,id);}
+    catch(error){if(status)status.textContent="Falha ao abrir a categoria. Selecione novamente para tentar.";}
+   }else if(status){status.textContent="Serviço de catálogo indisponível nesta versão.";}
+   b.focus({preventScroll:true});
+  });
   genreList.appendChild(b);
  });
  const items=document.getElementById("catalogItems");
