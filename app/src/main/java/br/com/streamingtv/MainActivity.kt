@@ -885,7 +885,6 @@ private class NeonSplashView(context: android.content.Context) : View(context) {
         paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
         paint.textSize = 78f
         paint.color = android.graphics.Color.WHITE
-        paint.letterSpacing = .08f
         canvas.drawText("NEO PLAYER 2", 640f, 520f, paint)
 
         paint.strokeWidth = 3f
@@ -894,7 +893,6 @@ private class NeonSplashView(context: android.content.Context) : View(context) {
         canvas.drawLine(820f,565f,1010f,565f,paint)
 
         paint.textSize = 34f
-        paint.letterSpacing = .18f
         paint.color = android.graphics.Color.rgb(234,250,255)
         canvas.drawText("ENTRETENIMENTO",640f,588f,paint)
 
@@ -904,7 +902,6 @@ private class NeonSplashView(context: android.content.Context) : View(context) {
         canvas.drawRoundRect(RectF(455f,615f,825f,673f),16f,16f,paint)
         paint.style = Paint.Style.FILL
         paint.textSize = 30f
-        paint.letterSpacing = .12f
         paint.color = android.graphics.Color.rgb(143,234,255)
         canvas.drawText("VERSÃO 1.0.1",640f,655f,paint)
         canvas.restore()
