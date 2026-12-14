@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
 <defs>
- <radialGradient id="bg"><stop stop-color="#211707"/><stop offset=".42" stop-color="#090806"/><stop offset="1" stop-color="#020202"/></radialGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff8b0"/><stop offset=".22" stop-color="#ffdc62"/><stop offset=".52" stop-color="#b87912"/><stop offset=".76" stop-color="#ffe98a"/><stop offset="1" stop-color="#8a4e08"/></linearGradient>
- <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <filter id="soft"><feGaussianBlur stdDeviation="34"/></filter>
+ <radialGradient id="bg"><stop stop-color="#102d4c"/><stop offset=".48" stop-color="#07111e"/><stop offset="1" stop-color="#02060b"/></radialGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9f7ff"/><stop offset=".3" stop-color="#36f4ff"/><stop offset=".68" stop-color="#168bff"/><stop offset="1" stop-color="#0750a8"/></linearGradient>
+ <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="42"/></filter>
 </defs>
 <rect width="1280" height="720" fill="url(#bg)"/>
-<ellipse cx="640" cy="360" rx="390" ry="210" fill="#d18b16" opacity=".12" filter="url(#soft)"/>
-<g fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round" filter="url(#glow)">
- <path d="M565 155 Q565 130 591 145 L735 226 Q765 244 735 263 L591 345 Q565 360 565 333 Z"/>
- <path d="M600 190 L700 247 L600 305 Z" stroke-width="5"/>
+<ellipse cx="640" cy="330" rx="410" ry="220" fill="#168bff" opacity=".15" filter="url(#soft)"/>
+<g fill="none" stroke="url(#blue)" stroke-width="9" stroke-linejoin="round" filter="url(#glow)">
+ <path d="M565 145 Q565 120 592 136 L742 224 Q773 242 742 261 L592 349 Q565 365 565 337 Z"/>
+ <path d="M603 188 L701 246 L603 304 Z" stroke-width="5"/>
 </g>
-<path d="M300 431 H980" stroke="#e5a82c" stroke-width="2" opacity=".65" filter="url(#glow)"/>
-<text x="640" y="520" text-anchor="middle" font-family="Arial,sans-serif" font-size="104" font-weight="700" letter-spacing="9" fill="url(#gold)" stroke="#6d430b" stroke-width="1">NEON</text>
-<g stroke="#dca52e" stroke-width="3" opacity=".9"><path d="M280 568 H455"/><path d="M825 568 H1000"/></g>
-<text x="640" y="588" text-anchor="middle" font-family="Arial,sans-serif" font-size="55" letter-spacing="24" fill="#f0eee8">PLAY</text>
-<rect x="455" y="615" width="370" height="58" rx="16" fill="none" stroke="url(#gold)" stroke-width="3" filter="url(#glow)"/>
-<text x="640" y="655" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" letter-spacing="13" fill="url(#gold)">PREMIUM</text>
+<path d="M270 422 H1010" stroke="#36f4ff" stroke-width="2" opacity=".7" filter="url(#glow)"/>
+<text x="640" y="520" text-anchor="middle" font-family="Arial,sans-serif" font-size="104" font-weight="800" letter-spacing="9" fill="url(#blue)" stroke="#06264b" stroke-width="1">NEON</text>
+<g stroke="#168bff" stroke-width="3" opacity=".95"><path d="M270 565 H460"/><path d="M820 565 H1010"/></g>
+<text x="640" y="588" text-anchor="middle" font-family="Arial,sans-serif" font-size="55" font-weight="700" letter-spacing="24" fill="#eafaff">PLAY</text>
+<rect x="455" y="615" width="370" height="58" rx="16" fill="#07111e" fill-opacity=".35" stroke="url(#blue)" stroke-width="3" filter="url(#glow)"/>
+<text x="640" y="655" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="13" fill="#8feaff">VERSION 1.5</text>
 </svg>
