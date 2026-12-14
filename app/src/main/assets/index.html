@@ -270,7 +270,7 @@ body.channels-mode .live-list-panel{margin-left:268px}
 
 
 #exitConfirm{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:20px;background:#02030bd9;backdrop-filter:blur(7px)}
-.exit-confirm-card{width:min(440px,100%);padding:25px;border:1px solid #168bff;border-radius:16px;background:linear-gradient(145deg,#17102d,#080d1b);box-shadow:0 0 28px #168bff44;text-align:center}
+.exit-confirm-card{width:min(360px,100%);padding:20px;border:1px solid #168bff;border-radius:16px;background:linear-gradient(145deg,#17102d,#080d1b);box-shadow:0 0 28px #168bff44;text-align:center}
 .exit-confirm-card h2{margin:0 0 10px;font-size:22px;color:#fff}
 .exit-confirm-card p{margin:0 0 22px;color:#c6d5eb;line-height:1.5}
 .exit-confirm-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
@@ -637,6 +637,29 @@ body.channels-mode .live-channel .channel-name{font-size:15px}
  body.channels-mode .live-list-panel{max-height:calc(100vh - 24px)}
 }
 
+
+/* Neon Play: acabamento final azul e preto + confirmação compacta de saída. */
+:root{--bg:#050b14;--panel:#0d1726;--yellow:#168bff;--white:#f4f8ff;--muted:#a9bad0;--line:#263c56;--neon-cyan:#55c9ff;--neon-pink:#168bff;--neon-purple:#0b4f91}
+html,body{background:#050b14!important;color:#f4f8ff}
+.topline,.sidebar{background:linear-gradient(180deg,#0b1727,#060d17)!important;border-color:#1e3a56!important}
+.tab.active,.tab:hover,.side-nav .tab.active,.side-nav .tab:hover{background:linear-gradient(100deg,#10365c,#102238)!important;border-color:#168bff!important;color:#fff!important;box-shadow:inset 3px 0 #55c9ff,0 0 12px #168bff22!important}
+.settings-button,.primary,.exit-yes{background:linear-gradient(110deg,#126bc1,#168bff)!important;border-color:#65baff!important;color:#fff!important;box-shadow:none!important}
+.hero,.cinema-hero,.panel,.genres,.poster-card,.channel,.detail-card{background-color:#0c1928!important;border-color:#294765!important}
+.hero{background:linear-gradient(115deg,#071321,#10365a)!important}
+.grid .tile,.poster-card{background:linear-gradient(145deg,#102b47,#0b1726)!important;border-color:#294765!important}
+.genre.active,.genre:hover,.channel:hover,.channel:focus,.poster-card:hover,.poster-card:focus{background:linear-gradient(100deg,#10365a,#102238)!important;border-color:#55c9ff!important;box-shadow:0 0 12px #168bff22!important}
+#intro{background:#050b14!important}
+#exitConfirm{padding:16px;background:#020812d9}
+.exit-confirm-card{width:min(340px,100%);padding:18px 20px;border:1px solid #398bd4;border-radius:12px;background:linear-gradient(145deg,#102238,#081321);box-shadow:0 12px 38px #0009;text-align:center}
+.exit-confirm-card h2{font-size:19px;margin:0 0 8px}
+.exit-confirm-card p{font-size:13px;margin:0 0 16px;color:#c6d5e8}
+.exit-confirm-actions{gap:10px}
+.exit-confirm-actions button{min-width:105px;min-height:42px;padding:9px 16px}
+.exit-no{background:#172b40!important;border-color:#45627e!important;color:#fff}
+.exit-yes{background:#168bff!important;border-color:#78c5ff!important;color:#fff}
+#backPressNotice{background:#10263c!important;border-color:#55c9ff!important;color:#fff}
+button:focus-visible,input:focus-visible,button:focus,input:focus{outline:3px solid #55c9ff!important;outline-offset:2px;box-shadow:none!important}
+
 </style>
 </head>
 
@@ -796,7 +819,7 @@ function showExitConfirmation(){
  dialog.setAttribute("role","dialog");
  dialog.setAttribute("aria-modal","true");
  dialog.setAttribute("aria-labelledby","exitConfirmTitle");
- dialog.innerHTML=`<div class="exit-confirm-card"><h2 id="exitConfirmTitle">Deseja realmente sair?</h2><p>Tem certeza de que deseja fechar o Neon Play?</p><div class="exit-confirm-actions"><button type="button" id="exitNo" class="exit-no">NÃO</button><button type="button" id="exitYes" class="exit-yes">SIM, FECHAR</button></div></div>`;
+ dialog.innerHTML=`<div class="exit-confirm-card"><h2 id="exitConfirmTitle">Deseja realmente sair?</h2><p>Tem certeza de que deseja fechar o Neon Play?</p><div class="exit-confirm-actions"><button type="button" id="exitNo" class="exit-no">NÃO</button><button type="button" id="exitYes" class="exit-yes">SIM</button></div></div>`;
  document.body.appendChild(dialog);
  document.getElementById("exitNo").onclick=()=>{dialog.remove();backPressPending=false;clearTimeout(backPressReset);};
  document.getElementById("exitYes").onclick=()=>{
@@ -804,6 +827,7 @@ function showExitConfirmation(){
   else dialog.remove();
  };
  document.getElementById("exitNo").focus();
+  dialog.addEventListener("keydown",event=>{if(event.key==="Escape"||event.key==="Backspace"||event.key==="BrowserBack"){event.preventDefault();document.getElementById("exitNo").click();}});
 }
 function handleBackPress(){
  const active=document.activeElement;
