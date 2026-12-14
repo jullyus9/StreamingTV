@@ -337,7 +337,8 @@ window.onXtreamCategoryItems=function(section,categoryId,raw){
   const data=typeof raw==="string"?JSON.parse(raw):raw;
   xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
   try{localStorage.setItem("streamingtv_cache_"+section+":"+categoryId,JSON.stringify(xtreamCache[section+":"+categoryId]));}catch(e){}
-  if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
+  const activeSection=currentTab==="canais"?"live":(currentTab==="filmes"||currentTab==="kids")?"movie":"series";
+  if(activeSection===section&&selectedCategoryId===categoryId)
    showCategoryItems(xtreamCache[section+":"+categoryId],section);
  }catch(e){console.error("Falha ao exibir categoria",e);}
 };
