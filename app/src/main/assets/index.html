@@ -37,7 +37,8 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:bold;color:#dce
 .catalog{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;min-height:calc(100vh - 118px);align-items:stretch}.genres{background:#08111a;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:calc(100vh - 138px);height:100%;position:sticky;top:8px;align-self:stretch;overflow-y:auto}
 .genres h2{font-size:13px;letter-spacing:1px;color:var(--muted);margin:2px 8px 12px}.genre{display:block;width:100%;text-align:left;padding:11px 10px;margin:4px 0;background:transparent;color:#fff;border:1px solid transparent;border-radius:7px}
 .genre.active,.genre:hover{background:#102b46;border-color:var(--yellow);color:var(--yellow)}
-.catalog-items{min-width:0}.catalog-items #catalogItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:13px;align-content:start}.catalog-items .channel{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;min-height:210px;margin:0;padding:9px;background:#0d1925;border:1px solid #23394b;border-radius:10px;text-align:left}.catalog-items .channel img{width:100%;height:145px;object-fit:cover;background:#07111a;border-radius:6px}.catalog-items .channel span{font-size:13px;line-height:1.35;font-weight:700;white-space:normal}.catalog-items .channel:focus,.catalog-items .channel:focus-visible{border:2px solid #168cff;background:#102b46;transform:scale(1.025)}.channel{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px;margin:7px 0;border:1px solid var(--line);border-radius:7px;background:#101b25;color:white}
+.catalog-items{min-width:0}.catalog-items #catalogItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:13px;align-content:start}
+.live-catalog{grid-template-columns:minmax(170px,22%) minmax(220px,30%) minmax(0,1fr)!important}.live-catalog .genres{grid-column:1}.live-catalog .catalog-items{grid-column:2 / 4}.live-catalog .catalog-items #catalogItems{display:flex;flex-direction:column;gap:5px}.live-catalog .catalog-items .channel{min-height:58px;flex-direction:row;align-items:center}.live-catalog .catalog-items .channel img{width:42px;height:42px;flex:0 0 42px}.live-catalog .catalog-items .channel span{font-size:14px}.catalog-items .channel{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;min-height:210px;margin:0;padding:9px;background:#0d1925;border:1px solid #23394b;border-radius:10px;text-align:left}.catalog-items .channel img{width:100%;height:145px;object-fit:cover;background:#07111a;border-radius:6px}.catalog-items .channel span{font-size:13px;line-height:1.35;font-weight:700;white-space:normal}.catalog-items .channel:focus,.catalog-items .channel:focus-visible{border:2px solid #168cff;background:#102b46;transform:scale(1.025)}.channel{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px;margin:7px 0;border:1px solid var(--line);border-radius:7px;background:#101b25;color:white}
 .channel img{width:38px;height:38px;object-fit:contain;border-radius:5px;background:#07111a}.empty{padding:20px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
 video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .logo{font-size:clamp(40px,8vw,70px);font-weight:900;letter-spacing:-2px}.logo span{color:var(--yellow)}
@@ -96,7 +97,52 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 .poster-name{font-size:13px;font-weight:800;line-height:1.3;min-height:34px}
 .shelf-empty,.home-loading{padding:18px;color:#9eb3c4;background:#0b1723;border:1px dashed #29455d;border-radius:10px;font-size:13px}
 @media(max-width:800px){.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-copy{width:78%}.hero-art{right:-5%;width:42%;opacity:.4}}
+@media(max-width:800px){.live-catalog{grid-template-columns:112px minmax(0,1fr)!important;gap:8px!important}.live-catalog .genres{grid-column:1}.live-catalog .catalog-items{grid-column:2}.live-catalog .catalog-items #catalogItems{display:flex;flex-direction:column}.live-catalog .catalog-items .channel{min-height:54px;padding:8px}}
 @media(max-width:560px){.home-layout{gap:16px}.home-hero{min-height:260px;padding:20px}.hero-copy{width:100%}.hero-art{display:none}.home-hero h1{font-size:28px}.quick-link{min-height:65px;padding:10px;gap:9px}.quick-icon{width:34px;height:34px;flex-basis:34px}.quick-link b{font-size:11px}.quick-link small{font-size:10px}.poster-card{flex-basis:125px}.poster-card img{height:145px}}
+
+
+/* Modos adaptativos: TV (controle remoto) e celular (toque) */
+@media(max-width:650px){
+ html,body{width:100%;min-width:320px}
+ .topline{position:relative;gap:8px;padding:9px 10px}
+ .brand{min-height:42px}
+ .brand-mark{width:30px;height:30px;flex-basis:30px}
+ .brand-word{font-size:19px}
+ .topline .settings-button{margin-left:auto;min-height:42px;padding:8px 10px}
+ .main-nav{order:3;flex-basis:100%;width:100%;gap:4px;padding:2px 0 5px;scrollbar-width:none}
+ .main-nav::-webkit-scrollbar{display:none}
+ .tab{min-height:44px;padding:10px 11px;font-size:12px}
+ .content{padding:12px 10px calc(68px + env(safe-area-inset-bottom))}
+ .hero-actions button,.primary,.secondary{min-height:46px}
+ .catalog{min-height:calc(100dvh - 145px)}
+ .genres{position:sticky;top:4px;max-height:calc(100dvh - 165px);overflow-y:auto}
+ .genre{min-height:42px;font-size:11px;padding:9px 6px}
+ .catalog-items #catalogItems{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .catalog-items .channel{min-height:155px}
+ .catalog-items .channel img{height:105px}
+ #detailOverlay{padding:8px;align-items:flex-end}
+ .detail-card{width:100%;max-height:92dvh;padding:18px 14px;border-radius:14px;overflow-y:auto}
+ .detail-actions button{min-height:46px;flex:1}
+ .series-episode-list{grid-template-columns:1fr;max-height:38dvh}
+ input{min-height:48px;font-size:16px}
+ video{max-height:45dvh}
+ #settingsFab{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:44px}
+}
+@media(pointer:coarse){
+ button{min-height:44px}
+ .poster-card{padding:8px}
+ .quick-link{min-height:68px}
+}
+@media(orientation:portrait) and (max-width:650px){
+ .home-hero{min-height:245px}
+ .hero-copy{width:100%}
+ .quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .catalog{grid-template-columns:100px minmax(0,1fr);gap:7px}
+ .genres{padding:5px}
+ .genre{font-size:10px;padding:8px 4px}
+ .catalog-items #catalogItems{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .poster-card{flex-basis:118px}
+}
 
 </style>
 </head>
@@ -129,6 +175,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
    <button class="tab" data-tab="canais">▶ TV AO VIVO</button>
    <button class="tab" data-tab="filmes">🎬 FILMES</button>
    <button class="tab" data-tab="series">▣ SÉRIES</button>
+   <button class="tab" data-tab="animes">✦ ANIMES</button>
    <button class="tab" data-tab="kids">★ KIDS</button>
   </nav>
   <button class="settings-button" id="settingsBtn">⚙ CONFIGURAR</button>
@@ -140,6 +187,21 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 
 <script>
 "use strict";
+
+(function(){
+ const updateDeviceMode=()=>{
+  const mobile=window.matchMedia("(max-width: 700px)").matches ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth<900);
+  document.documentElement.dataset.deviceMode=mobile?"mobile":"tv";
+ };
+ updateDeviceMode();
+ window.addEventListener("resize",updateDeviceMode,{passive:true});
+ if(window.matchMedia){
+  const query=window.matchMedia("(pointer: coarse)");
+  query.addEventListener?.("change",updateDeviceMode);
+ }
+})();
+
 
 let currentTab="home";
 // A tela inicial é sempre a primeira tela após a animação; nunca abrir configurações automaticamente.
@@ -302,9 +364,10 @@ function escapeText(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":
 function escapeAttr(value){return escapeText(value).replace(/"/g,"&quot;");}
 
 function renderCategory(title) {
- const section=currentTab==="filmes"?"movie":currentTab==="series"?"series":currentTab==="kids"?"movie":"live";
+ const section=currentTab==="filmes"||currentTab==="kids"||currentTab==="animes"?"movie":currentTab==="series"?"series":"live";
  let categories=xtreamCategories[section]||[];
- if(currentTab==="kids") categories=categories.filter(c=>/kids|infantil|crian[cç]a|desenho|anima[cç][aã]o|family|fam[ií]lia/i.test(c.name||""));
+ if(currentTab==="kids") categories=categories.filter(c=>/kids|infantil|crian[cç]a|desenho|family|fam[ií]lia/i.test(c.name||""));
+ if(currentTab==="animes") categories=categories.filter(c=>/anime|anima[cç][aã]o japonesa|otaku/i.test(c.name||""));
  if(currentTab==="kids"&&!categories.length){content.innerHTML="<div class='empty'><h1>Área Kids</h1>Não encontramos categorias identificadas como infantil no servidor. Para evitar exibir conteúdos inadequados, nenhum catálogo adulto será mostrado aqui.</div>";return;}
  if(!categories.length){
   content.innerHTML=`<div class="empty">Conecte seu servidor para carregar as categorias de ${title}.</div>`;
@@ -312,7 +375,7 @@ function renderCategory(title) {
  }
  if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId)) selectedCategoryId=categories[0].id;
  const selected=categories.find(c=>c.id===selectedCategoryId);
- content.innerHTML=`<div class="catalog">
+ content.innerHTML=`<div class="catalog ${section==="live"?"live-catalog":""}">
   <aside class="genres"><h2>CATEGORIAS</h2><div id="genreList"></div></aside>
   <section class="catalog-items"><h1>${title}</h1><div class="small" id="categoryStatus">Escolha uma categoria para carregar os conteúdos.</div><div id="catalogItems"></div></section>
  </div>`;
@@ -393,9 +456,10 @@ function showCategoryItems(data,section) {
  items.innerHTML="";
  if(!data.length){items.innerHTML="<div class='empty'>Esta categoria não possui conteúdos.</div>";return;}
  data.forEach(item=>{
-  const b=document.createElement("button");b.className="channel";
-  if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="";img.onerror=()=>img.remove();b.appendChild(img);}
-  const label=document.createElement("span");label.textContent=item.name||"Conteúdo";b.appendChild(label);
+  const b=document.createElement("button");
+  b.className=section==="live"?"channel":"channel poster-card";
+  if(item.logo){const img=document.createElement("img");img.src=item.logo;img.alt="";img.loading="lazy";img.onerror=()=>img.remove();b.appendChild(img);}
+  const label=document.createElement("span");label.className=section==="live"?"":"poster-name";label.textContent=item.name||"Conteúdo";b.appendChild(label);
   b.onclick=()=>openContentDetails(item,section);
   items.appendChild(b);
  });
@@ -425,7 +489,7 @@ window.onXtreamCategoryItems=function(section,categoryId,raw){
   xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
   homeRequests.delete(section+":"+categoryId);
   try{localStorage.setItem("streamingtv_cache_"+section+":"+categoryId,JSON.stringify(xtreamCache[section+":"+categoryId]));}catch(e){}
-  const activeSection=currentTab==="canais"?"live":(currentTab==="filmes"||currentTab==="kids")?"movie":"series";
+  const activeSection=currentTab==="canais"?"live":(currentTab==="filmes"||currentTab==="kids"||currentTab==="animes")?"movie":"series";
   if(activeSection===section&&selectedCategoryId===categoryId)
    showCategoryItems(xtreamCache[section+":"+categoryId],section);
   if(currentTab==="home")renderHome();
@@ -536,7 +600,7 @@ function render() {
  if(currentTab==="home") renderHome();
  else if(currentTab==="settings") renderSettings();
  else if(currentTab==="canais") renderChannels();
- else renderCategory(currentTab.toUpperCase());
+ else renderCategory(currentTab==="animes"?"ANIMES":currentTab.toUpperCase());
 }
 
 // Fluxo de entrada: splash por 3,5 s; login manual apenas na primeira conexão.
