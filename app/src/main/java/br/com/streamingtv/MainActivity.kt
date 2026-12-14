@@ -31,6 +31,9 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
+    @Volatile private var xtreamBase: String = ""
+    @Volatile private var xtreamUsername: String = ""
+    @Volatile private var xtreamPassword: String = ""
     private val credentialPrefs by lazy { getSharedPreferences("neonplay_secure_credentials", MODE_PRIVATE) }
     private val credentialKeyAlias = "neonplay_server_credentials_v1"
     private var lastBackPressAt = 0L
@@ -207,9 +210,6 @@ class MainActivity : Activity() {
                 }
             }
         }
-    @Volatile private var xtreamBase: String = ""
-    @Volatile private var xtreamUsername: String = ""
-    @Volatile private var xtreamPassword: String = ""
 
     @JavascriptInterface
     fun connectXtream(serverInput: String, username: String, password: String) {
