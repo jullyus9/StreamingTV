@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - master
+      - feature/neon-play-dual-navigation-fullscreen
 
 permissions:
   contents: read
