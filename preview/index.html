@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b12">
+<title>Neo Player 2 — Preview HTML</title>
+<style>
+:root{--bg:#070b12;--panel:#101927;--panel2:#152235;--blue:#168cff;--blue2:#58b5ff;--text:#f4f8ff;--muted:#9aabc0;--focus:#ffd84d;--line:#24364b}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif}body{overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,.focused{outline:3px solid var(--focus)!important;outline-offset:3px}
+.shell{min-height:100vh;display:grid;grid-template-columns:220px 1fr}
+.sidebar{background:#090f19;border-right:1px solid var(--line);padding:26px 16px;display:flex;flex-direction:column;gap:26px}
+.brand{font-size:25px;font-weight:900;letter-spacing:-1px}.brand b{color:var(--blue2)}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:3px;margin-top:5px}
+.nav{display:grid;gap:8px}.nav button,.settings{background:transparent;border:1px solid transparent;border-radius:10px;padding:13px;text-align:left;color:#c8d6e8;font-weight:750}.nav button.active,.nav button:hover,.nav button:focus{background:#10233a;border-color:#1c69ad;color:white}.nav .ico{display:inline-block;width:27px;color:var(--blue2)}.settings{margin-top:auto;background:#10233a;border-color:#1c4269}
+main{min-width:0}.topbar{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;background:#090f19}.topbar strong{letter-spacing:1.5px;font-size:12px}.status{font-size:12px;color:var(--muted)}.content{padding:30px 34px 70px;max-width:1500px;margin:auto}
+.hero{min-height:300px;border-radius:18px;overflow:hidden;position:relative;padding:36px;display:flex;align-items:flex-end;background:linear-gradient(90deg,#07101eeF 0%,#07101eaa 55%,#07101e22 100%),linear-gradient(135deg,#0b3154,#0b1728 55%,#124b70);border:1px solid #20476c}
+.hero:after{content:"";position:absolute;width:390px;height:390px;border-radius:50%;right:8%;top:-140px;background:radial-gradient(circle,#168cff55,transparent 68%);pointer-events:none}
+.hero-copy{position:relative;z-index:1;max-width:620px}.eyebrow{font-size:11px;letter-spacing:3px;color:#83c8ff;font-weight:800}.hero h1{font-size:clamp(34px,5vw,58px);line-height:1.02;margin:12px 0}.hero p{color:#c0d1e4;max-width:520px;line-height:1.55}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.primary,.secondary{border-radius:9px;padding:12px 18px;font-weight:850;border:1px solid transparent}.primary{background:var(--blue);color:white}.secondary{background:#14243a;border-color:#34516f}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:28px 0 14px}.section-head h2{font-size:17px;margin:0}.section-head span{font-size:11px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}.poster{border:1px solid #263b53;border-radius:12px;min-height:155px;aspect-ratio:16/10;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;background:linear-gradient(145deg,#17466a,#0c1829 65%)}.poster:nth-child(2){background:linear-gradient(145deg,#5c3428,#171c2b 70%)}.poster:nth-child(3){background:linear-gradient(145deg,#234e48,#111b2a 70%)}.poster:nth-child(4){background:linear-gradient(145deg,#43345e,#111a2b 70%)}.poster:nth-child(5){background:linear-gradient(145deg,#66502c,#171b27 70%)}.poster:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 75% 25%,#ffffff22,transparent 45%)}.poster b,.poster small{position:relative}.poster small{color:#c0d0e2;margin-top:4px}
+.live-layout{display:grid;grid-template-columns:190px minmax(210px,280px) 1fr;gap:14px;min-height:470px}.column{background:#0c1522;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.column h3{font-size:12px;color:#8ebde9;letter-spacing:1.5px;margin:4px 5px 14px}.category-list,.channel-list{display:grid;gap:6px;align-content:start}.category,.channel{border:1px solid transparent;border-radius:8px;background:transparent;padding:11px 10px;text-align:left;font-size:13px}.category.active,.category:focus,.channel.active,.channel:focus{background:#102e4b;border-color:#197bd0}.channel{display:flex;align-items:center;gap:10px}.channel .dot{width:8px;height:8px;background:#35a6ff;border-radius:50%;flex:none}.player-stage{background:#05080d;border:1px solid #20354a;border-radius:12px;min-height:300px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px}.playmark{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#147fe0;font-size:25px;margin-bottom:14px}.player-stage p{color:var(--muted);font-size:13px;max-width:340px;line-height:1.5}
+.page-title{font-size:26px;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;margin:0 0 22px}.mobile-bar{display:none}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.live-layout{grid-template-columns:160px 220px 1fr}.content{padding:22px}}
+@media(max-width:700px){.shell{display:block;padding-bottom:70px}.sidebar{position:fixed;z-index:5;bottom:0;left:0;right:0;height:68px;padding:6px 8px;background:#09111d;border-right:0;border-top:1px solid var(--line);display:block}.brand,.sidebar .menu-label,.settings{display:none}.nav{height:100%;display:flex;justify-content:space-around;gap:3px}.nav button{flex:1;text-align:center;padding:8px 3px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px}.nav .ico{width:auto;font-size:17px}.topbar{height:55px;padding:0 16px}.content{padding:16px 14px 25px}.hero{min-height:260px;padding:22px}.hero h1{font-size:36px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.poster{min-height:125px}.live-layout{grid-template-columns:1fr;min-height:0}.column{padding:12px}.category-list{display:flex;overflow:auto}.category{white-space:nowrap}.channel-list{grid-template-columns:repeat(2,minmax(0,1fr))}.player-stage{min-height:190px}.status{display:none}}
+@media(min-width:701px) and (max-height:600px){.hero{min-height:210px}.content{padding-top:18px}.poster{min-height:120px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand">NEO <b>PLAYER</b><small>ENTRETENIMENTO DIGITAL</small></div>
+  <div class="menu-label eyebrow">NAVEGAÇÃO</div>
+  <nav class="nav" aria-label="Navegação principal">
+    <button class="active" data-page="home"><span class="ico">⌂</span>Início</button>
+    <button data-page="live"><span class="ico">▣</span>TV ao vivo</button>
+    <button data-page="movies"><span class="ico">▤</span>Filmes</button>
+    <button data-page="series"><span class="ico">▧</span>Séries</button>
+    <button data-page="kids"><span class="ico">★</span>Kids</button>
+  </nav>
+  <button class="settings" data-page="settings">⚙ &nbsp; Configurações</button>
+</aside>
+<main>
+  <header class="topbar"><strong id="page-label">INÍCIO</strong><span class="status">MODO TV • PRÉVIA INTERATIVA</span></header>
+  <section class="content" id="content"></section>
+</main>
+</div>
+<script>
+const content=document.getElementById('content'), label=document.getElementById('page-label');
+const pages={home:'INÍCIO',live:'TV AO VIVO',movies:'FILMES',series:'SÉRIES',kids:'KIDS',settings:'CONFIGURAÇÕES'};
+let page='home',cat='Todos',channel='Canal 01';
+const channels={'Todos':['Canal 01','Canal 02','Canal 03','Canal 04','Canal 05','Canal 06'],'Abertos':['Canal 01','Canal 02'],'Esportes':['Canal 03','Canal 04'],'Filmes':['Canal 05'],'Notícias':['Canal 06']};
+function go(p){page=p;label.textContent=pages[p];document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render();if(p==='live')setTimeout(()=>document.querySelector('.category')?.focus(),30)}
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+function home(){return `<div class="hero"><div class="hero-copy"><div class="eyebrow">SUA CENTRAL DE ENTRETENIMENTO</div><h1>Uma nova forma<br>de assistir.</h1><p>Uma experiência simples, elegante e organizada para televisão e celular. Navegue pelos conteúdos usando o controle remoto ou toque na tela.</p><div class="actions"><button class="primary" data-go="live">▶ &nbsp; TV AO VIVO</button><button class="secondary" data-go="movies">EXPLORAR CATÁLOGO</button></div></div></div><div class="section-head"><h2>Em destaque</h2><span>SELEÇÃO NEO</span></div><div class="cards">${['Horizonte Azul','Além do Tempo','Código Norte','A Última Jornada','Ponto de Encontro'].map((x,i)=>`<button class="poster" data-go="${i%2?'series':'movies'}"><b>${x}</b><small>${i%2?'Série • Temporadas':'Filme • Destaque'}</small></button>`).join('')}</div>`;}
+function live(){return `<h1 class="page-title">TV ao vivo</h1><p class="sub">Categorias à esquerda, canais ao centro e área de reprodução à direita.</p><div class="live-layout"><div class="column"><h3>CATEGORIAS</h3><div class="category-list">${Object.keys(channels).map(x=>`<button class="category ${cat===x?'active':''}" data-cat="${x}">${x}</button>`).join('')}</div></div><div class="column"><h3>CANAIS</h3><div class="channel-list">${(channels[cat]||channels.Todos).map(x=>`<button class="channel ${channel===x?'active':''}" data-channel="${x}"><span class="dot"></span>${x}</button>`).join('')}</div></div><div class="player-stage"><div class="playmark">▶</div><b id="playing">${channel}</b><p>Área demonstrativa do player. A reprodução real será conectada ao mecanismo Android Media3 na versão integrada.</p><span class="eyebrow">PLAYER NATIVO • ETAPA DE INTEGRAÇÃO</span></div></div>`;}
+function catalog(name){return `<h1 class="page-title">${name}</h1><p class="sub">Prévia de organização do catálogo. As capas abaixo são elementos demonstrativos.</p><div class="cards">${['A Grande Travessia','Horizonte Azul','Código Norte','Além do Tempo','Ponto de Encontro','A Última Jornada','Cidade de Vidro','Mar Aberto'].map((x,i)=>`<button class="poster" data-title="${x}"><b>${x}</b><small>${name} • Destaque</small></button>`).join('')}</div>`;}
+function settings(){return `<h1 class="page-title">Configurações</h1><p class="sub">Área visual reservada para conexão e preferências do aplicativo.</p><div class="column" style="max-width:650px"><h3>CONEXÃO</h3><p style="color:var(--muted);font-size:13px;line-height:1.6">Na versão integrada, esta tela receberá os campos de URL M3U ou dados Xtream Codes, com armazenamento protegido e validação da conexão.</p><button class="primary" id="demo-connect">Prévia da configuração</button><p id="demo-status" class="sub" style="margin-top:15px"></p></div>`;}
+function render(){content.innerHTML=page==='home'?home():page==='live'?live():page==='settings'?settings():catalog(pages[page]);content.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));content.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;render()});content.querySelectorAll('[data-channel]').forEach(b=>b.onclick=()=>{channel=b.dataset.channel;render()});content.querySelectorAll('[data-title]').forEach(b=>b.onclick=()=>alert('Prévia: '+b.dataset.title));document.getElementById('demo-connect')?.addEventListener('click',()=>document.getElementById('demo-status').textContent='Tela demonstrativa. A conexão será habilitada na integração Android.');}
+document.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;const el=document.activeElement;if(e.key==='Escape'||e.key==='Backspace'){go('home');return}if(e.key==='Enter'&&el&&el.matches('button')){el.click();return}const buttons=[...document.querySelectorAll('button:visible')].filter(x=>x.offsetParent!==null);if(!buttons.length)return;let i=buttons.indexOf(el);if(i<0)i=0;let next=i;if(e.key==='ArrowRight'||e.key==='ArrowDown')next=(i+1)%buttons.length;if(e.key==='ArrowLeft'||e.key==='ArrowUp')next=(i-1+buttons.length)%buttons.length;buttons[next].focus();e.preventDefault();});
+render();
+</script>
+</body>
+</html>
