@@ -187,37 +187,40 @@ function liveGroup(name){
 function isKidCategory(c){return /kids|infantil|crian[cç]a|baby|desenho|cartoon|junior|family/i.test(String(c.name||""));}
 function isAnimeCategory(c){return /anime|anima[cç][aã]o japonesa|otaku/i.test(String(c.name||""));}
 function renderCategory(title){
- const section=currentTab==="filmes"?"movie":currentTab==="series"||currentTab==="animes"||currentTab==="kids"?"series":"live";
- let categories=(xtreamCategories[section]||[]).filter(c=>currentTab!=="kids"||isKidCategory(c)).filter(c=>currentTab!=="animes"||isAnimeCategory(c));
- if(section==="live"){
-  const all=categories;
-  if(!all.length){content.innerHTML=`<div class="catalog"><div class="catalog-head"><h1>${title}</h1></div><div class="empty">Conecte seu serviço em Configurações para carregar os canais.</div></div>`;return;}
+ const live=currentTab==="canais";
+ const primary=currentTab==="filmes"?"movie":"series";
+ let categories=live?(xtreamCategories.live||[]):[];
+ if(!live){
+  const sections=currentTab==="filmes"?["movie"]:currentTab==="series"?["series"]:["movie","series"];
+  categories=sections.flatMap(sec=>(xtreamCategories[sec]||[]).map(c=>({...c,section:sec,uiId:sec+":"+c.id})));
+  if(currentTab==="kids")categories=categories.filter(c=>/kids|infantil|crian[cç]a|baby|desenho|cartoon|junior|family/i.test(String(c.name||"")));
+  if(currentTab==="animes")categories=categories.filter(c=>/anime|anima[cç][aã]o japonesa|otaku/i.test(String(c.name||"")));
+ }
+ if(live){
+  if(!categories.length){content.innerHTML=`<div class="catalog"><div class="catalog-head"><h1>${title}</h1></div><div class="empty">Conecte seu serviço em Configurações para carregar os canais.</div></div>`;return;}
   const groups=["Canais Globo","Documentários","Esportes","Notícias","Infantil","Música","Outras categorias","Todas as categorias"];
   if(!groups.includes(selectedLiveGroup))selectedLiveGroup="Todas as categorias";
-  const visible=selectedLiveGroup==="Todas as categorias"?all:all.filter(c=>liveGroup(c.name)===selectedLiveGroup);
-  content.innerHTML=`<div class="catalog"><div class="catalog-head"><div><div class="eyebrow">NEON PLAY · AO VIVO</div><h1>TV AO VIVO</h1></div><span class="small">${all.length} categorias</span></div>
-   <div class="live-browser"><nav class="live-groups" id="liveGroups" aria-label="Grupos principais"></nav><section class="live-subcategories"><div class="live-pane-title">CATEGORIAS</div><div id="liveSubcategories"></div></section></div>
-   <section class="catalog-items"><div class="small" id="categoryStatus">Escolha uma categoria na aba à direita.</div><div id="catalogItems"></div></section></div>`;
+  const visible=selectedLiveGroup==="Todas as categorias"?categories:categories.filter(c=>liveGroup(c.name)===selectedLiveGroup);
+  content.innerHTML=`<div class="catalog"><div class="catalog-head"><div><div class="eyebrow">NEON PLAY · AO VIVO</div><h1>TV AO VIVO</h1></div><span class="small">${categories.length} categorias</span></div><div class="live-browser"><nav class="live-groups" id="liveGroups" aria-label="Grupos principais"></nav><section class="live-subcategories"><div class="live-pane-title">CATEGORIAS</div><div id="liveSubcategories"></div></section></div><section class="catalog-items"><div class="small" id="categoryStatus">Escolha uma categoria na aba à direita.</div><div id="catalogItems"></div></section></div>`;
   const left=document.getElementById("liveGroups");
-  groups.forEach(group=>{const count=group==="Todas as categorias"?all.length:all.filter(c=>liveGroup(c.name)===group).length;if(!count)return;const b=document.createElement("button");b.className="live-group"+(group===selectedLiveGroup?" active":"");b.textContent=group;b.onclick=()=>{selectedLiveGroup=group;selectedCategoryId=null;renderCategory(title);};left.appendChild(b);});
+  groups.forEach(group=>{const count=group==="Todas as categorias"?categories.length:categories.filter(c=>liveGroup(c.name)===group).length;if(!count)return;const button=document.createElement("button");button.className="live-group"+(group===selectedLiveGroup?" active":"");button.textContent=group;button.onclick=()=>{selectedLiveGroup=group;selectedCategoryId=null;renderCategory(title);};left.appendChild(button);});
   const right=document.getElementById("liveSubcategories");
-  visible.forEach(category=>{const b=document.createElement("button");b.className="live-subcategory"+(category.id===selectedCategoryId?" active":"");b.textContent=category.name;b.onclick=()=>{selectedCategoryId=category.id;renderCategory(title);};right.appendChild(b);});
+  visible.forEach(category=>{const button=document.createElement("button");button.className="live-subcategory"+(category.id===selectedCategoryId?" active":"");button.textContent=category.name;button.onclick=()=>{selectedCategoryId=category.id;renderCategory(title);};right.appendChild(button);});
   if(!selectedCategoryId){document.getElementById("catalogItems").innerHTML="<div class='empty'>Selecione uma categoria na segunda aba para visualizar os canais.</div>";return;}
-  categories=all;
  }else{
   if(!categories.length){content.innerHTML=`<div class="catalog"><div class="catalog-head"><h1>${title}</h1></div><div class="empty">Nenhuma categoria encontrada nesta área. Confira as categorias cadastradas no servidor.</div></div>`;return;}
-  if(!selectedCategoryId||!categories.some(c=>c.id===selectedCategoryId))selectedCategoryId=categories[0].id;
+  if(!selectedCategoryId||!categories.some(c=>c.uiId===selectedCategoryId))selectedCategoryId=categories[0].uiId;
   content.innerHTML=`<div class="catalog"><div class="catalog-head"><div><div class="eyebrow">NEON PLAY</div><h1>${title}</h1></div><span class="small">${categories.length} categorias</span></div><nav class="category-tabs" id="genreList" aria-label="Categorias"></nav><section class="catalog-items"><div class="small" id="categoryStatus">Escolha uma categoria.</div><div id="catalogItems"></div></section></div>`;
   const nav=document.getElementById("genreList");
-  categories.forEach(category=>{const b=document.createElement("button");b.className="genre"+(category.id===selectedCategoryId?" active":"");b.textContent=category.name;b.onclick=()=>{selectedCategoryId=category.id;renderCategory(title);};nav.appendChild(b);});
+  categories.forEach(category=>{const button=document.createElement("button");button.className="genre"+(category.uiId===selectedCategoryId?" active":"");button.textContent=category.name;button.onclick=()=>{selectedCategoryId=category.uiId;renderCategory(title);};nav.appendChild(button);});
  }
- const selected=categories.find(c=>c.id===selectedCategoryId);if(!selected)return;
- const key=section+":"+selectedCategoryId,cached=xtreamCache[key],items=document.getElementById("catalogItems");
- if(cached){showCategoryItems(cached,section);return;}
+ const selected=categories.find(c=>live?c.id===selectedCategoryId:c.uiId===selectedCategoryId);if(!selected)return;
+ const actualSection=live?"live":selected.section,actualId=selected.id,key=actualSection+":"+actualId,cached=xtreamCache[key],items=document.getElementById("catalogItems");
+ if(cached){showCategoryItems(cached,actualSection);return;}
  const status=document.getElementById("categoryStatus");if(status)status.textContent="Carregando "+selected.name+"...";
  if(items)items.innerHTML="<div class='empty'>Carregando conteúdos...</div>";
  loadingCategory=true;
- if(window.StreamingBridge&&window.StreamingBridge.loadXtreamCategory)window.StreamingBridge.loadXtreamCategory(section,selectedCategoryId);
+ if(window.StreamingBridge&&window.StreamingBridge.loadXtreamCategory)window.StreamingBridge.loadXtreamCategory(actualSection,actualId);
 }
 function showCategoryItems(data,section){
  if(section==="live"){liveItems=data;playingChannelIndex=-1;}
@@ -263,7 +266,7 @@ window.onXtreamCategoryItems=function(section,categoryId,raw){
   const data=typeof raw==="string"?JSON.parse(raw):raw;
   xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];
   if(currentTab==="home")renderHomeHighlightsFromCache();
-  if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":"series")===section&&selectedCategoryId===categoryId)
+  if((currentTab==="canais"?"live":currentTab==="filmes"?"movie":currentTab==="series"?"series":null)===section&&selectedCategoryId===categoryId||selectedCategoryId===section+":"+categoryId)
    showCategoryItems(xtreamCache[section+":"+categoryId],section);
  }catch(e){console.error("Falha ao exibir categoria",e);}
 };
