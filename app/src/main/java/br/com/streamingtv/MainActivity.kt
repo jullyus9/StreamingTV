@@ -322,10 +322,14 @@ class MainActivity : Activity() {
             }
         }
     }
+
+        @JavascriptInterface
+        fun loadXtreamDetails(section: String, contentId: String) {
+            this@MainActivity.loadXtreamDetails(section, contentId)
+        }
     }
 
 
-    @JavascriptInterface
     fun loadXtreamDetails(section: String, contentId: String) {
         val base = xtreamBase
         val username = xtreamUsername
