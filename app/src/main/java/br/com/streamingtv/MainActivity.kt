@@ -230,6 +230,50 @@ class MainActivity : Activity() {
     }
 
     @JavascriptInterface
+    fun loadXtreamSeriesInfo(seriesId: String, title: String) {
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        worker.execute {
+            try {
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=get_series_info&series_id=${java.net.URLEncoder.encode(seriesId, "UTF-8")}"
+                val result = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
+                    ?: throw IllegalStateException("Informações da série indisponíveis.")
+                val payload = JSONObject.quote(result.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamSeriesInfo && window.onXtreamSeriesInfo($payload, ${JSONObject.quote(title)});", null)
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Não foi possível carregar os episódios."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamSeriesInfoError && window.onXtreamSeriesInfoError(${JSONObject.quote(message)});", null)
+                }
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun playXtreamEpisode(episodeId: String, extension: String, title: String) {
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank() || episodeId.isBlank()) return
+        val safeExtension = extension.trim().removePrefix(".").ifBlank { "mp4" }
+        val url = "$base/series/$username/$password/$episodeId.$safeExtension"
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            startActivity(android.content.Intent(this@MainActivity, NativePlayerActivity::class.java)
+                .putExtra(NativePlayerActivity.EXTRA_URL, url)
+                .putExtra(NativePlayerActivity.EXTRA_TITLE, title)
+                .putExtra(NativePlayerActivity.EXTRA_PLAYLIST, "[]")
+                .putExtra(NativePlayerActivity.EXTRA_INDEX, -1))
+        }
+    }
+
+    @JavascriptInterface
     fun loadXtreamCategory(section: String, categoryId: String) {
         val action = when (section) {
             "live" -> "get_live_streams"
