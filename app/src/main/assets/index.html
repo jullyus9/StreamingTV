@@ -100,6 +100,50 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 @media(max-width:800px){.live-catalog{grid-template-columns:112px minmax(0,1fr)!important;gap:8px!important}.live-catalog .genres{grid-column:1}.live-catalog .catalog-items{grid-column:2}.live-catalog .catalog-items #catalogItems{display:flex;flex-direction:column}.live-catalog .catalog-items .channel{min-height:54px;padding:8px}}
 @media(max-width:560px){.home-layout{gap:16px}.home-hero{min-height:260px;padding:20px}.hero-copy{width:100%}.hero-art{display:none}.home-hero h1{font-size:28px}.quick-link{min-height:65px;padding:10px;gap:9px}.quick-icon{width:34px;height:34px;flex-basis:34px}.quick-link b{font-size:11px}.quick-link small{font-size:10px}.poster-card{flex-basis:125px}.poster-card img{height:145px}}
 
+
+/* Modos adaptativos: TV (controle remoto) e celular (toque) */
+@media(max-width:650px){
+ html,body{width:100%;min-width:320px}
+ .topline{position:relative;gap:8px;padding:9px 10px}
+ .brand{min-height:42px}
+ .brand-mark{width:30px;height:30px;flex-basis:30px}
+ .brand-word{font-size:19px}
+ .topline .settings-button{margin-left:auto;min-height:42px;padding:8px 10px}
+ .main-nav{order:3;flex-basis:100%;width:100%;gap:4px;padding:2px 0 5px;scrollbar-width:none}
+ .main-nav::-webkit-scrollbar{display:none}
+ .tab{min-height:44px;padding:10px 11px;font-size:12px}
+ .content{padding:12px 10px calc(68px + env(safe-area-inset-bottom))}
+ .hero-actions button,.primary,.secondary{min-height:46px}
+ .catalog{min-height:calc(100dvh - 145px)}
+ .genres{position:sticky;top:4px;max-height:calc(100dvh - 165px);overflow-y:auto}
+ .genre{min-height:42px;font-size:11px;padding:9px 6px}
+ .catalog-items #catalogItems{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .catalog-items .channel{min-height:155px}
+ .catalog-items .channel img{height:105px}
+ #detailOverlay{padding:8px;align-items:flex-end}
+ .detail-card{width:100%;max-height:92dvh;padding:18px 14px;border-radius:14px;overflow-y:auto}
+ .detail-actions button{min-height:46px;flex:1}
+ .series-episode-list{grid-template-columns:1fr;max-height:38dvh}
+ input{min-height:48px;font-size:16px}
+ video{max-height:45dvh}
+ #settingsFab{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:44px}
+}
+@media(pointer:coarse){
+ button{min-height:44px}
+ .poster-card{padding:8px}
+ .quick-link{min-height:68px}
+}
+@media(orientation:portrait) and (max-width:650px){
+ .home-hero{min-height:245px}
+ .hero-copy{width:100%}
+ .quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .catalog{grid-template-columns:100px minmax(0,1fr);gap:7px}
+ .genres{padding:5px}
+ .genre{font-size:10px;padding:8px 4px}
+ .catalog-items #catalogItems{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .poster-card{flex-basis:118px}
+}
+
 </style>
 </head>
 
@@ -143,6 +187,21 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 
 <script>
 "use strict";
+
+(function(){
+ const updateDeviceMode=()=>{
+  const mobile=window.matchMedia("(max-width: 700px)").matches ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth<900);
+  document.documentElement.dataset.deviceMode=mobile?"mobile":"tv";
+ };
+ updateDeviceMode();
+ window.addEventListener("resize",updateDeviceMode,{passive:true});
+ if(window.matchMedia){
+  const query=window.matchMedia("(pointer: coarse)");
+  query.addEventListener?.("change",updateDeviceMode);
+ }
+})();
+
 
 let currentTab="home";
 // A tela inicial é sempre a primeira tela após a animação; nunca abrir configurações automaticamente.
