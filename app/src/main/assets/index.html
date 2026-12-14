@@ -1254,6 +1254,10 @@ body.channels-mode .live-list-panel{margin-left:clamp(248px,25vw,340px)!importan
 @media(max-width:900px){.topline{gap:7px!important;padding:8px 10px!important;min-height:60px!important}.main-nav{gap:4px!important}.main-nav .tab{padding:9px 10px!important;font-size:11px!important;min-height:38px!important}.topline .brand-word{display:none!important}.topline .settings-button{padding:6px 8px!important;font-size:9px!important}.content{padding:12px!important}.cinema-rail{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}}
 @media(max-width:650px){.topline{flex-wrap:wrap!important}.main-nav{flex:1 1 100%!important;width:100%!important}.topline .settings-button{margin-left:auto!important}.cinema-rail{grid-template-columns:repeat(2,minmax(0,1fr))!important}.detail-card{grid-template-columns:1fr!important}}
 @media(prefers-reduced-motion:reduce){#intro{animation-duration:.8s!important;animation-delay:0s!important}}
+body.channels-mode .live-catalog{display:block!important}
+.content-details-screen{display:block!important;width:100%!important;max-width:1500px!important;min-height:calc(100vh - 120px)!important;margin:0 auto!important;padding:clamp(12px,3vw,36px)!important;background:#0b1928!important;border:1px solid #29435c!important;border-radius:14px!important}
+.content-details-screen #catalogItems{width:100%!important;max-width:none!important}
+.content-details-screen .detail-card{width:100%!important;min-height:60vh!important;align-items:center!important}
 </style>
 </head>
 
@@ -1742,7 +1746,7 @@ window.onXtreamCategoryError=function(section,categoryId,message){
 
 
 function escapeHtml(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
-function openContentDetails(item,section){selectedContentItem=item;selectedContentSection=section;detailViewOpen=true;let a=document.getElementById("catalogItems");if(!a){content.innerHTML="<section class=\"content-details-screen\"><div id=\"catalogItems\"></div></section>";a=document.getElementById("catalogItems");}a.innerHTML="<div class='empty'>Carregando informações do servidor...</div>";if(window.StreamingBridge&&typeof window.StreamingBridge.getXtreamDetails==="function")window.StreamingBridge.getXtreamDetails(section,item.id);else a.innerHTML="<div class='empty'>Consulta de detalhes indisponível nesta versão.</div>";}
+function openContentDetails(item,section){selectedContentItem=item;selectedContentSection=section;detailViewOpen=true;content.innerHTML="<section class=\"content-details-screen\"><div id=\"catalogItems\"><div class='empty'>Carregando informações do servidor...</div></div></section>";const a=document.getElementById("catalogItems");if(window.StreamingBridge&&typeof window.StreamingBridge.getXtreamDetails==="function")window.StreamingBridge.getXtreamDetails(section,item.id);else a.innerHTML="<div class='empty'>Consulta de detalhes indisponível nesta versão.</div>";}
 function returnFromDetails(){detailViewOpen=false;if(currentTab==="home")loadHomePromotions();else renderCategory(currentTab.toUpperCase());}
 function renderContentDetails(raw){
  const d=typeof raw==="string"?JSON.parse(raw):raw,item=selectedContentItem,a=document.getElementById("catalogItems");if(!detailViewOpen||!item||!a)return;
