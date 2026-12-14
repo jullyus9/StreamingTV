@@ -10,6 +10,17 @@ import android.util.JsonToken
 import java.io.InputStreamReader
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -182,7 +193,23 @@ class MainActivity : Activity() {
         webView.settings.allowContentAccess = false
         webView.settings.mediaPlaybackRequiresUserGesture = false
 
-        webView.webViewClient = WebViewClient()
+        var pageReady = false
+        var splashDelayFinished = false
+        val mainHandler = Handler(Looper.getMainLooper())
+        val root = FrameLayout(this)
+        val splashView = NeonSplashView(this)
+        fun releaseSplashWhenReady() {
+            if (pageReady && splashDelayFinished && splashView.parent != null) {
+                root.removeView(splashView)
+            }
+        }
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                pageReady = true
+                releaseSplashWhenReady()
+            }
+        }
         webView.webChromeClient = WebChromeClient()
 
         webView.addJavascriptInterface(
@@ -190,8 +217,20 @@ class MainActivity : Activity() {
             "StreamingBridge"
         )
 
-        setContentView(webView)
-
+        root.addView(webView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(splashView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
+        // Mantém a arte estática visível por pelo menos 7 segundos enquanto o WebView prepara o catálogo.
+        mainHandler.postDelayed({
+            splashDelayFinished = true
+            releaseSplashWhenReady()
+        }, 7000L)
         webView.loadUrl("file:///android_asset/index.html")
     }
 
@@ -793,4 +832,83 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 }
+
+/** Abertura nativa estática exibida antes e durante o carregamento do WebView. */
+private class NeonSplashView(context: android.content.Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isDither = true }
+
+    init { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val scale = minOf(width / 1280f, height / 720f)
+        val left = (width - 1280f * scale) / 2f
+        val top = (height - 720f * scale) / 2f
+        canvas.save()
+        canvas.translate(left, top)
+        canvas.scale(scale, scale)
+
+        paint.shader = RadialGradient(640f, 330f, 760f,
+            intArrayOf(android.graphics.Color.rgb(16,45,76), android.graphics.Color.rgb(7,17,30), android.graphics.Color.rgb(2,6,11)),
+            floatArrayOf(0f, .48f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, 1280f, 720f, paint)
+        paint.shader = null
+
+        paint.color = android.graphics.Color.rgb(22,139,255)
+        paint.alpha = 35
+        paint.maskFilter = android.graphics.BlurMaskFilter(42f, android.graphics.BlurMaskFilter.Blur.NORMAL)
+        canvas.drawOval(RectF(230f,110f,1050f,550f), paint)
+        paint.maskFilter = null
+        paint.alpha = 255
+
+        val triangle = Path().apply {
+            moveTo(565f,145f); lineTo(565f,337f); lineTo(742f,242f); close()
+        }
+        paint.color = android.graphics.Color.rgb(54,244,255)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 10f
+        paint.setShadowLayer(22f, 0f, 0f, android.graphics.Color.rgb(22,139,255))
+        canvas.drawPath(triangle, paint)
+        paint.clearShadowLayer()
+        paint.style = Paint.Style.FILL
+        paint.shader = android.graphics.LinearGradient(565f,145f,742f,337f,
+            intArrayOf(android.graphics.Color.rgb(185,247,255), android.graphics.Color.rgb(22,139,255), android.graphics.Color.rgb(7,80,168)),
+            null, Shader.TileMode.CLAMP)
+        canvas.drawPath(triangle, paint)
+        paint.shader = null
+
+        paint.color = android.graphics.Color.rgb(54,244,255)
+        paint.strokeWidth = 2f
+        canvas.drawLine(270f, 422f, 1010f, 422f, paint)
+
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        paint.textSize = 78f
+        paint.color = android.graphics.Color.WHITE
+        paint.letterSpacing = .08f
+        canvas.drawText("NEO PLAYER 2", 640f, 520f, paint)
+
+        paint.strokeWidth = 3f
+        paint.color = android.graphics.Color.rgb(22,139,255)
+        canvas.drawLine(270f,565f,460f,565f,paint)
+        canvas.drawLine(820f,565f,1010f,565f,paint)
+
+        paint.textSize = 34f
+        paint.letterSpacing = .18f
+        paint.color = android.graphics.Color.rgb(234,250,255)
+        canvas.drawText("ENTRETENIMENTO",640f,588f,paint)
+
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 3f
+        paint.color = android.graphics.Color.rgb(54,244,255)
+        canvas.drawRoundRect(RectF(455f,615f,825f,673f),16f,16f,paint)
+        paint.style = Paint.Style.FILL
+        paint.textSize = 30f
+        paint.letterSpacing = .12f
+        paint.color = android.graphics.Color.rgb(143,234,255)
+        canvas.drawText("VERSÃO 1.0.1",640f,655f,paint)
+        canvas.restore()
+    }
+}
+
 
