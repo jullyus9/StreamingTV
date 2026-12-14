@@ -1434,7 +1434,7 @@ function handleBackPress(){
  const active=document.activeElement;
  if(active&&active.tagName==="INPUT")return;
  if(document.getElementById("exitConfirm"))return;
- if(detailViewOpen){detailViewOpen=false;renderCategory(currentTab.toUpperCase());return;}
+ if(detailViewOpen){if(typeof returnFromDetails==="function")returnFromDetails();else{detailViewOpen=false;renderCategory(currentTab.toUpperCase());}return;}
  if(currentTab==="settings"){setTab(previousTab||"home",false);return;}
  if(currentTab==="connect")return;
  if(currentTab!=="home"){
