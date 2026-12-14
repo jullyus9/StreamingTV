@@ -262,6 +262,11 @@ function openContentDetails(item,section){
  overlay.classList.add("open");document.getElementById("detailClose").focus();
 }
 function closeContentDetails(){document.getElementById("detailOverlay").classList.remove("open");}
+window.handleNativeBack=function(){
+ if(document.getElementById("detailOverlay").classList.contains("open")){closeContentDetails();return true;}
+ if(currentTab!=="home"){setTab("home");return true;}
+ return false;
+};
 function playMedia(item){const items=document.getElementById("catalogItems");if(!items||!item.url)return;let player=document.getElementById("player");if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;items.prepend(player);}player.src=item.url;player.play().catch(()=>{});player.focus();}
 window.onXtreamSeriesInfo=function(raw){
  try{
