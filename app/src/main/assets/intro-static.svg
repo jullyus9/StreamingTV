@@ -12,9 +12,6 @@
  <path d="M603 188 L701 246 L603 304 Z" stroke-width="5"/>
 </g>
 <path d="M270 422 H1010" stroke="#36f4ff" stroke-width="2" opacity=".7" filter="url(#glow)"/>
-<text x="640" y="520" text-anchor="middle" font-family="Arial,sans-serif" font-size="78" font-weight="800" letter-spacing="5" fill="url(#blue)" stroke="#06264b" stroke-width="1">NEO PLAYER 2</text>
-<g stroke="#168bff" stroke-width="3" opacity=".95"><path d="M270 565 H460"/><path d="M820 565 H1010"/></g>
-<text x="640" y="588" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="10" fill="#eafaff">ENTRETENIMENTO</text>
-<rect x="455" y="615" width="370" height="58" rx="16" fill="#07111e" fill-opacity=".35" stroke="url(#blue)" stroke-width="3" filter="url(#glow)"/>
-<text x="640" y="655" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="13" fill="#8feaff">VERSÃO 1.0.1</text>
+<rect x="525" y="468" width="230" height="64" rx="18" fill="#07111e" fill-opacity=".42" stroke="url(#blue)" stroke-width="2" filter="url(#glow)"/>
+<text x="640" y="511" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" letter-spacing="5" fill="#b9f7ff">1.5</text>
 </svg>
