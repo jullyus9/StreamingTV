@@ -66,7 +66,7 @@ video{width:100%;max-height:380px;background:#000;margin-top:12px}
 #settingsFab:active{transform:scale(.97)}
 @media(min-width:900px){#settingsFab{display:none}}
 
-#detailOverlay{position:fixed;inset:0;z-index:10000;background:#02070def;display:none;align-items:center;justify-content:center;padding:24px}#detailOverlay.open{display:flex}.detail-card{width:min(850px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#102234,#08111a);border:1px solid #168cff;border-radius:16px;padding:26px;box-shadow:0 18px 70px #000c}.detail-card h2{font-size:clamp(24px,4vw,38px);margin:0 0 12px}.detail-card p{color:#c4d2de;line-height:1.6}.detail-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.detail-actions button{padding:13px 18px;border-radius:8px;font-weight:800}.detail-play{background:#168cff;color:white;border:0}.detail-close{background:transparent;color:white;border:1px solid #60788b}@media(max-width:650px){.catalog{grid-template-columns:105px minmax(0,1fr);gap:8px;min-height:calc(100vh - 130px)}.genres{min-height:calc(100vh - 145px);padding:6px}.catalog-items #catalogItems{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.catalog-items .channel{min-height:155px;padding:6px}.catalog-items .channel img{height:105px}}
+#detailOverlay{position:fixed;inset:0;z-index:10000;background:#02070def;display:none;align-items:center;justify-content:center;padding:24px}#detailOverlay.open{display:flex}.series-episode-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin-top:16px;max-height:42vh;overflow:auto}.episode-button{background:#102b46;color:#eaf5ff;border:1px solid #168cff;border-radius:8px;padding:12px;text-align:left;font-weight:700}.episode-button:focus{background:#168cff;color:white}.detail-card{width:min(850px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#102234,#08111a);border:1px solid #168cff;border-radius:16px;padding:26px;box-shadow:0 18px 70px #000c}.detail-card h2{font-size:clamp(24px,4vw,38px);margin:0 0 12px}.detail-card p{color:#c4d2de;line-height:1.6}.detail-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.detail-actions button{padding:13px 18px;border-radius:8px;font-weight:800}.detail-play{background:#168cff;color:white;border:0}.detail-close{background:transparent;color:white;border:1px solid #60788b}@media(max-width:650px){.catalog{grid-template-columns:105px minmax(0,1fr);gap:8px;min-height:calc(100vh - 130px)}.genres{min-height:calc(100vh - 145px);padding:6px}.catalog-items #catalogItems{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.catalog-items .channel{min-height:155px;padding:6px}.catalog-items .channel img{height:105px}}
 </style>
 </head>
 
@@ -256,12 +256,38 @@ function openContentDetails(item,section){
  const synopsis=item.plot||item.description||item.overview||"Confira as informações deste título no catálogo do seu servidor. Selecione reproduzir para iniciar o conteúdo.";
  description.textContent=[item.year,item.rating?"Classificação: "+item.rating:null,item.genre].filter(Boolean).join(" • ")+(item.year||item.rating||item.genre?"\n\n":"")+synopsis;
  play.textContent=section==="series"?"ABRIR SÉRIE":"REPRODUZIR";
- play.onclick=()=>{closeContentDetails();if(section==="series")showSeriesNotice(item);else playMedia(item);};
+ play.onclick=()=>{if(section==="series"){play.textContent="CARREGANDO...";play.disabled=true;const bridge=window.StreamingBridge;if(!bridge||typeof bridge.loadXtreamSeries!=="function"){play.disabled=false;play.textContent="TENTAR NOVAMENTE";description.textContent="Não foi possível acessar os episódios neste dispositivo.";return;}bridge.loadXtreamSeries(String(item.id||""));}else{closeContentDetails();playMedia(item);}};
  overlay.classList.add("open");document.getElementById("detailClose").focus();
 }
 function closeContentDetails(){document.getElementById("detailOverlay").classList.remove("open");}
 function playMedia(item){const items=document.getElementById("catalogItems");if(!items||!item.url)return;let player=document.getElementById("player");if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;items.prepend(player);}player.src=item.url;player.play().catch(()=>{});player.focus();}
-function showSeriesNotice(item){const status=document.getElementById("categoryStatus");if(status)status.textContent="Série selecionada: "+(item.name||"Série")+". O servidor ainda não disponibiliza os episódios nesta tela.";}
+window.onXtreamSeriesInfo=function(raw){
+ try{
+  const data=typeof raw==="string"?JSON.parse(raw):raw;
+  const title=document.getElementById("detailTitle"),description=document.getElementById("detailDescription"),play=document.getElementById("detailPlay");
+  if(title)title.textContent=data.name||"Série";
+  if(description)description.textContent=data.plot||"Escolha um episódio para começar a assistir.";
+  if(play){play.disabled=true;play.textContent="EPISÓDIOS DISPONÍVEIS";}
+  let list=document.getElementById("seriesEpisodeList");
+  if(!list){list=document.createElement("div");list.id="seriesEpisodeList";list.className="series-episode-list";document.querySelector(".detail-card").appendChild(list);}
+  list.innerHTML="";
+  const episodes=Array.isArray(data.episodes)?data.episodes:[];
+  if(!episodes.length){list.textContent="Nenhum episódio foi retornado pelo servidor.";return;}
+  episodes.forEach(ep=>{
+   const button=document.createElement("button");button.className="episode-button";
+   button.textContent="T"+(ep.season||"?")+" • EP "+(ep.episode||"?")+" — "+(ep.name||"Episódio");
+   button.onclick=()=>{closeContentDetails();playMedia(ep);};
+   list.appendChild(button);
+  });
+  document.getElementById("detailOverlay").classList.add("open");
+  const first=list.querySelector("button");if(first)first.focus();
+ }catch(e){console.error("Falha ao exibir episódios",e);}
+};
+window.onXtreamSeriesError=function(message){
+ const play=document.getElementById("detailPlay"),description=document.getElementById("detailDescription");
+ if(play){play.disabled=false;play.textContent="TENTAR NOVAMENTE";}
+ if(description)description.textContent=message||"Não foi possível carregar os episódios.";
+};
 document.getElementById("detailClose").onclick=closeContentDetails;
 document.getElementById("detailOverlay").addEventListener("click",e=>{if(e.target.id==="detailOverlay")closeContentDetails();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("detailOverlay").classList.contains("open")){e.preventDefault();closeContentDetails();}});
