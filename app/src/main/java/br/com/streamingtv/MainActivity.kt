@@ -34,7 +34,6 @@ class MainActivity : Activity() {
     private val credentialPrefs by lazy { getSharedPreferences("neonplay_secure_credentials", MODE_PRIVATE) }
     private val credentialKeyAlias = "neonplay_server_credentials_v1"
     private var lastBackPressAt = 0L
-
     private fun getOrCreateCredentialKey(): SecretKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val existing = keyStore.getKey(credentialKeyAlias, null) as? SecretKey
