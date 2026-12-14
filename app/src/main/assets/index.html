@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>Neon Play 1.5</title>
+<title>Neo Player 2 · 1.0.1</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
@@ -884,6 +884,93 @@ body:not(.connected) .connection-heading,body:not(.connected) .panel{width:min(1
  .live-categories{max-height:calc(100dvh - 78px)!important;top:4px!important}
 }
 </style>
+
+<style id="neo-player-2-1-0-1">
+:root{--bg:#050a12;--panel:#0c1928;--line:#203d5b;--blue:#168bff;--cyan:#54cfff;--muted:#9db2c8;--white:#f4f8ff}
+html,body{background:#050a12!important;color:var(--white)!important;font-family:Inter,Roboto,Arial,sans-serif}
+body{background:radial-gradient(ellipse at 65% -18%,#10345a 0%,#081522 43%,#050a12 82%)!important}
+.app{background:transparent!important}
+.sidebar{background:linear-gradient(180deg,#0a1726,#060d16)!important;border-right:1px solid #1c3b59!important;box-shadow:8px 0 26px #0007!important}
+.sidebar-brand{border-bottom-color:#1d3a56!important}
+.sidebar-brand b,.brand-word span,.hero-brand-name span{color:#55c8ff!important}
+.side-nav .tab,.sidebar-bottom .tab{color:#c4d4e5!important;border-radius:9px!important}
+.side-nav .tab.active,.side-nav .tab:focus,.side-nav .tab:hover{background:linear-gradient(100deg,#0c3b68,#102943)!important;border-color:#168bff!important;color:#fff!important;box-shadow:inset 4px 0 #52caff,0 0 14px #168bff30!important}
+.sidebar-bottom .settings-button{background:#102a43!important;border-color:#24527a!important;color:#dceeff!important}
+.main{margin-left:224px!important;min-width:0!important}
+.woo-topbar{height:70px!important;background:#071321f2!important;border-bottom:1px solid #1a3550!important;padding:0 clamp(18px,3vw,38px)!important}
+.woo-topbar-title{color:#fff!important;font-size:19px!important;letter-spacing:.2px}
+.app-version{display:inline-block;padding:3px 7px;border:1px solid #268fe8;border-radius:6px;color:#80ceff;font-size:11px;vertical-align:middle}
+.woo-topbar-title small{color:#8ea8c2!important;letter-spacing:1.5px}
+.woo-topbar-pill{background:#0d2740!important;border-color:#24527a!important;color:#bfe4ff!important}
+.content{padding:clamp(18px,2.4vw,34px)!important;min-width:0}
+.cinema-hero{border:1px solid #23517b!important;border-radius:17px!important;background:linear-gradient(105deg,#071626,#0d3153 58%,#071626)!important;box-shadow:0 18px 45px #0007!important}
+.cinema-hero:before{background:linear-gradient(90deg,#061321f5 0%,#061321d9 43%,#06132122 100%)!important}
+.cinema-kicker,.eyebrow{color:#68c4ff!important}
+.cinema-primary,.primary{background:linear-gradient(110deg,#0878e8,#249fff)!important;color:#fff!important;border:1px solid #65bdff!important;box-shadow:0 6px 22px #0878e844!important}
+.cinema-secondary,.secondary{background:#10243a!important;color:#d9ecff!important;border:1px solid #2a5278!important}
+.cinema-poster,.poster-card,.grid .tile{background:linear-gradient(145deg,#102b46,#0a1726)!important;border:1px solid #23496d!important;color:#fff!important}
+.cinema-poster:focus,.cinema-poster:hover,.poster-card:focus,.poster-card:hover{border-color:#55c8ff!important;box-shadow:0 0 16px #168bff55!important}
+.catalog{grid-template-columns:minmax(210px,260px) minmax(0,1fr)!important;gap:22px!important}
+.genres,.panel,.detail-card{background:linear-gradient(155deg,#0d2033,#091522)!important;border:1px solid #234766!important;box-shadow:0 12px 28px #0005!important}
+.genre{color:#d6e7f7!important;border-radius:8px!important}
+.genre.active,.genre:hover{background:linear-gradient(100deg,#103e68,#102943)!important;border-color:#168bff!important;color:#fff!important;box-shadow:inset 3px 0 #55c8ff!important}
+.poster-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important;gap:17px!important}
+.poster-card{padding:8px!important;border-radius:12px!important}
+.poster-card img,.poster-placeholder{border-radius:8px!important}
+.detail-card{border-radius:14px!important}
+.detail-meta{color:#9db9d4!important}
+input{background:#071321!important;border-color:#294b69!important}
+button:focus-visible,button:focus,input:focus{outline:3px solid #63caff!important;outline-offset:3px!important;transform:none!important;z-index:4}
+.empty{background:#0b1b2b!important;border-color:#315675!important;color:#b5c9dd!important}
+
+/* TV ao vivo: duas colunas, altura integral, lista vertical de canais. */
+.live-catalog{display:grid!important;grid-template-columns:minmax(225px,28%) minmax(0,1fr)!important;gap:20px!important;align-items:stretch!important;width:100%;height:calc(100dvh - 116px)!important;min-height:460px!important}
+.live-categories{position:relative!important;top:auto!important;height:100%!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;padding:15px!important;border-radius:13px!important;background:linear-gradient(160deg,#0d2034,#091522)!important;border:1px solid #244a6d!important;box-shadow:0 12px 28px #0005!important}
+.live-categories h2{color:#8bcfff!important;font-size:13px!important;letter-spacing:1.5px!important;margin:3px 8px 13px!important}
+.live-category{min-height:49px!important;margin:5px 0!important;padding:9px 11px!important;border-radius:9px!important;color:#dcecff!important;font-size:13px!important}
+.live-category .cat-mark{background:#132e49!important;color:#70caff!important}
+.live-category.active,.live-category:focus,.live-category:hover{background:linear-gradient(100deg,#104576,#102c49)!important;border-color:#168bff!important;color:#fff!important;box-shadow:inset 4px 0 #58caff,0 0 13px #168bff30!important}
+.live-list-panel{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important;padding:2px 0!important}
+.live-list-head{flex:0 0 auto!important;margin:0 0 12px!important;padding:3px 3px 14px!important;border-bottom:1px solid #24435f!important}
+.live-list-head h1{font-size:clamp(21px,2.3vw,29px)!important;color:#fff!important}
+.live-list-head .live-count{color:#9cc9eb!important}
+#catalogItems{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:1px 8px 10px 1px!important}
+.live-channel-list{display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important}
+.live-channel{display:flex!important;align-items:center!important;width:100%!important;min-height:58px!important;padding:9px 15px!important;border:1px solid #244767!important;border-radius:10px!important;background:linear-gradient(100deg,#0d2034,#0a1726)!important;color:#f2f8ff!important}
+.live-channel .channel-number{width:34px!important;height:34px!important;flex:0 0 34px!important;background:#123352!important;color:#7ed0ff!important}
+.live-channel .live-channel-logo{display:grid!important;place-items:center!important;width:42px!important;height:42px!important;flex:0 0 42px!important;overflow:hidden!important;border-radius:8px!important;background:#071321!important;color:#76caff!important;font-weight:900!important}
+.live-channel .live-channel-logo img{width:100%!important;height:100%!important;object-fit:contain!important;background:transparent!important;border:0!important}
+.live-channel .channel-name{font-size:14px!important;color:#f2f8ff!important}
+.live-channel .channel-play{color:#68caff!important}
+.live-channel:hover,.live-channel:focus-visible{background:linear-gradient(100deg,#123b5e,#10233b)!important;border-color:#55c8ff!important;box-shadow:0 0 14px #168bff40!important}
+.live-empty{background:#0b1b2b!important;border-color:#315675!important;color:#b5c9dd!important}
+.live-preview-panel{display:none!important}
+@media(max-width:900px){
+ .main{margin-left:180px!important}
+ .sidebar{width:180px!important}
+ .live-catalog{grid-template-columns:minmax(175px,31%) minmax(0,1fr)!important;gap:12px!important}
+ .live-channel .channel-name{font-size:12px!important}
+}
+@media(max-width:650px){
+ .main{margin-left:126px!important}
+ .sidebar{width:126px!important;padding:12px 7px!important}
+ .sidebar-brand{font-size:13px!important}
+ .live-catalog{grid-template-columns:112px minmax(0,1fr)!important;gap:8px!important;height:calc(100dvh - 88px)!important;min-height:390px!important}
+ .live-categories{padding:6px!important}
+ .live-category{min-height:42px!important;padding:6px 5px!important;font-size:10px!important;gap:5px!important}
+ .live-category .cat-mark{width:22px!important;height:22px!important;flex-basis:22px!important}
+ .live-list-head h1{font-size:18px!important}
+ .live-list-head .live-count{font-size:10px!important}
+ .live-channel{min-height:49px!important;padding:7px!important;gap:6px!important}
+ .live-channel .channel-number{width:23px!important;height:23px!important;flex-basis:23px!important;font-size:9px!important}
+ .live-channel .live-channel-logo{width:29px!important;height:29px!important;flex-basis:29px!important}
+ .live-channel .channel-name{font-size:10px!important}
+ .live-channel .channel-play{font-size:12px!important}
+ .content{padding:10px!important}
+ .poster-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))!important;gap:9px!important}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
 </head>
 
 <body>
@@ -963,7 +1050,7 @@ body:not(.connected) .connection-heading,body:not(.connected) .panel{width:min(1
   </div>
  </aside>
  <main class="main">
-  <header class="woo-topbar"><div class="woo-topbar-title">NEON PLAY <span class="app-version">1.5</span><small>SUA CENTRAL DE ENTRETENIMENTO</small></div><div class="woo-topbar-right"><span class="woo-topbar-pill">● CATÁLOGO</span><span id="wooClock">TV</span></div></header>
+  <header class="woo-topbar"><div class="woo-topbar-title">NEO PLAYER 2 <span class="app-version">1.0.1</span><small>SUA CENTRAL DE ENTRETENIMENTO</small></div><div class="woo-topbar-right"><span class="woo-topbar-pill">● CATÁLOGO</span><span id="wooClock">TV</span></div></header>
   <section class="content" id="content"></section>
  </main>
 </div>
@@ -1100,7 +1187,10 @@ document.addEventListener("keydown",event=>{
 });
 
 function setTab(tab,remember=true) {
- if(currentTab!==tab){if(remember&&currentTab!=="settings")previousTab=currentTab;selectedGenre="Todos";detailViewOpen=false;}
+ if(currentTab!==tab){if(remember&&currentTab!=="settings")previousTab=currentTab;selectedGenre="Todos";detailViewOpen=false;
+  // Cada entrada em TV ao vivo começa pela lista de categorias; os canais só aparecem após foco/seleção.
+  if(tab==="canais"){selectedCategoryId=null;selectedCategoryBySection.live=null;}
+ }
  currentTab=tab;
  document.body.classList.toggle("channels-mode",tab==="canais");
 
