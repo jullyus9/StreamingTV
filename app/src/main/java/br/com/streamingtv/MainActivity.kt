@@ -158,11 +158,17 @@ class MainActivity : Activity() {
             android.util.Log.e("StreamingTV", "Falha ao restaurar conexão salva", it)
         }
 
+        // Desenha o WebView de ponta a ponta, inclusive atrás das barras do sistema.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+        }
         window.decorView.systemUiVisibility =
             (View.SYSTEM_UI_FLAG_FULLSCREEN or
              View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
              View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-             View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
 
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(5, 9, 13)))
         window.decorView.setBackgroundColor(android.graphics.Color.rgb(5, 9, 13))
