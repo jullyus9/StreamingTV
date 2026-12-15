@@ -30,7 +30,7 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
-    private val connectionWorker = Executors.newFixedThreadPool(2)
+    private val connectionWorker = Executors.newFixedThreadPool(4)
     private val connectionAttemptGeneration = AtomicLong(0)
     private val credentialPrefs by lazy { getSharedPreferences("neonplay_secure_credentials", MODE_PRIVATE) }
     private val credentialKeyAlias = "neonplay_server_credentials_v1"
@@ -262,7 +262,7 @@ class MainActivity : Activity() {
                         val isAuthorized = when (authValue) {
                             is Boolean -> authValue
                             is Number -> authValue.toInt() == 1
-                            else -> authValue?.toString() == "1"
+                            else -> authValue?.toString()?.let { it == "1" || it.equals("true", true) || it.equals("yes", true) } == true
                         }
                         if (!isAuthorized) {
                             val status = info.optString("status", "")
@@ -281,21 +281,53 @@ class MainActivity : Activity() {
                 }
 
                 val finalBase = acceptedBase ?: throw IllegalStateException(lastError)
-                val live = requestJson(URL("$finalBase/player_api.php?$query&action=get_live_categories"), connectTimeoutMs = 8000, readTimeoutMs = 12000) as? JSONArray ?: JSONArray()
-                val movies = requestJson(URL("$finalBase/player_api.php?$query&action=get_vod_categories"), connectTimeoutMs = 8000, readTimeoutMs = 12000) as? JSONArray ?: JSONArray()
-                val series = requestJson(URL("$finalBase/player_api.php?$query&action=get_series_categories"), connectTimeoutMs = 8000, readTimeoutMs = 12000) as? JSONArray ?: JSONArray()
-
                 if (attemptId != connectionAttemptGeneration.get()) return@execute
-                saveCredentialsSecurely(finalBase, username, password)
+
+                // A autenticação bem-sucedida libera a entrada imediatamente. O catálogo
+                // é carregado depois, para que uma categoria lenta não bloqueie o login.
+                runCatching { saveCredentialsSecurely(finalBase, username, password) }
+                    .onFailure { android.util.Log.w("StreamingTV", "Não foi possível salvar as credenciais com segurança", it) }
                 xtreamBase = finalBase
                 xtreamUsername = username
                 xtreamPassword = password
+                val account = auth?.optJSONObject("user_info")?.optString("username", username)
+                    ?.takeIf { it.isNotBlank() } ?: username
 
+                runOnUiThread {
+                    if (attemptId != connectionAttemptGeneration.get() || isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript(
+                        "window.onXtreamAuthenticated && window.onXtreamAuthenticated(${JSONObject.quote(account)});",
+                        null
+                    )
+                }
+
+                // Cada conjunto de categorias é opcional: se um deles falhar, as outras
+                // áreas continuam disponíveis e o usuário permanece conectado.
+                val live = runCatching {
+                    requestJson(URL("$finalBase/player_api.php?$query&action=get_live_categories"), connectTimeoutMs = 10000, readTimeoutMs = 20000) as? JSONArray ?: JSONArray()
+                }.getOrElse {
+                    android.util.Log.w("StreamingTV", "Falha ao carregar categorias de TV", it)
+                    JSONArray()
+                }
+                val movies = runCatching {
+                    requestJson(URL("$finalBase/player_api.php?$query&action=get_vod_categories"), connectTimeoutMs = 10000, readTimeoutMs = 20000) as? JSONArray ?: JSONArray()
+                }.getOrElse {
+                    android.util.Log.w("StreamingTV", "Falha ao carregar categorias de filmes", it)
+                    JSONArray()
+                }
+                val series = runCatching {
+                    requestJson(URL("$finalBase/player_api.php?$query&action=get_series_categories"), connectTimeoutMs = 10000, readTimeoutMs = 20000) as? JSONArray ?: JSONArray()
+                }.getOrElse {
+                    android.util.Log.w("StreamingTV", "Falha ao carregar categorias de séries", it)
+                    JSONArray()
+                }
+
+                if (attemptId != connectionAttemptGeneration.get()) return@execute
                 val result = JSONObject()
                     .put("live", normalizeCategories(live))
                     .put("movie", normalizeCategories(movies))
                     .put("series", normalizeCategories(series))
-                    .put("account", auth?.optJSONObject("user_info")?.optString("username", username) ?: username)
+                    .put("account", account)
 
                 runOnUiThread {
                     if (attemptId != connectionAttemptGeneration.get() || isFinishing || isDestroyed) return@runOnUiThread

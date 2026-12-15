@@ -1,4 +1,4 @@
-name: Build NEO 2.3 APK
+name: Build Neon Play 2.4 APK
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
-          name: NEO-2.3-APK
+          name: NEO-2.4-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -58,7 +58,7 @@ jobs:
       - name: Baixar APK compilado
         uses: actions/download-artifact@v4
         with:
-          name: NEO-2.3-APK
+          name: NEO-2.4-APK
           path: app/build/outputs/apk/debug
 
       - name: Instalar, abrir e verificar o aplicativo

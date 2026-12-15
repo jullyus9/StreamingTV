@@ -1,5 +1,5 @@
 
-name: Build StreamingTV APK
+name: Build StreamingTV APK (manual legacy)
 
 on:
   workflow_dispatch:
@@ -7,10 +7,7 @@ on:
     branches:
       - main
       - master
-  push:
-    branches:
-      - main
-      - master
+  workflow_dispatch:
 
 permissions:
   contents: read
