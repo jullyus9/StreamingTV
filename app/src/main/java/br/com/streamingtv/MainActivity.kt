@@ -310,12 +310,7 @@ class MainActivity : Activity() {
             return
         }
 
-        // Persiste antes da chamada de rede para manter os campos mesmo se a conexão falhar.
-        saveConnectionCredentials(base, username, password)
-        xtreamBase = base
-        xtreamUsername = username
-        xtreamPassword = password
-
+        // Só ativa e salva as credenciais depois que a autenticação e as categorias forem validadas.
         worker.execute {
             try {
                 val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
@@ -331,6 +326,7 @@ class MainActivity : Activity() {
                 if (live.length() + movies.length() + series.length() == 0)
                     throw IllegalStateException("Login aceito, mas o servidor não retornou categorias.")
 
+                saveConnectionCredentials(base, username, password)
                 xtreamBase = base
                 xtreamUsername = username
                 xtreamPassword = password
