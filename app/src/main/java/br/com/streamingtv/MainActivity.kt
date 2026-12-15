@@ -98,7 +98,7 @@ class MainActivity : Activity() {
                 .putString("server", encryptCredential(server))
                 .putString("username", encryptCredential(username))
                 .putString("password", encryptCredential(password))
-                .putString("flow_version", "1.7")
+                .putString("flow_version", "1.8")
                 .commit()
             check(saved) { "Não foi possível gravar os dados de conexão no dispositivo." }
         } catch (error: Exception) {
@@ -176,8 +176,8 @@ class MainActivity : Activity() {
             android.util.Log.e("StreamingTV", "Falha ao restaurar conexão salva", it)
         }
 
-        // Exibe a abertura nativa imediatamente. O WebView só é criado depois do
-        // primeiro frame, evitando que a inicialização do Chromium esconda a abertura.
+        // Uma única abertura: intro-static.svg dentro do WebView.
+        // Não criar uma segunda tela de abertura nativa.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(false)
         }
@@ -189,83 +189,19 @@ class MainActivity : Activity() {
              View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
              View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
 
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(5, 10, 18))
-        }
-        val splash = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(28, 28, 28, 28)
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(16, 45, 76), Color.rgb(5, 10, 18))
-            )
-        }
-        val brand = TextView(this).apply {
-            val title = SpannableString("NEON PLAY")
-            title.setSpan(ForegroundColorSpan(Color.rgb(244, 248, 255)), 0, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            title.setSpan(ForegroundColorSpan(Color.rgb(87, 199, 255)), 5, title.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            text = title
-            textSize = 34f
-            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
-            letterSpacing = 0.04f
-            gravity = Gravity.CENTER
-        }
-        val subtitle = TextView(this).apply {
-            text = "SUA CENTRAL DE ENTRETENIMENTO"
-            textSize = 10f
-            letterSpacing = 0.24f
-            setTextColor(Color.rgb(157, 190, 218))
-            gravity = Gravity.CENTER
-        }
-        val progress = ProgressBar(this).apply {
-            isIndeterminate = true
-            indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.rgb(87, 199, 255))
-        }
-        splash.addView(brand, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = 10 })
-        splash.addView(subtitle, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = 28 })
-        splash.addView(progress, LinearLayout.LayoutParams(48, 48))
-        root.addView(splash, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        setContentView(root)
-
-        root.post {
-            if (isFinishing || isDestroyed) return@post
-            webView = WebView(this)
-            webView.setBackgroundColor(Color.rgb(5, 10, 18))
-            webView.settings.javaScriptEnabled = true
-            webView.settings.domStorageEnabled = true
-            webView.settings.loadsImagesAutomatically = true
-            webView.settings.allowFileAccess = true
-            webView.settings.allowContentAccess = false
-            webView.settings.mediaPlaybackRequiresUserGesture = false
-            webView.webChromeClient = WebChromeClient()
-            webView.webViewClient = object : WebViewClient() {
-                override fun onPageCommitVisible(view: WebView, url: String) {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                        view.postVisualStateCallback(android.os.SystemClock.uptimeMillis(), object : WebView.VisualStateCallback() {
-                            override fun onComplete(requestId: Long) {
-                                splash.animate().alpha(0f).setDuration(180).withEndAction {
-                                    root.removeView(splash)
-                                }.start()
-                            }
-                        })
-                    } else {
-                        root.removeView(splash)
-                    }
-                }
-            }
-            webView.addJavascriptInterface(PlaylistBridge(), "StreamingBridge")
-            root.addView(webView, 0, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            ))
-            webView.loadUrl("file:///android_asset/index.html")
-            Handler(Looper.getMainLooper()).postDelayed({
-                if (splash.parent === root) {
-                    splash.animate().alpha(0f).setDuration(180).withEndAction { root.removeView(splash) }.start()
-                }
-            }, 10000)
-        }
+        webView = WebView(this)
+        webView.setBackgroundColor(Color.rgb(5, 10, 18))
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.settings.loadsImagesAutomatically = true
+        webView.settings.allowFileAccess = true
+        webView.settings.allowContentAccess = false
+        webView.settings.mediaPlaybackRequiresUserGesture = false
+        webView.webChromeClient = WebChromeClient()
+        webView.webViewClient = WebViewClient()
+        webView.addJavascriptInterface(PlaylistBridge(), "StreamingBridge")
+        setContentView(webView)
+        webView.loadUrl("file:///android_asset/index.html")
     }
 
     inner class PlaylistBridge {

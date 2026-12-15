@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>Neon Play · 1.6</title>
+<title>Neon Play · 1.8</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
@@ -1394,6 +1394,11 @@ body{background:radial-gradient(ellipse at 75% -20%,#12385b 0%,#071321 44%,#050a
  .poster-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))!important;gap:9px!important}
  .poster-name{font-size:11px!important}
 }
+/* Neon Play 1.8: capas compactas e títulos sempre completos. */
+.poster-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px}
+.poster-name{display:block!important;white-space:normal!important;overflow:visible!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;text-overflow:clip!important;min-height:0!important}
+:root{--neon-pink:transparent;--neon-purple:transparent;--neon-cyan:#55c8ff}
+@media(max-width:650px){.poster-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}}
 </style>
 </head>
 
@@ -1937,43 +1942,30 @@ function readSavedConnection(){
  }catch(e){console.warn("Não foi possível recuperar os dados salvos",e);}
  return saved;
 }
-function renderSettings(isInitial=false,skipAutoLogin=false) {
+function renderSettings(isInitial=false) {
  const saved=readSavedConnection();
  const bridge=window.StreamingBridge;
- if(isInitial&&!skipAutoLogin&&saved.flowVersion==="1.7"&&saved.server&&saved.user&&saved.password&&bridge&&typeof bridge.connectXtream==="function"){
-  autoLoginInProgress=true;ignoreLateAutoLogin=false;manualConnectionPending=false;
-  document.body.classList.add("auto-login-pending");
-  content.innerHTML='<section class="auto-connection-state" role="status" aria-live="polite"><div class="connection-spinner"></div><div class="auto-connection-kicker">NEON PLAY · ACESSO SEGURO</div><h1>Conectando à sua conta</h1><p>Estamos validando seus dados salvos. Aguarde um instante.</p><div class="auto-connection-track"><span></span></div></section>';
-  try{bridge.connectXtream(saved.server,saved.user,saved.password);}
-  catch(e){
-   autoLoginInProgress=false;ignoreLateAutoLogin=true;
-   document.body.classList.remove("auto-login-pending");
-   renderSettings(true,true);
-   const status=document.getElementById("connectionStatus");
-   if(status)status.textContent="Não foi possível iniciar o acesso automático. Confira os dados e tente novamente.";
-   window.finishNeonSplash();
-  }
-  return;
- }
+ // Sempre apresentar esta tela após a abertura estática. Os dados salvos são
+ // pré-preenchidos, mas o usuário confirma a conexão antes de entrar no catálogo.
  document.body.classList.remove("auto-login-pending");
  content.innerHTML=`
- <section class="connection-shell">
-  <div class="connection-brand"><div class="connection-brand-mark">N</div><div><div class="connection-brand-name">NEON <span>PLAY</span></div><div class="connection-brand-caption">ENTRETENIMENTO EM UM SÓ LUGAR</div></div></div>
-  <div class="connection-heading"><div class="eyebrow">${isInitial?"PRIMEIRO ACESSO":"CONFIGURAÇÕES DO SERVIDOR"}</div><h1>${isInitial?"Bem-vindo ao Neon Play":"Conexão com o servidor"}</h1><p>${isInitial?"Informe seus dados de acesso uma única vez. Nas próximas entradas, o aplicativo tentará conectar automaticamente.":"Atualize os dados do seu servidor quando necessário."}</p></div>
-  <div class="panel connection-panel">
-   <div class="connection-panel-title"><span class="connection-shield">✓</span><div><strong>Dados de conexão</strong><small>Suas credenciais são armazenadas com proteção no dispositivo.</small></div></div>
-   <label for="xtServer">ENDEREÇO DO SERVIDOR</label>
-   <input id="xtServer" type="text" inputmode="url" autocomplete="url" placeholder="https://servidor.com:8080">
-   <label for="xtUser">USUÁRIO</label>
-   <input id="xtUser" type="text" autocomplete="username" placeholder="Seu usuário">
-   <label for="xtPass">SENHA</label>
-   <input id="xtPass" type="password" autocomplete="current-password" placeholder="Sua senha">
-   <button class="primary connection-submit" id="connectBtn"><span>Conectar ao Neon Play</span><span aria-hidden="true">→</span></button>
-   <button class="secondary" id="backHome" ${isInitial?"hidden":""}>VOLTAR</button>
-   <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
-   <div class="connection-security"><span>●</span> Conexão protegida · Seus dados não são exibidos durante o acesso automático.</div>
-  </div>
- </section>`;
+  <section class="connection-shell">
+   <div class="connection-brand"><div class="connection-brand-mark">N</div><div><div class="connection-brand-name">NEON <span>PLAY</span></div><div class="connection-brand-caption">ENTRETENIMENTO EM UM SÓ LUGAR</div></div></div>
+   <div class="connection-heading"><div class="eyebrow">${isInitial?"PRIMEIRO ACESSO":"CONFIGURAÇÕES DO SERVIDOR"}</div><h1>${isInitial?"Bem-vindo ao Neon Play":"Conexão com o servidor"}</h1><p>${isInitial?"Informe os dados de acesso para entrar. Eles ficam salvos com proteção neste dispositivo.":"Atualize os dados do seu servidor quando necessário."}</p></div>
+   <div class="panel connection-panel">
+    <div class="connection-panel-title"><span class="connection-shield">✓</span><div><strong>Dados de conexão</strong><small>Suas credenciais são armazenadas com proteção no dispositivo.</small></div></div>
+    <label for="xtServer">ENDEREÇO DO SERVIDOR</label>
+    <input id="xtServer" type="text" inputmode="url" autocomplete="url" placeholder="https://servidor.com:8080">
+    <label for="xtUser">USUÁRIO</label>
+    <input id="xtUser" type="text" autocomplete="username" placeholder="Seu usuário">
+    <label for="xtPass">SENHA</label>
+    <input id="xtPass" type="password" autocomplete="current-password" placeholder="Sua senha">
+    <button class="primary connection-submit" id="connectBtn"><span>Conectar ao Neon Play</span><span aria-hidden="true">→</span></button>
+    <button class="secondary" id="backHome" ${isInitial?"hidden":""}>VOLTAR</button>
+    <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
+    <div class="connection-security"><span>●</span> Conexão protegida · Seus dados ficam protegidos neste dispositivo.</div>
+   </div>
+  </section>`;
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
  document.getElementById("xtPass").value=saved.password||"";
@@ -2012,18 +2004,8 @@ window.onPlaylistChunk=function(raw) {
  }
 };
 window.onPlaylistComplete=function(ok,message) {
- if(!ok&&ignoreLateAutoLogin&&!manualConnectionPending)return;
- if(!ok&&autoLoginInProgress){
-  autoLoginInProgress=false;ignoreLateAutoLogin=true;manualConnectionPending=false;
-  document.body.classList.remove("auto-login-pending");
-  renderSettings(true,true);
-  const fallbackStatus=document.getElementById("connectionStatus");
-  if(fallbackStatus)fallbackStatus.textContent=message||"Não foi possível entrar automaticamente. Confira servidor, usuário e senha.";
-  window.finishNeonSplash();
-  return;
- }
  const status=document.getElementById("connectionStatus");
- if(status)status.textContent=message||(ok?"Catálogo carregado.":"Falha ao carregar catálogo.");
+ if(status)status.textContent=message||(ok?"Catálogo carregado.":"Falha ao conectar. Confira os dados.");
  if(!ok){const button=document.getElementById("connectBtn");if(button)button.disabled=false;manualConnectionPending=false;window.finishNeonSplash();}
  if(ok)setTab("canais");
 };
@@ -2076,13 +2058,7 @@ window.finishNeonSplash=function(){
 // Limite superior da abertura estática: 8 segundos. Se a tentativa automática
 // ainda não respondeu, libera o painel para correção sem bloquear o aplicativo.
 neonSplashWatchdog=window.setTimeout(function(){
- if(autoLoginInProgress){
-  autoLoginInProgress=false;ignoreLateAutoLogin=true;manualConnectionPending=false;
-  document.body.classList.remove("auto-login-pending");
-  renderSettings(true,true);
-  const status=document.getElementById("connectionStatus");
-  if(status)status.textContent="A conexão automática não respondeu a tempo. Confira os dados e tente novamente.";
- }
+ // Libera a tela de conexão após a abertura; não inicia autenticação em segundo plano.
  window.finishNeonSplash();
 },5000);
 
@@ -2100,10 +2076,8 @@ try{
   if(content)content.innerHTML='<section class="panel"><h1>Não foi possível abrir a conexão</h1><p class="small">O aplicativo encontrou uma falha ao preparar a tela de acesso. Feche e abra novamente. Se persistir, envie este diagnóstico ao suporte.</p><pre class="small" style="white-space:pre-wrap">'+String(recoveryError&&recoveryError.stack||recoveryError).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];})+'</pre></section>';
  }
 }
-// A tela de conexão e os dados salvos são preparados atrás da abertura estática.
-// A abertura dura pelo menos ~6,8s e no máximo ~8s; o catálogo remoto só pode ser
-// solicitado depois da autenticação Xtream, quando servidor/usuário/senha estiverem disponíveis.
-// Credenciais salvas são testadas automaticamente; só em caso de falha o usuário vê a tela de acesso.
+// A única abertura visual é intro-static.svg. Após ela, o formulário de conexão
+// é apresentado antes de entrar no catálogo.
 // Falha da imagem estática também libera a interface imediatamente.
 (()=>{const artwork=document.getElementById("introArtwork");if(artwork){artwork.addEventListener("error",()=>{artwork.style.display="none";const splash=document.getElementById("intro");if(splash){splash.setAttribute("aria-label","Neo Player 2 1.5");splash.style.background="radial-gradient(ellipse at center,#102d4c 0%,#05090d 72%)";}}, {once:true});}window.addEventListener("pagehide",()=>window.clearTimeout(neonSplashWatchdog),{once:true});})();
 </script>
