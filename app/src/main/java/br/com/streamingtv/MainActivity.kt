@@ -17,6 +17,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -29,6 +30,8 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
+    private val connectionWorker = Executors.newFixedThreadPool(2)
+    private val connectionAttemptGeneration = AtomicLong(0)
     private val credentialPrefs by lazy { getSharedPreferences("neonplay_secure_credentials", MODE_PRIVATE) }
     private val credentialKeyAlias = "neonplay_server_credentials_v1"
 
@@ -210,7 +213,14 @@ class MainActivity : Activity() {
     @Volatile private var xtreamPassword: String = ""
 
     @JavascriptInterface
+    @JavascriptInterface
+    fun cancelXtreamConnection() {
+        connectionAttemptGeneration.incrementAndGet()
+    }
+
+    @JavascriptInterface
     fun connectXtream(serverInput: String, username: String, password: String) {
+        val attemptId = connectionAttemptGeneration.incrementAndGet()
         val raw = serverInput.trim()
         if (raw.isBlank() || username.isBlank() || password.isBlank()) {
             notifyXtreamError("Preencha servidor, usuário e senha.")
@@ -224,7 +234,6 @@ class MainActivity : Activity() {
             return
         }
 
-        // Aceita também quando o usuário cola o endereço completo de player_api.php/get.php.
         val cleanPath = parsed.path.orEmpty()
             .replace(Regex("/(player_api|get|xmltv)\\.php/?$", RegexOption.IGNORE_CASE), "")
             .trimEnd('/')
@@ -232,7 +241,7 @@ class MainActivity : Activity() {
         val origin = URL(parsed.protocol, parsed.host, parsed.port, "").toString().trimEnd('/')
         val bases = listOf(base, origin).distinct()
 
-        worker.execute {
+        connectionWorker.execute {
             var lastError = "Não foi possível validar o acesso."
             try {
                 val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
@@ -240,8 +249,13 @@ class MainActivity : Activity() {
                 var auth: JSONObject? = null
 
                 for (candidate in bases) {
+                    if (attemptId != connectionAttemptGeneration.get()) return@execute
                     try {
-                        val response = requestJson(URL("$candidate/player_api.php?$query")) as? JSONObject
+                        val response = requestJson(
+                            URL("$candidate/player_api.php?$query"),
+                            connectTimeoutMs = 8000,
+                            readTimeoutMs = 12000
+                        ) as? JSONObject
                             ?: throw IllegalStateException("O servidor não retornou os dados de acesso.")
                         val info = response.optJSONObject("user_info")
                             ?: throw IllegalStateException("Resposta incompatível: não foi encontrado user_info.")
@@ -254,7 +268,7 @@ class MainActivity : Activity() {
                         if (!isAuthorized) {
                             val status = info.optString("status", "")
                             throw IllegalStateException(
-                                if (status.isNotBlank()) "Acesso recusado pelo servidor (status: $status)." 
+                                if (status.isNotBlank()) "Acesso recusado pelo servidor (status: $status)."
                                 else "Usuário ou senha não aceitos pelo servidor."
                             )
                         }
@@ -262,15 +276,17 @@ class MainActivity : Activity() {
                         auth = response
                         break
                     } catch (e: Exception) {
+                        if (attemptId != connectionAttemptGeneration.get()) return@execute
                         lastError = e.message ?: "Falha ao consultar o servidor."
                     }
                 }
 
                 val finalBase = acceptedBase ?: throw IllegalStateException(lastError)
-                val live = requestJson(URL("$finalBase/player_api.php?$query&action=get_live_categories")) as? JSONArray ?: JSONArray()
-                val movies = requestJson(URL("$finalBase/player_api.php?$query&action=get_vod_categories")) as? JSONArray ?: JSONArray()
-                val series = requestJson(URL("$finalBase/player_api.php?$query&action=get_series_categories")) as? JSONArray ?: JSONArray()
+                val live = requestJson(URL("$finalBase/player_api.php?$query&action=get_live_categories"), connectTimeoutMs = 8000, readTimeoutMs = 12000) as? JSONArray ?: JSONArray()
+                val movies = requestJson(URL("$finalBase/player_api.php?$query&action=get_vod_categories"), connectTimeoutMs = 8000, readTimeoutMs = 12000) as? JSONArray ?: JSONArray()
+                val series = requestJson(URL("$finalBase/player_api.php?$query&action=get_series_categories"), connectTimeoutMs = 8000, readTimeoutMs = 12000) as? JSONArray ?: JSONArray()
 
+                if (attemptId != connectionAttemptGeneration.get()) return@execute
                 saveCredentialsSecurely(finalBase, username, password)
                 xtreamBase = finalBase
                 xtreamUsername = username
@@ -283,13 +299,14 @@ class MainActivity : Activity() {
                     .put("account", auth?.optJSONObject("user_info")?.optString("username", username) ?: username)
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (attemptId != connectionAttemptGeneration.get() || isFinishing || isDestroyed) return@runOnUiThread
                     webView.evaluateJavascript(
                         "window.onXtreamCategories && window.onXtreamCategories(${JSONObject.quote(result.toString())});",
                         null
                     )
                 }
             } catch (e: Exception) {
+                if (attemptId != connectionAttemptGeneration.get()) return@execute
                 android.util.Log.e("StreamingTV", "Falha na conexão Xtream Codes", e)
                 val message = when (e) {
                     is java.net.SocketTimeoutException -> "Tempo limite esgotado. Confira o servidor e tente novamente."
@@ -424,12 +441,12 @@ class MainActivity : Activity() {
     }
 
     // Processa respostas JSON em fluxo para reduzir o uso de memória.
-    private fun requestJson(url: URL, maxArrayItems: Int? = null): Any {
+    private fun requestJson(url: URL, maxArrayItems: Int? = null, connectTimeoutMs: Int = 20000, readTimeoutMs: Int = 60000): Any {
         var connection: HttpURLConnection? = null
         try {
             connection = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 20000
-                readTimeout = 60000
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
                 requestMethod = "GET"
                 instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "StreamingTV/1.2 (Android)")
@@ -639,6 +656,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         worker.shutdownNow()
+        connectionAttemptGeneration.incrementAndGet()
+        connectionWorker.shutdownNow()
 
         if (::webView.isInitialized) {
             webView.destroy()
