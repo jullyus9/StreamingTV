@@ -35,3 +35,10 @@ Application ID: `br.com.streamingtv` • Versão: `1.1` • Min SDK: 23.
 6. Extraia o ZIP do artefato para obter `app-debug.apk` e instale no Android.
 
 O workflow instala Gradle 8.9 e Android SDK 35 temporariamente no runner do GitHub. Isso não instala essas ferramentas no seu celular. O primeiro build pode levar alguns minutos.
+
+
+## Neon Play 1.8 — fluxo de inicialização
+- Uma única abertura estática (`app/src/main/assets/intro-static.svg`), sem splash duplicada no Android nativo.
+- Após a abertura, exibir sempre a tela de conexão; credenciais salvas são pré-preenchidas e só são gravadas após autenticação bem-sucedida.
+- Identidade azul/preto, capas moderadamente compactas e nomes completos sem truncamento.
+- Fonte Android/HTML canônica: `app/src/main/assets/index.html` e `app/src/main/java/br/com/streamingtv/MainActivity.kt`.
