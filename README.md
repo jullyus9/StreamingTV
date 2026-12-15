@@ -1,7 +1,11 @@
-# Neon Play 3.0 — interface renovada
+# Neon Play 3.1 — abertura rápida e carregamento progressivo
 
-Abertura estática imediata com marca Neon Play; login somente no primeiro acesso. Nos acessos seguintes, reconexão automática e entrada direta na página inicial quando autenticado. Login redesenhado, credenciais protegidas pelo Android Keystore quando disponível. Após autenticar, pré-carrega categorias e listas de TV ao vivo, filmes e séries. Navegação: Início, TV ao vivo, Filmes, Séries, Animes, Documentários, Infantil, Minha lista, Buscar e Configurações. Interface azul/preta com foco visual para controle remoto e toque. Player Media3 com buffer e timeouts; retomada de filmes e episódios com posição salva periodicamente.
+A abertura continua usando a imagem estática local. Nos acessos seguintes, o aplicativo autentica automaticamente com as credenciais protegidas pelo Android Keystore e, assim que a autenticação é confirmada, abre a tela inicial sem esperar o carregamento do catálogo completo.
 
-Animes, Documentários e Infantil são filtrados por palavras-chave nos nomes do provedor; a disponibilidade depende da organização do catálogo do servidor. Minha lista é uma área reservada e ainda não salva favoritos. A estabilidade ao vivo também depende do servidor, da rede, do bitrate e do dispositivo. O buffer precisa de validação em aparelhos e redes reais.
+O pré-carregamento foi reduzido: categorias e a primeira categoria de TV ao vivo, filmes e séries são buscadas em paralelo, em segundo plano. As demais categorias e seus conteúdos são carregados somente quando o usuário os acessa. Uma falha no pré-carregamento não impede a entrada na Home.
 
-GitHub Actions compila o APK em cada push neste branch. Baixe o artefato Neon-Play-3.0-APK na execução concluída.
+A tela inicial foi reorganizada com destaque moderno em azul e preto, status de conexão e cartões de acesso rápido. Mantém navegação por controle remoto e toque, login persistente, player Media3 e retomada de reprodução.
+
+Animes, Documentários e Infantil continuam dependendo da organização e dos nomes usados pelo provedor. Minha lista permanece como área reservada, sem persistência de favoritos nesta versão. A estabilidade de reprodução depende também do servidor, rede e dispositivo.
+
+Versão do aplicativo: **3.1** (versionCode 31). O GitHub Actions gera o artefato Neon-Play-3.1-APK em cada push no branch de trabalho.
