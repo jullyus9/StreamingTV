@@ -49,7 +49,7 @@
 #splashScreen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#073b72 0%,#06172c 35%,#030812 75%);}
 #splashScreen:before,#splashScreen:after{content:"";position:absolute;inset:-35%;border:1px solid #168cff30;border-radius:50%;transform:rotate(-22deg);animation:neoOrbit 8s linear infinite;}
 #splashScreen:after{inset:-25%;border-color:#56d5ff20;transform:rotate(22deg);animation-duration:12s;}
-.splash-art{position:relative;z-index:1;width:min(88vw,620px);max-width:100%;margin:auto;text-align:center;animation:neoAppear 1.2s ease both;}
+.splash-art{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:neoAppear .45s ease both;background:transparent;border:0;box-shadow:none;}
 .splash-symbol{width:clamp(110px,20vw,190px);height:clamp(110px,20vw,190px);margin:0 auto 20px;filter:drop-shadow(0 0 25px #168cffaa);}
 .splash-name{font-size:clamp(48px,10vw,94px);font-weight:300;letter-spacing:.22em;padding-left:.22em;color:#f2f8ff;text-shadow:0 0 28px #168cff66;}
 .splash-tag{margin-top:16px;font-size:10px;letter-spacing:.48em;padding-left:.48em;color:#56d5ff;font-weight:800;}
@@ -170,7 +170,7 @@ function render(){if(currentTab==="home")renderHome();else if(currentTab==="cana
 document.getElementById("globalSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();if(!q){if(currentTab==="search")setTab("home");return}currentTab="search";document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));document.getElementById("pageHeading").textContent="Busca";const all=[];Object.keys(xtreamCache).forEach(k=>(xtreamCache[k]||[]).forEach(item=>all.push({...item,type:k.split(":")[0]})));const found=all.filter(x=>(x.name||"").toLowerCase().includes(q));content.innerHTML='<h1 class="section-title">Resultados da busca</h1><p class="section-subtitle">'+found.length+' resultado(s) no conteúdo já carregado.</p><div id="searchGrid" class="item-grid"></div>';const grid=document.getElementById("searchGrid");if(!found.length)grid.innerHTML='<div class="empty">Nenhum resultado encontrado entre os itens carregados. Abra uma categoria para carregar mais títulos.</div>';else found.forEach(x=>grid.appendChild(makePoster(x,x.type)))});
 window.handleNativeBack=function(){if(document.getElementById("playerOverlay").classList.contains("open")){closePlayer();return true}if(document.getElementById("detailOverlay").classList.contains("open")){closeDetails();return true}if(!auth.hidden)return false;if(currentTab!=="home"){setTab("home");return true}return false};
 function boot(){favoriteItems=savedFavorites();let saved={};try{saved=JSON.parse(window.StreamingBridge?.getSavedXtreamCredentials?.()||"{}")}catch(e){}if(saved.server&&saved.user&&saved.password&&window.StreamingBridge?.connectXtream){isAutoConnecting=true;document.getElementById("splashStatus").textContent="CONECTANDO AO SERVIDOR";window.StreamingBridge.connectXtream(saved.server,saved.user,saved.password)}else{showLogin("",{server:"",user:"",password:""})}}
-setTimeout(boot,2200);
+setTimeout(boot,700);
 </script>
 </body>
 </html>
