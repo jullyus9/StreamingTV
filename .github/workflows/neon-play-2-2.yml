@@ -1,4 +1,4 @@
-name: Build Neon Play 2.2 APK
+name: Build NEO 2.3 APK
 
 on:
   push:
@@ -38,6 +38,6 @@ jobs:
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neon-Play-2.2-APK
+          name: NEO-2.3-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
