@@ -1,37 +1,24 @@
-# StreamingTV — projeto Android em desenvolvimento
+# Neon Play 3.0 — reconstrução independente
 
-Aplicativo Android com interface local em WebView. Identidade visual própria inspirada na organização de aplicativos de streaming, sem reutilizar marca ou imagens de terceiros.
+Projeto Android novo, com implementação própria. O código anterior foi usado somente como referência dos requisitos e do comportamento esperado.
 
-## Implementado nesta versão do projeto
-- Navegação HOME / FILMES / SÉRIES / KIDS / CANAIS.
-- HOME com banners e fileiras demonstrativas.
-- Categorias de filmes, séries e conteúdo infantil.
-- Tela de configurações com entrada de URL M3U/M3U8 ou dados Xtream Codes.
-- Ponte Android nativa para baixar e interpretar playlists M3U.
-- Lista de canais carregada a partir da playlist e tentativa de reprodução pelo player HTML5 do Android WebView.
-- Preferências de fonte armazenadas localmente no aparelho.
-- Suporte a toque e navegação básica por controle remoto.
+## Recursos incluídos nesta base
+- Android TV/TV Box e celular; navegação por controle remoto e toque.
+- Identidade escura azul/preto.
+- Login Xtream Codes e reconexão automática.
+- Credenciais guardadas em armazenamento criptografado Android Keystore quando disponível.
+- Listagem de categorias/canais/filmes/séries pela API Xtream.
+- Player Media3/ExoPlayer com HLS e suporte a HTTP configurado.
+- Buffer inicial e buffer de retomada configurados para reduzir rebuffering; timeout de conexão/leitura e redirecionamentos HTTP.
+- Salvamento de posição de filmes e episódios e diálogo Continuar / Voltar ao início.
 
-## Limitações conhecidas
-- Catálogo de filmes/séries ainda usa dados demonstrativos; integração de catálogo e detalhes é uma etapa posterior.
-- A reprodução depende do formato/codec suportado pelo WebView e pelo aparelho. Alguns fluxos HLS/TS podem exigir um player Android dedicado (Media3/ExoPlayer).
-- A lista M3U deve ser de uma fonte que o usuário tenha autorização para acessar.
-- O projeto ainda precisa ser compilado e testado em dispositivo real.
+## Redução de interrupções ao vivo
+O player usa Media3 com buffer adaptável e tolerância a falhas de carregamento, além de conexão HTTP com timeout e redirecionamento. A estabilidade real também depende do servidor de origem, bitrate, rota de internet, Wi-Fi e capacidade do aparelho. Não existe configuração que elimine interrupções causadas por um servidor instável. O ajuste fino do buffer e do atraso ao vivo deve ser validado em aparelhos e redes reais.
 
-## Compilação
-Abra a pasta no Android Studio com Android SDK 35 e JDK 17 ou superior. O plugin Android Gradle utilizado é 8.7.3 e o Kotlin 2.0.21.
+## Limitações desta primeira base 3.0
+A seleção de episódios consulta a API de séries, mas a organização de temporadas e metadados ainda precisa de refinamento. Capas, detalhes completos, favoritos, tela de abertura animada e testes de compatibilidade em diversos dispositivos são próximas etapas. O progresso é guardado localmente por conteúdo e usuário do aparelho; sincronização entre dispositivos não está incluída.
 
-Build > Build Bundle(s) / APK(s) > Build APK(s).
+## Build
+GitHub Actions compila `app-debug.apk` em push neste branch ou manualmente. Abra Actions e baixe o artefato `Neon-Play-3.0-APK` quando a execução terminar com sucesso.
 
-Application ID: `br.com.streamingtv` • Versão: `1.1` • Min SDK: 23.
-
-
-## Compilar APK pelo GitHub Actions (sem instalar SDK no celular)
-1. Crie um repositório no GitHub.
-2. Envie para a raiz do repositório o conteúdo desta pasta (incluindo a pasta `.github`).
-3. Abra a aba **Actions** e selecione **Build StreamingTV APK**.
-4. Toque em **Run workflow** (ou aguarde a compilação automática após enviar os arquivos).
-5. Quando o trabalho terminar com sucesso, abra a execução e baixe o artefato **StreamingTV-debug-apk**.
-6. Extraia o ZIP do artefato para obter `app-debug.apk` e instale no Android.
-
-O workflow instala Gradle 8.9 e Android SDK 35 temporariamente no runner do GitHub. Isso não instala essas ferramentas no seu celular. O primeiro build pode levar alguns minutos.
+Application ID: `br.com.neonplay` • Version: `3.0` • Min SDK: 23 • JDK: 17 • Gradle: 8.9.
