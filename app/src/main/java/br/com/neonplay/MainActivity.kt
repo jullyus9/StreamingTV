@@ -88,12 +88,13 @@ class MainActivity : Activity() {
  }
  private fun showCategoryContents(sec:Sec,t:String,id:String,name:String,right:FrameLayout){right.removeAllViews();right.addView(label("Carregando $name...",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1));loadItems(t,id){items->if(section!=sec.name||selectedCategory!=id)return@loadItems;right.removeAllViews();if(t=="live"){val list=LinearLayout(this).apply{orientation=1};val scroll=ScrollView(this);scroll.addView(list);right.addView(scroll,FrameLayout.LayoutParams(-1,-1));for(i in 0 until items.length()){val obj=items.optJSONObject(i)?:continue;list.addView(btn("▶   "+obj.optString("name","Canal")){play(obj,"live")},LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(6)})};if(items.length()==0)list.addView(label("Nenhum canal nesta categoria.",13f,muted))}else{val scroll=ScrollView(this);val grid=GridLayout(this).apply{columnCount=if(resources.configuration.smallestScreenWidthDp<400)2 else 4};scroll.addView(grid);right.addView(scroll,FrameLayout.LayoutParams(-1,-1));for(i in 0 until items.length()){val obj=items.optJSONObject(i)?:continue;if(!matchesContent(obj,sec.type))continue;grid.addView(posterCard(obj,t),GridLayout.LayoutParams().apply{width=0;columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);setMargins(dp(3),dp(3),dp(3),dp(8))})}}}}
  private fun matchesContent(o:JSONObject,t:String):Boolean=true
- private fun posterCard(o:JSONObject,t:String,showTitle:Boolean=true,direct:Boolean=false):View{val card=LinearLayout(this).apply{orientation=1;setPadding(dp(3),dp(3),dp(3),dp(5));background=bgd(Color.rgb(10,20,32),8);isFocusable=true;isClickable=true};val image=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(Color.rgb(20,39,57));contentDescription=if(showTitle)o.optString("name","Conteúdo") else "Destaque"};card.addView(image,LinearLayout.LayoutParams(-1,dp(142)));if(showTitle)card.addView(label(o.optString("name","Sem título"),10.5f,white,true).apply{maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(2),dp(5),dp(2),dp(2))});card.setOnClickListener{if(direct&&t=="movie")play(o,t)else showDetails(o,t)};loadPoster(o,image);return card}
- private fun loadPoster(o:JSONObject,image:ImageView){
+ private fun posterCard(o:JSONObject,t:String,showTitle:Boolean=true,direct:Boolean=false):View{val card=LinearLayout(this).apply{orientation=1;setPadding(dp(3),dp(3),dp(3),dp(5));background=bgd(Color.rgb(10,20,32),8);isFocusable=true;isClickable=true};val image=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(Color.rgb(20,39,57));contentDescription=if(showTitle)o.optString("name","Conteúdo") else "Destaque"};card.addView(image,LinearLayout.LayoutParams(-1,dp(if(showTitle)128 else 142)));if(showTitle)card.addView(label(o.optString("name","Sem título"),10.5f,white,true).apply{maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(2),dp(5),dp(2),dp(2))});card.setOnClickListener{if(direct&&t=="movie")play(o,t)else showDetails(o,t)};loadPoster(o,image,if(showTitle)320 else 360,if(showTitle)480 else 540);return card}
+ private fun loadPoster(o:JSONObject,image:ImageView,maxWidth:Int=360,maxHeight:Int=540){
   val url=o.optString("stream_icon").ifBlank{o.optString("cover")}.ifBlank{o.optString("movie_image")}
   if(url.isBlank())return
-  synchronized(posters){posters.get(url)?.let{image.setImageBitmap(it);return}}
-  if(!imageLoads.add(url))return
+  val cacheKey="$url#$maxWidth"
+  synchronized(posters){posters.get(cacheKey)?.let{image.setImageBitmap(it);return}}
+  if(!imageLoads.add(cacheKey))return
   workers.execute{
    var connection:HttpURLConnection?=null
    try{
@@ -109,14 +110,14 @@ class MainActivity : Activity() {
     val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
     BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
     var sample=1
-    while(bounds.outWidth/sample>360||bounds.outHeight/sample>540)sample*=2
+    while(bounds.outWidth/sample>maxWidth||bounds.outHeight/sample>maxHeight)sample*=2
     val options=BitmapFactory.Options().apply{inSampleSize=sample;inPreferredConfig=android.graphics.Bitmap.Config.RGB_565}
     val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
     if(bitmap!=null){
-     synchronized(posters){posters.put(url,bitmap)}
+     synchronized(posters){posters.put(cacheKey,bitmap)}
      runOnUiThread{if(!isFinishing&&!isDestroyed&&image.parent!=null)image.setImageBitmap(bitmap)}
     }
-   }catch(_:Exception){}finally{connection?.disconnect();imageLoads.remove(url)}
+   }catch(_:Exception){}finally{connection?.disconnect();imageLoads.remove(cacheKey)}
   }
  }
  private fun showDetails(item:JSONObject,t:String){val id=item.optString(if(t=="series")"series_id" else "stream_id");val r=root();r.addView(topBar());val sc=ScrollView(this);val body=LinearLayout(this).apply{orientation=1;setPadding(dp(12),dp(8),dp(12),dp(18))};val cover=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(panel)};body.addView(cover,LinearLayout.LayoutParams(-1,dp(205)));loadPoster(item,cover);body.addView(label(item.optString("name","Conteúdo"),22f,white,true).apply{setPadding(0,dp(12),0,dp(8))});val info=label("Carregando informações...",13f,muted);body.addView(info);body.addView(btn(if(t=="series")"VER TEMPORADAS E EPISÓDIOS" else "ASSISTIR AGORA"){if(t=="series")loadSeriesDetails(item,body)else play(item,t)},LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(14)});body.addView(btn("VOLTAR ÀS CATEGORIAS"){showBrowser(sections.first{it.name==section})},LinearLayout.LayoutParams(-1,dp(44)).apply{topMargin=dp(8)});sc.addView(body);r.addView(sc,LinearLayout.LayoutParams(-1,0,1f));setContentView(r);val action=if(t=="series")"get_series_info" else "get_vod_info";val param=if(t=="series")"series_id" else "vod_id";workers.execute{try{val data=JSONObject(http(api(action,"&$param="+enc(id))));val d=data.optJSONObject("info")?:data;val plot=d.optString("plot").ifBlank{item.optString("plot")}.ifBlank{"Sinopse não fornecida pelo servidor."};val meta=listOf(d.optString("genre"),d.optString("releasedate"),d.optString("rating"),d.optString("duration")).filter{it.isNotBlank()&&it!="0"}.joinToString(" • ");runOnUiThread{info.text=(if(meta.isNotBlank())"$meta\n\n"else"")+plot}}catch(_:Exception){runOnUiThread{info.text=item.optString("plot","Informações adicionais não disponíveis.")}}}}
