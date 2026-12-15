@@ -1,7 +1,7 @@
-name: Build Neon Play 3.0 APK
+name: Build Neon Play 3.1 APK
 on:
   push:
-    branches: [neon-play-3.0-from-scratch]
+    branches: [neon-play-3.0-from-scratch, neon-play-3.1-fast-start]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Neon-Play-3.0-APK
+          name: Neon-Play-3.1-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
