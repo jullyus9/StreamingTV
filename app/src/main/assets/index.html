@@ -662,7 +662,7 @@ body.channels-mode .live-channel .channel-name{font-size:15px!important;white-sp
 }
 
 
-/* NEO PLAYER 2 1.5 — redesign final azul e preto */
+/* NEON PLAY 1.7 — redesign final azul e preto */
 :root{--bg:#050a12;--panel:#0b1625;--yellow:#168bff;--white:#f4f8ff;--muted:#9eb0c6;--line:#203b59;--neon-pink:transparent;--neon-cyan:#55c8ff;--neon-purple:transparent}
 html,body{background:#050a12!important;color:#f4f8ff!important}
 body{background:radial-gradient(ellipse at 75% -20%,#102b4a 0%,#07111e 42%,#04080e 100%)!important}
@@ -1355,6 +1355,46 @@ input:focus{border-color:#57c7ff!important;box-shadow:0 0 0 2px #168bff33!import
 button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:#57c7ff!important;box-shadow:0 0 0 3px #168bff44!important}
 </style>
 
+<style id="neon-play-1-7-clean-interface">
+/* Identidade final Neon Play 1.7: azul elétrico e preto, sem estilos antigos conflitantes. */
+:root{--np-bg:#050a12;--np-panel:#0b1725;--np-blue:#168bff;--np-cyan:#57c7ff;--np-text:#f4f8ff;--np-muted:#9db3c8;--np-border:#203d58}
+html,body{background:#050a12!important;color:var(--np-text)!important}
+body{background:radial-gradient(ellipse at 75% -20%,#12385b 0%,#071321 44%,#050a12 82%)!important}
+.neo-main-nav{position:relative!important;z-index:5!important;display:flex!important;align-items:center!important;gap:16px!important;min-height:64px!important;padding:9px clamp(12px,2vw,26px)!important;background:linear-gradient(100deg,#071421,#0b1d30 70%,#081522)!important;border-bottom:1px solid #1d4b70!important}
+.neo-brand{font-size:19px!important;font-weight:900!important;letter-spacing:-.5px!important;color:#fff!important}
+.neo-brand span{color:#57c7ff!important}
+.neo-nav-actions{gap:7px!important}
+.neo-nav-actions button{border-radius:8px!important;background:#0d2032!important;border:1px solid #244967!important;color:#c9def1!important}
+.neo-nav-actions button.active,.neo-nav-actions button:focus-visible{background:linear-gradient(110deg,#07549a,#116fb6)!important;border-color:#62caff!important;color:#fff!important;box-shadow:0 0 14px #168bff44!important}
+.woo-topbar{display:none!important}
+.main{min-width:0!important;background:transparent!important}
+.content{width:100%!important;max-width:none!important;padding:clamp(12px,2vw,26px)!important}
+.connection-shell{width:min(100%,650px)!important;margin:0 auto!important;padding:clamp(10px,3vh,34px) 0!important}
+.connection-heading h1{font-size:clamp(27px,4vw,40px)!important}
+.connection-panel{background:linear-gradient(145deg,#10243a,#091522 80%)!important;border:1px solid #285579!important;box-shadow:0 16px 42px #0008!important}
+.connection-submit{min-height:54px!important;font-size:15px!important}
+.cinema-hero{min-height:clamp(240px,36vh,390px)!important;border-radius:16px!important}
+.cinema-section{margin-top:26px!important}
+.cinema-poster,.poster-card{background:#0b1928!important;border:1px solid #244766!important}
+.poster-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))!important;gap:13px!important}
+.poster-card{padding:7px!important;overflow:visible!important}
+.poster-name{display:block!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:normal!important;overflow-wrap:anywhere!important;-webkit-line-clamp:unset!important;min-height:0!important;height:auto!important;font-size:12px!important;line-height:1.35!important;color:#f4f8ff!important}
+.sidebar{background:linear-gradient(180deg,#0b1929,#060e18)!important;border-right:1px solid #1e3d59!important}
+.panel,.genres,.detail-card,.live-categories,.live-list-panel{background:linear-gradient(145deg,#0d1c2d,#091321)!important;border-color:#244766!important}
+.primary,.settings-button,#settingsFab{background:linear-gradient(105deg,#126ac0,#168bff)!important;color:#fff!important;border:1px solid #57c7ff!important;box-shadow:none!important}
+.tab.active,.genre.active,.live-category.active{background:#103453!important;border-color:#168bff!important;color:#fff!important}
+#intro{animation:none!important;transition:opacity .35s ease,visibility .35s ease!important}
+#intro.intro-exit{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+@media(max-width:650px){
+ .neo-main-nav{flex-wrap:wrap!important;gap:5px!important;padding:8px!important}
+ .neo-brand{font-size:15px!important}
+ .neo-nav-actions{flex-basis:100%!important;width:100%!important;gap:5px!important}
+ .neo-nav-actions button{min-height:38px!important;padding:7px 8px!important;font-size:10px!important}
+ .content{padding:10px!important}
+ .poster-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))!important;gap:9px!important}
+ .poster-name{font-size:11px!important}
+}
+</style>
 </head>
 
 <body>
@@ -1374,7 +1414,7 @@ button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:
    splash.classList.add("intro-exit");
    window.setTimeout(function(){if(splash.isConnected)splash.remove();},700);
   }
- },8000);
+ },5000);
  window.__neonRecoveryState="aguardando-script-principal";
  function describeError(e){
   var detail=e&&e.error&&e.error.stack?e.error.stack:(e&&e.message?e.message:"Erro JavaScript sem descrição");
@@ -1900,7 +1940,7 @@ function readSavedConnection(){
 function renderSettings(isInitial=false,skipAutoLogin=false) {
  const saved=readSavedConnection();
  const bridge=window.StreamingBridge;
- if(isInitial&&!skipAutoLogin&&saved.server&&saved.user&&saved.password&&bridge&&typeof bridge.connectXtream==="function"){
+ if(isInitial&&!skipAutoLogin&&saved.flowVersion==="1.7"&&saved.server&&saved.user&&saved.password&&bridge&&typeof bridge.connectXtream==="function"){
   autoLoginInProgress=true;ignoreLateAutoLogin=false;manualConnectionPending=false;
   document.body.classList.add("auto-login-pending");
   content.innerHTML='<section class="auto-connection-state" role="status" aria-live="polite"><div class="connection-spinner"></div><div class="auto-connection-kicker">NEON PLAY · ACESSO SEGURO</div><h1>Conectando à sua conta</h1><p>Estamos validando seus dados salvos. Aguarde um instante.</p><div class="auto-connection-track"><span></span></div></section>';
@@ -2015,7 +2055,7 @@ function render() {
 // Prepara a interface atrás da imagem estática e mantém a abertura por ~7 segundos.
 // A duração mínima evita que callbacks rápidos removam a arte antes da preparação visual.
 const neonSplashStartedAt=Date.now();
-const neonSplashMinimumMs=6800;
+const neonSplashMinimumMs=1600;
 let neonSplashFinished=false,neonSplashWatchdog=0,neonSplashFinishTimer=0;
 window.finishNeonSplash=function(){
  if(neonSplashFinished)return;
@@ -2044,7 +2084,7 @@ neonSplashWatchdog=window.setTimeout(function(){
   if(status)status.textContent="A conexão automática não respondeu a tempo. Confira os dados e tente novamente.";
  }
  window.finishNeonSplash();
-},8000);
+},5000);
 
 try{
  render();
