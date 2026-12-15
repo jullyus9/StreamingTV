@@ -79,14 +79,16 @@ class MainActivity : Activity() {
     }
 
     private fun saveConnectionCredentials(server: String, username: String, password: String) {
-        runCatching {
-            credentialPrefs.edit()
+        try {
+            val saved = credentialPrefs.edit()
                 .putString("server", encryptCredential(server))
                 .putString("username", encryptCredential(username))
                 .putString("password", encryptCredential(password))
-                .apply()
-        }.onFailure {
-            android.util.Log.e("StreamingTV", "Falha ao salvar os dados de conexão", it)
+                .commit()
+            check(saved) { "Não foi possível gravar os dados de conexão no dispositivo." }
+        } catch (error: Exception) {
+            android.util.Log.e("StreamingTV", "Falha ao salvar os dados de conexão", error)
+            throw IllegalStateException("Não foi possível salvar seu acesso com segurança. Tente novamente.", error)
         }
     }
 
