@@ -342,7 +342,7 @@ class MainActivity : Activity() {
                         .put("type", section)
                     if (section != "series") {
                         val ext = if (section == "live") "ts" else item.optString("container_extension", "mp4").ifBlank { "mp4" }
-                        entry.put("url", "$base/${if (section == "live") "live" else "movie"}/$username/$password/$id.$ext")
+                        entry.put("url", "$base/${if (section == "live") "live" else "movie"}/${android.net.Uri.encode(username)}/${android.net.Uri.encode(password)}/${android.net.Uri.encode(id)}.$ext")
                     }
                     items.put(entry)
                 }
@@ -390,7 +390,7 @@ class MainActivity : Activity() {
                             .put("name", ep.optString("title", "Episódio ${i + 1}"))
                             .put("season", ep.optString("season", seasonKey))
                             .put("episode", ep.optString("episode_num", (i + 1).toString()))
-                            .put("url", "$base/series/$username/$password/$episodeId.$ext"))
+                            .put("url", "$base/series/${android.net.Uri.encode(username)}/${android.net.Uri.encode(password)}/${android.net.Uri.encode(episodeId)}.$ext"))
                     }
                 }
                 val result = JSONObject()
