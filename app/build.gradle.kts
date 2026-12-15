@@ -12,8 +12,8 @@ android {
         applicationId = "br.com.streamingtv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 23
-        versionName = "2.2"
+        versionCode = 24
+        versionName = "2.3"
     }
 
     buildFeatures {
