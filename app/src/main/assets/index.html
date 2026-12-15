@@ -1283,7 +1283,7 @@ body.channels-mode .live-channel{scroll-margin-block:8px!important}
    splash.classList.add("intro-exit");
    window.setTimeout(function(){if(splash.isConnected)splash.remove();},700);
   }
- },8000);
+ },30000);
  window.__neonRecoveryState="aguardando-script-principal";
  function describeError(e){
   var detail=e&&e.error&&e.error.stack?e.error.stack:(e&&e.message?e.message:"Erro JavaScript sem descrição");
@@ -1856,6 +1856,16 @@ function renderSettings(isInitial=false) {
   try { bridge.connectXtream(normalized,user,pass); }
   catch(e) { status.textContent="Não foi possível iniciar a conexão. Tente novamente."; }
  };
+
+ // No segundo acesso, tenta autenticar em silêncio por trás da tela estática.
+ // Se a autenticação falhar, a própria tela de conexão permanece disponível para correção.
+ if(isInitial && saved.server && saved.user && saved.password &&
+    window.StreamingBridge && typeof window.StreamingBridge.connectXtream==="function") {
+  const status=document.getElementById("connectionStatus");
+  if(status)status.textContent="Conectando automaticamente ao servidor...";
+  try { window.StreamingBridge.connectXtream(saved.server,saved.user,saved.password); }
+  catch(e) { if(status)status.textContent="Não foi possível iniciar a conexão automática. Confira os dados do servidor."; window.finishNeonSplash(); }
+ }
 }
 
 window.onPlaylistStart=function(message) {
@@ -1925,7 +1935,7 @@ window.finishNeonSplash=function(){
 };
 // Limite superior de segurança: mesmo se algum carregamento não responder,
 // o usuário chega à tela de conexão em aproximadamente 8 segundos.
-neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,8000);
+neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,30000);
 
 try{
  render();
@@ -1944,7 +1954,7 @@ try{
 // A tela de conexão e os dados salvos são preparados atrás da abertura estática.
 // A abertura dura pelo menos ~6,8s e no máximo ~8s; o catálogo remoto só pode ser
 // solicitado depois da autenticação Xtream, quando servidor/usuário/senha estiverem disponíveis.
-// Credenciais salvas são preenchidas nos campos, mas o usuário confirma o acesso.
+// Credenciais salvas são testadas automaticamente; só em caso de falha o usuário vê a tela de acesso.
 // Falha da imagem estática também libera a interface imediatamente.
 (()=>{const artwork=document.getElementById("introArtwork");if(artwork){artwork.addEventListener("error",()=>{artwork.style.display="none";const splash=document.getElementById("intro");if(splash){splash.setAttribute("aria-label","Neo Player 2 1.5");splash.style.background="radial-gradient(ellipse at center,#102d4c 0%,#05090d 72%)";}}, {once:true});}window.addEventListener("pagehide",()=>window.clearTimeout(neonSplashWatchdog),{once:true});})();
 </script>
