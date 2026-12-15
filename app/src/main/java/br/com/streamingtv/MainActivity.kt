@@ -211,49 +211,90 @@ class MainActivity : Activity() {
 
     @JavascriptInterface
     fun connectXtream(serverInput: String, username: String, password: String) {
-        val normalized = serverInput.trim().trimEnd('/')
-        val base = if (normalized.startsWith("http://", true) || normalized.startsWith("https://", true)) normalized else "http://$normalized"
-        val parsed = runCatching { URL(base) }.getOrNull()
+        val raw = serverInput.trim()
+        if (raw.isBlank() || username.isBlank() || password.isBlank()) {
+            notifyXtreamError("Preencha servidor, usuário e senha.")
+            return
+        }
+
+        val withScheme = if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) raw else "http://$raw"
+        val parsed = runCatching { URL(withScheme) }.getOrNull()
         if (parsed == null || parsed.host.isBlank() || (parsed.protocol != "http" && parsed.protocol != "https")) {
-            notifyXtreamError("Endereço do servidor inválido. Informe domínio ou IP, com ou sem porta.")
+            notifyXtreamError("Endereço inválido. Informe o domínio ou IP do servidor, incluindo a porta quando houver.")
             return
         }
-        if (username.isBlank() || password.isBlank()) {
-            notifyXtreamError("Informe usuário e senha do Xtream Codes.")
-            return
-        }
+
+        // Aceita também quando o usuário cola o endereço completo de player_api.php/get.php.
+        val cleanPath = parsed.path.orEmpty()
+            .replace(Regex("/(player_api|get|xmltv)\\.php/?$", RegexOption.IGNORE_CASE), "")
+            .trimEnd('/')
+        val base = URL(parsed.protocol, parsed.host, parsed.port, cleanPath).toString().trimEnd('/')
+        val origin = URL(parsed.protocol, parsed.host, parsed.port, "").toString().trimEnd('/')
+        val bases = listOf(base, origin).distinct()
+
         worker.execute {
+            var lastError = "Não foi possível validar o acesso."
             try {
                 val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
-                val auth = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
-                    ?: throw IllegalStateException("Resposta de autenticação inválida.")
-                val userInfo = auth.optJSONObject("user_info")
-                if (userInfo == null || userInfo.optInt("auth", 0) != 1)
-                    throw IllegalStateException("Usuário ou senha não aceitos pelo servidor.")
+                var acceptedBase: String? = null
+                var auth: JSONObject? = null
 
-                val live = requestJson(URL("$base/player_api.php?$query&action=get_live_categories")) as? JSONArray ?: JSONArray()
-                val movies = requestJson(URL("$base/player_api.php?$query&action=get_vod_categories")) as? JSONArray ?: JSONArray()
-                val series = requestJson(URL("$base/player_api.php?$query&action=get_series_categories")) as? JSONArray ?: JSONArray()
-                if (live.length() + movies.length() + series.length() == 0)
-                    throw IllegalStateException("Login aceito, mas o servidor não retornou categorias.")
+                for (candidate in bases) {
+                    try {
+                        val response = requestJson(URL("$candidate/player_api.php?$query")) as? JSONObject
+                            ?: throw IllegalStateException("O servidor não retornou os dados de acesso.")
+                        val info = response.optJSONObject("user_info")
+                            ?: throw IllegalStateException("Resposta incompatível: não foi encontrado user_info.")
+                        val authValue = info.opt("auth")
+                        val isAuthorized = when (authValue) {
+                            is Boolean -> authValue
+                            is Number -> authValue.toInt() == 1
+                            else -> authValue?.toString() == "1"
+                        }
+                        if (!isAuthorized) {
+                            val status = info.optString("status", "")
+                            throw IllegalStateException(
+                                if (status.isNotBlank()) "Acesso recusado pelo servidor (status: $status)." 
+                                else "Usuário ou senha não aceitos pelo servidor."
+                            )
+                        }
+                        acceptedBase = candidate
+                        auth = response
+                        break
+                    } catch (e: Exception) {
+                        lastError = e.message ?: "Falha ao consultar o servidor."
+                    }
+                }
 
-                saveCredentialsSecurely(base, username, password)
-                xtreamBase = base
+                val finalBase = acceptedBase ?: throw IllegalStateException(lastError)
+                val live = requestJson(URL("$finalBase/player_api.php?$query&action=get_live_categories")) as? JSONArray ?: JSONArray()
+                val movies = requestJson(URL("$finalBase/player_api.php?$query&action=get_vod_categories")) as? JSONArray ?: JSONArray()
+                val series = requestJson(URL("$finalBase/player_api.php?$query&action=get_series_categories")) as? JSONArray ?: JSONArray()
+
+                saveCredentialsSecurely(finalBase, username, password)
+                xtreamBase = finalBase
                 xtreamUsername = username
                 xtreamPassword = password
+
                 val result = JSONObject()
                     .put("live", normalizeCategories(live))
                     .put("movie", normalizeCategories(movies))
                     .put("series", normalizeCategories(series))
+                    .put("account", auth?.optJSONObject("user_info")?.optString("username", username) ?: username)
+
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    webView.evaluateJavascript("window.onXtreamCategories && window.onXtreamCategories(${JSONObject.quote(result.toString())});", null)
+                    webView.evaluateJavascript(
+                        "window.onXtreamCategories && window.onXtreamCategories(${JSONObject.quote(result.toString())});",
+                        null
+                    )
                 }
             } catch (e: Exception) {
                 android.util.Log.e("StreamingTV", "Falha na conexão Xtream Codes", e)
                 val message = when (e) {
-                    is java.net.SocketTimeoutException -> "Tempo limite esgotado. Confira o endereço e tente novamente."
+                    is java.net.SocketTimeoutException -> "Tempo limite esgotado. Confira o servidor e tente novamente."
                     is java.net.UnknownHostException -> "Servidor não encontrado. Confira o domínio ou IP."
+                    is javax.net.ssl.SSLHandshakeException -> "Falha no certificado HTTPS do servidor. Confira o endereço informado."
                     else -> e.message ?: "Não foi possível conectar ao servidor."
                 }
                 notifyXtreamError(message)
