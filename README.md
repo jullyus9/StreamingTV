@@ -1,11 +1,9 @@
-# Neon Play 3.1 — abertura rápida e carregamento progressivo
+# Neon Play 3.2
 
-A abertura continua usando a imagem estática local. Nos acessos seguintes, o aplicativo autentica automaticamente com as credenciais protegidas pelo Android Keystore e, assim que a autenticação é confirmada, abre a tela inicial sem esperar o carregamento do catálogo completo.
+Nova interface com navegação superior, catálogo dividido em duas áreas (categorias à esquerda e conteúdos à direita), rolagem independente, TV ao vivo com seleção de canal e reprodução em tela cheia, capas compactas com nome abaixo, tela de detalhes e seleção de temporadas/episódios.
 
-O pré-carregamento foi reduzido: categorias e a primeira categoria de TV ao vivo, filmes e séries são buscadas em paralelo, em segundo plano. As demais categorias e seus conteúdos são carregados somente quando o usuário os acessa. Uma falha no pré-carregamento não impede a entrada na Home.
+A abertura mantém a imagem estática local com o logotipo. A autenticação automática continua usando os dados salvos no dispositivo. O catálogo é carregado por categoria sob demanda para reduzir o tempo de entrada e o consumo de memória/rede.
 
-A tela inicial foi reorganizada com destaque moderno em azul e preto, status de conexão e cartões de acesso rápido. Mantém navegação por controle remoto e toque, login persistente, player Media3 e retomada de reprodução.
+A organização das categorias de Kids, Animes e Documentários depende dos nomes e da estrutura fornecidos pelo servidor IPTV. A exibição de sinopses, capas, temporadas e episódios depende dos metadados disponíveis no provedor.
 
-Animes, Documentários e Infantil continuam dependendo da organização e dos nomes usados pelo provedor. Minha lista permanece como área reservada, sem persistência de favoritos nesta versão. A estabilidade de reprodução depende também do servidor, rede e dispositivo.
-
-Versão do aplicativo: **3.1** (versionCode 31). O GitHub Actions gera o artefato Neon-Play-3.1-APK em cada push no branch de trabalho.
+Versão: 3.2 (versionCode 32).
