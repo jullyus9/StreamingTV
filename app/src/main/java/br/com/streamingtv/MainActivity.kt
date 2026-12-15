@@ -8,6 +8,20 @@ import android.util.JsonToken
 import java.io.InputStreamReader
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.Toast
+import android.os.Handler
+import android.os.Looper
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -29,6 +43,20 @@ import android.security.keystore.KeyProperties
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private lateinit var rootLayout: FrameLayout
+    private lateinit var nativePlayerView: PlayerView
+    private var exoPlayer: ExoPlayer? = null
+    private var activeContentKey = ""
+    private var activeIsLive = false
+    private var playbackRetryCount = 0
+    private val playbackPrefs by lazy { getSharedPreferences("neon_playback_progress", MODE_PRIVATE) }
+    private val playbackHandler = Handler(Looper.getMainLooper())
+    private val progressSaver = object : Runnable {
+        override fun run() {
+            saveCurrentPlaybackPosition()
+            if (exoPlayer?.isPlaying == true) playbackHandler.postDelayed(this, 5000)
+        }
+    }
     private val worker = Executors.newSingleThreadExecutor()
     private val connectionWorker = Executors.newFixedThreadPool(4)
     private val connectionAttemptGeneration = AtomicLong(0)
@@ -75,6 +103,7 @@ class MainActivity : Activity() {
         }.getOrNull()
     }
 
+    @OptIn(UnstableApi::class)
     @Suppress("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,13 +129,22 @@ class MainActivity : Activity() {
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = WebChromeClient()
 
-        webView.addJavascriptInterface(
-            PlaylistBridge(),
-            "StreamingBridge"
-        )
-
-        setContentView(webView)
-
+        webView.addJavascriptInterface(PlaylistBridge(), "StreamingBridge")
+        rootLayout = FrameLayout(this)
+        rootLayout.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        nativePlayerView = PlayerView(this).apply {
+            visibility = View.GONE
+            useController = true
+            controllerAutoShow = true
+            controllerHideOnTouch = true
+            setControllerShowTimeoutMs(6000)
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            isFocusable = true
+            isFocusableInTouchMode = true
+            setBackgroundColor(android.graphics.Color.BLACK)
+        }
+        rootLayout.addView(nativePlayerView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(rootLayout)
         webView.loadUrl("file:///android_asset/index.html")
     }
 
@@ -116,6 +154,14 @@ class MainActivity : Activity() {
         fun getSavedXtreamCredentials(): String {
             return readCredentialsSecurely()?.toString() ?: "{}"
         }
+        @JavascriptInterface
+        fun getPlaybackPosition(contentKey: String): Long = if (contentKey.isBlank()) 0L else playbackPrefs.getLong(contentKey, 0L)
+        @JavascriptInterface
+        fun playNativeMedia(url: String, title: String, contentKey: String, isLive: Boolean, resumePositionMs: Long) {
+            runOnUiThread { startNativePlayback(url, title, contentKey, isLive, resumePositionMs) }
+        }
+        @JavascriptInterface
+        fun closeNativePlayer() { runOnUiThread { closeNativePlayback() } }
 
         @JavascriptInterface
         fun loadPlaylist(address: String) {
@@ -461,6 +507,58 @@ class MainActivity : Activity() {
     }
     }
 
+
+    @OptIn(UnstableApi::class)
+    private fun startNativePlayback(url: String, title: String, contentKey: String, isLive: Boolean, resumePositionMs: Long) {
+        val uri = runCatching { Uri.parse(url) }.getOrNull()
+        if (uri == null || (uri.scheme != "http" && uri.scheme != "https")) {
+            Toast.makeText(this, "Endereço de reprodução inválido.", Toast.LENGTH_LONG).show(); return
+        }
+        closeNativePlayback()
+        activeContentKey = contentKey; activeIsLive = isLive; playbackRetryCount = 0
+        if (!isLive && resumePositionMs <= 0L) playbackPrefs.edit().remove(contentKey).apply()
+        val loadControl = DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 50_000, 1_500, 3_000).setPrioritizeTimeOverSizeThresholds(true).build()
+        val player = ExoPlayer.Builder(this).setLoadControl(loadControl).build()
+        exoPlayer = player; nativePlayerView.player = player; nativePlayerView.visibility = View.VISIBLE
+        nativePlayerView.requestFocus(); rootLayout.keepScreenOn = true
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_READY && !isLive) {
+                    playbackRetryCount = 0; playbackHandler.removeCallbacks(progressSaver); playbackHandler.postDelayed(progressSaver, 5000)
+                } else if (state == Player.STATE_ENDED && !isLive) {
+                    playbackPrefs.edit().remove(contentKey).apply(); playbackHandler.removeCallbacks(progressSaver)
+                    webView.evaluateJavascript("window.onNativePlaybackEnded && window.onNativePlaybackEnded();", null)
+                }
+            }
+            override fun onPlayerError(error: PlaybackException) {
+                if (playbackRetryCount < 3) {
+                    playbackRetryCount++; val retryAt = player.currentPosition; val delay = 1200L * playbackRetryCount
+                    Toast.makeText(this@MainActivity, "Sinal interrompido. Reconectando (" + playbackRetryCount + "/3)...", Toast.LENGTH_SHORT).show()
+                    playbackHandler.postDelayed({ if (exoPlayer === player) { player.seekTo(retryAt); player.prepare(); player.playWhenReady = true } }, delay)
+                } else { saveCurrentPlaybackPosition(); Toast.makeText(this@MainActivity, "Não foi possível recuperar a transmissão. Verifique sua conexão ou o servidor.", Toast.LENGTH_LONG).show() }
+            }
+        })
+        val item = MediaItem.Builder().setUri(uri)
+        if (isLive) item.setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(5_000).setMinOffsetMs(2_000).setMaxOffsetMs(15_000).build())
+        player.setMediaItem(item.build())
+        if (!isLive && resumePositionMs > 0L) player.seekTo(resumePositionMs)
+        player.prepare(); player.playWhenReady = true
+    }
+    private fun saveCurrentPlaybackPosition() {
+        val p = exoPlayer ?: return
+        if (activeIsLive || activeContentKey.isBlank()) return
+        val pos = p.currentPosition.coerceAtLeast(0L); val duration = p.duration
+        if (duration > 0L && duration - pos < 15_000L) playbackPrefs.edit().remove(activeContentKey).apply()
+        else if (pos > 0L) playbackPrefs.edit().putLong(activeContentKey, pos).apply()
+    }
+    private fun closeNativePlayback() {
+        saveCurrentPlaybackPosition(); playbackHandler.removeCallbacks(progressSaver)
+        if (::nativePlayerView.isInitialized) { nativePlayerView.player = null; nativePlayerView.visibility = View.GONE }
+        exoPlayer?.release(); exoPlayer = null
+        if (::rootLayout.isInitialized) rootLayout.keepScreenOn = false
+        activeContentKey = ""; activeIsLive = false
+    }
+
     private fun notifyXtreamError(message: String) {
         runOnUiThread {
             if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
@@ -685,7 +783,10 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onPause() { saveCurrentPlaybackPosition(); exoPlayer?.pause(); super.onPause() }
+
     override fun onDestroy() {
+        closeNativePlayback()
         worker.shutdownNow()
         connectionAttemptGeneration.incrementAndGet()
         connectionWorker.shutdownNow()
