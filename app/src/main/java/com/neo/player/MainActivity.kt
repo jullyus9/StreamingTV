@@ -73,15 +73,13 @@ class MainActivity:Activity(){
   }};d.show()
  }
  private fun xtreamDialog(){
-  val saved=XtreamStore.credentials(this)
-  val server=EditText(this).apply{hint="https://servidor:porta";setSingleLine();setText(saved.first);setTextColor(Color.WHITE)}
-  val user=EditText(this).apply{hint="Usuário";setSingleLine();setText(saved.second);setTextColor(Color.WHITE)}
-  val pass=EditText(this).apply{hint="Senha";setSingleLine();inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;setText(saved.third);setTextColor(Color.WHITE)}
-  val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(6),dp(18),0);addView(server);addView(user);addView(pass)}
-  val d=AlertDialog.Builder(this).setTitle("Conectar com Xtream Codes").setMessage("Informe servidor, usuário e senha da sua conta autorizada.").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Conectar",null).create()
+  val user=EditText(this).apply{hint="Usuário";setSingleLine();setTextColor(Color.WHITE)}
+  val pass=EditText(this).apply{hint="Senha";setSingleLine();inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;setTextColor(Color.WHITE)}
+  val serverInfo=text("Servidor temporário configurado: "+XtreamServerConfig.TEMPORARY_SERVER,13,blue)
+  val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(6),dp(18),0);addView(serverInfo);addView(user);addView(pass)}
+  val d=AlertDialog.Builder(this).setTitle("Conectar com Xtream Codes").setMessage("Preencha somente seu usuário e senha.").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Conectar",null).create()
   d.setOnShowListener{d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
-   val s=server.text.toString().trim().trimEnd('/');val u=user.text.toString().trim();val p=pass.text.toString()
-   if(!(s.startsWith("http://")||s.startsWith("https://"))){server.error="Informe um servidor HTTP ou HTTPS";return@setOnClickListener}
+   val s=XtreamServerConfig.TEMPORARY_SERVER.trim().trimEnd('/');val u=user.text.toString().trim();val p=pass.text.toString()
    if(u.isBlank()||p.isBlank()){user.error="Preencha usuário e senha";return@setOnClickListener}
    status.text="Autenticando e carregando categorias Xtream..."
    XtreamStore.load(this,s,u,p){ok,msg->runOnUiThread{status.text=msg;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}else Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}}
