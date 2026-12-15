@@ -92,15 +92,37 @@ class MainActivity : Activity() {
  private fun showCatalog(a:LinearLayout,s:Sec){a.removeAllViews();a.addView(label(s.name.uppercase(),21f,white,true).apply{setPadding(0,0,0,dp(10))});val row=LinearLayout(this).apply{orientation=0};val hs=HorizontalScrollView(this);hs.addView(row);row.addView(btn("Todas"){items(a,s,null)})
   for(i in 0 until categories.length()){val c=categories.optJSONObject(i)?:continue;row.addView(btn(c.optString("category_name")){items(a,s,c.optString("category_id"))},LinearLayout.LayoutParams(-2,-2).apply{leftMargin=dp(6)})};a.addView(hs,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)});items(a,s,null)}
  private fun matches(it:JSONObject,s:Sec):Boolean{val n=it.optString("name").lowercase();return when(s.type){"anime"->n.contains("anime")||n.contains("animação japonesa");"docs"->n.contains("document")||n.contains("documentário")||n.contains("documentario");"kids"->n.contains("kids")||n.contains("infantil")||n.contains("desenho")||n.contains("cartoon");else->true}}
- private fun items(a:LinearLayout,s:Sec,cat:String?){while(a.childCount>2)a.removeViewAt(2);val l=LinearLayout(this).apply{orientation=1};val sc=ScrollView(this);sc.addView(l);a.addView(sc,LinearLayout.LayoutParams(-1,0,1f));var n=0
-  for(i in 0 until streams.length()){val it=streams.optJSONObject(i)?:continue;if(cat!=null&&it.optString("category_id")!=cat||!matches(it,s))continue;n++;val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(12),dp(14),dp(12),dp(14));background=bgd(panel,10);isFocusable=true};row.addView(label(it.optString("name","Conteúdo"),15f,white,true),LinearLayout.LayoutParams(0,-2,1f));row.addView(label("›",24f,blue,true));row.setOnClickListener{if(currentType=="series")seriesInfo(it)else play(it,currentType)};l.addView(row,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(6)})}
-  if(n==0)l.addView(label("Nenhum conteúdo encontrado.",14f,muted))}
- private fun search(a:LinearLayout){a.removeAllViews();a.addView(label("BUSCAR CONTEÚDO",21f,white,true));val q=input("Digite o nome");a.addView(q);val res=LinearLayout(this).apply{orientation=1};val sc=ScrollView(this);sc.addView(res);a.addView(sc,LinearLayout.LayoutParams(-1,0,1f));a.addView(btn("PESQUISAR"){res.removeAllViews();val term=q.text.toString().lowercase();listOf("live","movie","series").forEach{t->val data=cache[t]?.second?:JSONArray();for(i in 0 until data.length()){val it=data.optJSONObject(i)?:continue;if(it.optString("name").lowercase().contains(term))res.addView(btn(it.optString("name")){if(t=="series")seriesInfo(it)else play(it,t)})}}})}
+ private fun items(a:LinearLayout,s:Sec,cat:String?){
+  while(a.childCount>2)a.removeViewAt(2)
+  val l=LinearLayout(this).apply{orientation=1};val sc=ScrollView(this);sc.addView(l);a.addView(sc,LinearLayout.LayoutParams(-1,0,1f));var n=0
+  for(i in 0 until streams.length()){
+   val obj=streams.optJSONObject(i)?:continue
+   if(cat!=null&&obj.optString("category_id")!=cat)continue
+   if(!matches(obj,s))continue
+   n++
+   val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(12),dp(14),dp(12),dp(14));background=bgd(panel,10);isFocusable=true}
+   row.addView(label(obj.optString("name","Conteúdo"),15f,white,true),LinearLayout.LayoutParams(0,-2,1f));row.addView(label("›",24f,blue,true))
+   row.setOnClickListener{if(currentType=="series")seriesInfo(obj)else play(obj,currentType)}
+   l.addView(row,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(6)})
+  }
+  if(n==0)l.addView(label("Nenhum conteúdo encontrado.",14f,muted))
+ }
+ private fun search(a:LinearLayout){a.removeAllViews();a.addView(label("BUSCAR CONTEÚDO",21f,white,true));val q=input("Digite o nome");a.addView(q);val res=LinearLayout(this).apply{orientation=1};val sc=ScrollView(this);sc.addView(res);a.addView(sc,LinearLayout.LayoutParams(-1,0,1f));a.addView(btn("PESQUISAR"){res.removeAllViews();val term=q.text.toString().lowercase();listOf("live","movie","series").forEach{t->val data=cache[t]?.second?:JSONArray();for(i in 0 until data.length()){val item=data.optJSONObject(i)?:continue;if(item.optString("name").lowercase().contains(term))res.addView(btn(item.optString("name")){if(t=="series")seriesInfo(item)else play(item,t)})}}})}
  private fun seriesInfo(item:JSONObject){val id=item.optString("series_id");splash();io.execute{try{val data=JSONObject(http(api("get_series_info","&series_id="+enc(id))));val eps=data.optJSONObject("episodes")?:JSONObject();val choices=ArrayList<JSONObject>();val keys=eps.keys().asSequence().toList().sortedBy{it.toIntOrNull()?:0};keys.forEach{k->val ar=eps.optJSONArray(k)?:return@forEach;for(i in 0 until ar.length())ar.optJSONObject(i)?.let{if(!it.has("season"))it.put("season",k);choices.add(it)}};runOnUiThread{val names=choices.map{"T"+it.optString("season","?")+" • E"+it.optString("episode_num","?")+" • "+it.optString("title","Episódio")}.toTypedArray();AlertDialog.Builder(this).setTitle(item.optString("name")).setItems(names){_,w->play(choices[w],"series")}.setNegativeButton("Voltar"){_,_->home()}.show()}}catch(_:Exception){runOnUiThread{home();Toast.makeText(this,"Falha ao carregar episódios.",Toast.LENGTH_LONG).show()}}}}
  private fun key(t:String,id:String):String{val raw=server.lowercase()+"|"+user.lowercase()+"|"+t+"|"+id;return "resume_"+MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString(""){"%02x".format(it)}}
- private fun play(it:JSONObject,t:String){val id=it.optString(if(t=="series")"id" else "stream_id");val ext=it.optString("container_extension","mp4").ifBlank{"mp4"};val url=when(t){"live"->"$server/live/"+enc(user)+"/"+enc(pass)+"/"+id+".ts";"movie"->"$server/movie/"+enc(user)+"/"+enc(pass)+"/"+id+"."+ext;else->"$server/series/"+enc(user)+"/"+enc(pass)+"/"+id+"."+ext};val k=key(t,id);val pos=prefs.getLong(k,0L)
-  if(t!="live"&&pos>15000){val season=if(t=="series")"Temporada "+it.optString("season","?")+" • Episódio "+it.optString("episode_num","?")+"\n"else"";AlertDialog.Builder(this).setTitle("Deseja continuar de onde parou?").setMessage(season+it.optString("name")+"
-Posição: "+(pos/60000)+" min "+((pos/1000)%60)+" s").setPositiveButton("Continuar"){_,_->openPlayer(url,it.optString("name"),k,pos)}.setNegativeButton("Voltar ao início"){_,_->prefs.edit().remove(k).apply();openPlayer(url,it.optString("name"),k,0)}.show()}else openPlayer(url,it.optString("name"),if(t=="live")""else k,0)}
+ private fun play(obj:JSONObject,t:String){
+  val id=obj.optString(if(t=="series")"id" else "stream_id")
+  val ext=obj.optString("container_extension","mp4").ifBlank{"mp4"}
+  val url=when(t){"live"->server+"/live/"+enc(user)+"/"+enc(pass)+"/"+id+".ts";"movie"->server+"/movie/"+enc(user)+"/"+enc(pass)+"/"+id+"."+ext;else->server+"/series/"+enc(user)+"/"+enc(pass)+"/"+id+"."+ext}
+  val k=key(t,id);val pos=prefs.getLong(k,0L)
+  if(t!="live"&&pos>15000L){
+   val season=if(t=="series")"Temporada "+obj.optString("season","?")+" • Episódio "+obj.optString("episode_num","?")+" - " else ""
+   val message=season+obj.optString("name")+" - posição "+(pos/60000)+" min e "+((pos/1000)%60)+" s"
+   AlertDialog.Builder(this).setTitle("Deseja continuar de onde parou?").setMessage(message)
+    .setPositiveButton("Continuar"){_,_->openPlayer(url,obj.optString("name"),k,pos)}
+    .setNegativeButton("Voltar ao início"){_,_->prefs.edit().remove(k).apply();openPlayer(url,obj.optString("name"),k,0L)}.show()
+  }else openPlayer(url,obj.optString("name"),if(t=="live")"" else k,0L)
+ }
  private val save=object:Runnable{override fun run(){player?.let{p->resumeKey?.let{k->if(p.currentPosition>0)prefs.edit().putLong(k,p.currentPosition).apply()}};if(player!=null)handler.postDelayed(this,5000)}}
  private fun openPlayer(url:String,title:String,k:String,pos:Long){releasePlayer();resumeKey=k.ifBlank{null};val r=root();r.addView(label(title,18f,white,true));playerView=PlayerView(this).apply{useController=true;setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)};r.addView(playerView,LinearLayout.LayoutParams(-1,0,1f));r.addView(btn("VOLTAR AO CATÁLOGO"){releasePlayer();home()});setContentView(r)
   val factory=DefaultHttpDataSource.Factory().setUserAgent("NeonPlay/3.0").setConnectTimeoutMs(12000).setReadTimeoutMs(22000).setAllowCrossProtocolRedirects(true);val load=DefaultLoadControl.Builder().setBufferDurationsMs(12000,45000,1500,3000).setPrioritizeTimeOverSizeThresholds(true).build()
