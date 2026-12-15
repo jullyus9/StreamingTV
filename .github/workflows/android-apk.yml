@@ -1,4 +1,4 @@
-name: NEO PLAYER - Build APK
+name: NEO PLAYER - Build and TV Emulator Check
 on:
   push:
     branches: [ main ]
@@ -21,6 +21,21 @@ jobs:
         run: gradle testDebugUnitTest --no-daemon
       - name: Assemble APK
         run: gradle assembleDebug --no-daemon
+      - name: Install and launch on Android TV emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: tv_1080p
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.neo.player/.MainActivity
+            sleep 8
+            adb shell input keyevent 19
+            adb shell input keyevent 20
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|ResumedActivity"
       - uses: actions/upload-artifact@v4
         with:
           name: neo-player-debug-apk
