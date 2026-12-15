@@ -213,7 +213,6 @@ class MainActivity : Activity() {
     @Volatile private var xtreamPassword: String = ""
 
     @JavascriptInterface
-    @JavascriptInterface
     fun cancelXtreamConnection() {
         connectionAttemptGeneration.incrementAndGet()
     }
