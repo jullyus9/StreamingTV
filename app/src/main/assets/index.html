@@ -1264,6 +1264,38 @@ body.channels-mode .live-channel{scroll-margin-block:8px!important}
 }
 @media(prefers-reduced-motion:reduce){.neo-nav-actions button{transition:none!important}}
 </style>
+<style id="neon-modern-connection">
+.connection-shell{width:min(100%,690px);margin:0 auto;padding:clamp(12px,3vw,28px) 0 30px}
+.connection-brand{display:flex;align-items:center;gap:13px;margin-bottom:34px}
+.connection-brand-mark{display:grid;place-items:center;width:48px;height:48px;border:1px solid #2d8ed0;border-radius:14px;background:linear-gradient(145deg,#123d63,#0a1c30);color:#8fd5ff;font-size:25px;font-weight:900;box-shadow:0 8px 24px #0878e833}
+.connection-brand-name{font-size:20px;font-weight:900;letter-spacing:1.4px}.connection-brand-name span{color:#62c7ff}
+.connection-brand-caption{margin-top:3px;color:#7795b2;font-size:9px;letter-spacing:2px;font-weight:700}
+.connection-heading{margin-bottom:20px}.connection-heading .eyebrow{font-size:10px;color:#70c9ff;letter-spacing:2.2px;font-weight:900}
+.connection-heading h1{margin:10px 0 8px;font-size:clamp(27px,5vw,38px);letter-spacing:-.8px}
+.connection-heading p{max-width:550px;margin:0;color:#9db3c9;font-size:14px;line-height:1.6}
+.connection-panel{max-width:none;padding:clamp(18px,4vw,30px)!important;border:1px solid #244c70!important;border-radius:18px!important;background:linear-gradient(150deg,#10243a,#091522 78%)!important;box-shadow:0 18px 48px #0007, inset 0 1px #ffffff0a!important}
+.connection-panel-title{display:flex;align-items:center;gap:12px;margin-bottom:23px;padding-bottom:18px;border-bottom:1px solid #203d58}
+.connection-shield{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#10385a;color:#75caff;font-size:18px;font-weight:900}
+.connection-panel-title strong{display:block;font-size:15px;color:#edf6ff}.connection-panel-title small{display:block;margin-top:4px;color:#8ea8c2;font-size:11px;line-height:1.4}
+.connection-panel label{margin:17px 0 7px;color:#9fc7e8;font-size:10px;letter-spacing:1.25px}
+.connection-panel input{height:49px;padding:0 14px!important;border:1px solid #2a4c69!important;border-radius:10px!important;background:#071321!important;font-size:14px!important;transition:border-color .2s,box-shadow .2s}
+.connection-panel input:focus{border-color:#4bb7ff!important;box-shadow:0 0 0 3px #168bff22!important}
+.connection-submit{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:51px;margin-top:25px;padding:0 18px!important;border-radius:10px!important;background:linear-gradient(100deg,#0878df,#168bff 65%,#42b4ff)!important;border:1px solid #65c1ff!important;color:#fff!important;font-size:14px;box-shadow:0 8px 22px #0878e833!important}
+.connection-submit:disabled{opacity:.65;cursor:wait}
+.connection-security{display:flex;align-items:center;gap:8px;margin-top:16px;color:#7e9bb5;font-size:10px;line-height:1.5}.connection-security span{color:#53c6ff}
+.connection-panel .status{min-height:20px;color:#a9d8fa!important}
+.auto-connection-state{display:flex;min-height:55vh;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:#eaf5ff}
+.auto-connection-state h1{margin:22px 0 8px;font-size:clamp(24px,4vw,34px)}
+.auto-connection-state p{margin:0;color:#9db6ce;font-size:13px}
+.auto-connection-kicker{margin-top:22px;color:#6bc9ff;font-size:10px;letter-spacing:2.5px;font-weight:900}
+.connection-spinner{width:48px;height:48px;border:3px solid #244763;border-top-color:#56c4ff;border-radius:50%;animation:neonSpin .8s linear infinite;box-shadow:0 0 22px #168bff22}
+.auto-connection-track{width:min(260px,70vw);height:3px;margin-top:25px;border-radius:8px;background:#18334c;overflow:hidden}
+.auto-connection-track span{display:block;width:38%;height:100%;border-radius:8px;background:#56c4ff;animation:neonTrack 1.2s ease-in-out infinite alternate}
+body.auto-login-pending .connection-shell{display:none}
+@keyframes neonSpin{to{transform:rotate(360deg)}}@keyframes neonTrack{to{transform:translateX(165%)}} 
+@media(max-width:600px){.connection-brand{margin-bottom:26px}.connection-panel{padding:18px!important}.connection-heading p{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.connection-spinner,.auto-connection-track span{animation:none}}
+</style>
 </head>
 
 <body>
@@ -1347,6 +1379,9 @@ window.__neonMainScriptStarted=true;
 window.__neonRecoveryState="script-principal-iniciado";
 
 let currentTab="connect";
+let autoLoginInProgress=false;
+let ignoreLateAutoLogin=false;
+let manualConnectionPending=false;
 // A tela inicial é sempre a primeira tela após a animação; nunca abrir configurações automaticamente.
 let selectedGenre="Todos";
 let playlistItems=[];
@@ -1704,6 +1739,9 @@ function showCategoryItems(data,section) {
 }
 window.onXtreamCategories=function(raw){
  try{
+  if(ignoreLateAutoLogin&&!manualConnectionPending)return;
+  autoLoginInProgress=false;ignoreLateAutoLogin=false;manualConnectionPending=false;
+  document.body.classList.remove("auto-login-pending");
   const data=typeof raw==="string"?JSON.parse(raw):raw;
   xtreamCategories=data||{live:[],movie:[],series:[]};
   xtreamCache={};selectedCategoryId=null;
@@ -1712,6 +1750,7 @@ window.onXtreamCategories=function(raw){
   if(status)status.textContent="Conectado! Categorias carregadas.";
   document.body.classList.add("connected");
   setTab("home");
+  window.finishNeonSplash();
   // Pré-carrega uma categoria de TV ao vivo enquanto os destaques de filmes são buscados.
   const firstLive=(xtreamCategories.live||[])[0];
   if(firstLive&&window.StreamingBridge&&typeof window.StreamingBridge.loadXtreamCategory==="function")
@@ -1788,86 +1827,78 @@ window.onXtreamSeriesError=function(seriesId,message){
  if(status)status.textContent=message||"Erro ao carregar episódios.";
 };
 
-function renderSettings(isInitial=false) {
- content.innerHTML=`
- <div class="connection-heading"><div class="eyebrow">NEO PLAYER 2 · CONEXÃO</div><h1>${isInitial?"Conecte-se para continuar":"Configurações do servidor"}</h1><p class="small">${isInitial?"Informe os dados do seu servidor para acessar o aplicativo.":"Atualize os dados de acesso do seu servidor."}</p></div>
- <div class="panel">
- <p class="small">Informe os dados do seu serviço autorizado.</p>
- <label for="xtServer">Servidor (com ou sem porta)</label>
- <input id="xtServer" type="text" placeholder="http://servidor.com ou https://servidor.com:8080">
- <label for="xtUser">Usuário</label>
- <input id="xtUser" type="text" autocomplete="username">
- <label for="xtPass">Senha</label>
- <input id="xtPass" type="password" autocomplete="current-password">
- <button class="primary" id="connectBtn">SALVAR E CONECTAR</button>
- <button class="secondary" id="backHome" ${isInitial?"hidden":""}>VOLTAR</button>
- <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
- <p class="small">Conexão Xtream Codes. A porta é opcional: HTTP usa 80 e HTTPS usa 443 por padrão.</p>
- </div>`;
-
+function readSavedConnection(){
  let saved={};
- try {
-  saved=JSON.parse(localStorage.getItem("streamingtv_source")||"{}");
- } catch(e) {}
-
- // O Android mantém as credenciais no armazenamento privado, protegidas pelo Android Keystore.
- try {
-  if(window.StreamingBridge && typeof window.StreamingBridge.getSavedConnection==="function") {
+ try{saved=JSON.parse(localStorage.getItem("streamingtv_source")||"{}");}catch(e){}
+ try{
+  if(window.StreamingBridge&&typeof window.StreamingBridge.getSavedConnection==="function"){
    const nativeSaved=JSON.parse(window.StreamingBridge.getSavedConnection()||"{}");
    saved={...saved,...nativeSaved};
   }
- } catch(e) { console.warn("Não foi possível recuperar os dados salvos",e); }
-
+ }catch(e){console.warn("Não foi possível recuperar os dados salvos",e);}
+ return saved;
+}
+function renderSettings(isInitial=false,skipAutoLogin=false) {
+ const saved=readSavedConnection();
+ const bridge=window.StreamingBridge;
+ if(isInitial&&!skipAutoLogin&&saved.server&&saved.user&&saved.password&&bridge&&typeof bridge.connectXtream==="function"){
+  autoLoginInProgress=true;ignoreLateAutoLogin=false;manualConnectionPending=false;
+  document.body.classList.add("auto-login-pending");
+  content.innerHTML='<section class="auto-connection-state" role="status" aria-live="polite"><div class="connection-spinner"></div><div class="auto-connection-kicker">NEON PLAY · ACESSO SEGURO</div><h1>Conectando à sua conta</h1><p>Estamos validando seus dados salvos. Aguarde um instante.</p><div class="auto-connection-track"><span></span></div></section>';
+  try{bridge.connectXtream(saved.server,saved.user,saved.password);}
+  catch(e){
+   autoLoginInProgress=false;ignoreLateAutoLogin=true;
+   document.body.classList.remove("auto-login-pending");
+   renderSettings(true,true);
+   const status=document.getElementById("connectionStatus");
+   if(status)status.textContent="Não foi possível iniciar o acesso automático. Confira os dados e tente novamente.";
+   window.finishNeonSplash();
+  }
+  return;
+ }
+ document.body.classList.remove("auto-login-pending");
+ content.innerHTML=`
+ <section class="connection-shell">
+  <div class="connection-brand"><div class="connection-brand-mark">N</div><div><div class="connection-brand-name">NEON <span>PLAY</span></div><div class="connection-brand-caption">ENTRETENIMENTO EM UM SÓ LUGAR</div></div></div>
+  <div class="connection-heading"><div class="eyebrow">${isInitial?"PRIMEIRO ACESSO":"CONFIGURAÇÕES DO SERVIDOR"}</div><h1>${isInitial?"Bem-vindo ao Neon Play":"Conexão com o servidor"}</h1><p>${isInitial?"Informe seus dados de acesso uma única vez. Nas próximas entradas, o aplicativo tentará conectar automaticamente.":"Atualize os dados do seu servidor quando necessário."}</p></div>
+  <div class="panel connection-panel">
+   <div class="connection-panel-title"><span class="connection-shield">✓</span><div><strong>Dados de conexão</strong><small>Suas credenciais são armazenadas com proteção no dispositivo.</small></div></div>
+   <label for="xtServer">ENDEREÇO DO SERVIDOR</label>
+   <input id="xtServer" type="text" inputmode="url" autocomplete="url" placeholder="https://servidor.com:8080">
+   <label for="xtUser">USUÁRIO</label>
+   <input id="xtUser" type="text" autocomplete="username" placeholder="Seu usuário">
+   <label for="xtPass">SENHA</label>
+   <input id="xtPass" type="password" autocomplete="current-password" placeholder="Sua senha">
+   <button class="primary connection-submit" id="connectBtn"><span>Conectar ao Neon Play</span><span aria-hidden="true">→</span></button>
+   <button class="secondary" id="backHome" ${isInitial?"hidden":""}>VOLTAR</button>
+   <div class="status" id="connectionStatus" role="status" aria-live="polite"></div>
+   <div class="connection-security"><span>●</span> Conexão protegida · Seus dados não são exibidos durante o acesso automático.</div>
+  </div>
+ </section>`;
  document.getElementById("xtServer").value=saved.server||"";
  document.getElementById("xtUser").value=saved.user||"";
  document.getElementById("xtPass").value=saved.password||"";
-
  const backHome=document.getElementById("backHome");
  if(backHome)backHome.onclick=()=>setTab(previousTab||"home",false);
-
  document.getElementById("connectBtn").onclick=()=>{
   const server=document.getElementById("xtServer").value.trim();
   const user=document.getElementById("xtUser").value.trim();
   const pass=document.getElementById("xtPass").value;
-
   const status=document.getElementById("connectionStatus");
-  if(!server||!user||!pass) {
-   status.textContent="Preencha servidor, usuário e senha do Xtream Codes.";
-   return;
-  }
+  if(!server||!user||!pass){status.textContent="Preencha servidor, usuário e senha do Xtream Codes.";return;}
   let normalized=server.trim();
-  if(!/^https?:\/\//i.test(normalized)) normalized="http://"+normalized;
-  while(normalized.endsWith("/")) normalized=normalized.slice(0,-1);
-  try {
-   const parsed=new URL(normalized);
-   if(!parsed.hostname || !["http:","https:"].includes(parsed.protocol)) throw new Error("Endereço inválido");
-  } catch(e) {
-   status.textContent="Informe um endereço válido, com ou sem porta.";
-   return;
-  }
-  const bridge=window.StreamingBridge;
-  if(!bridge||typeof bridge.connectXtream!=="function") {
-   status.textContent="Integração Xtream Codes indisponível nesta versão do aplicativo.";
-   return;
-  }
-  // Mantém uma cópia não sensível para compatibilidade e grava a senha no armazenamento nativo protegido.
-  localStorage.setItem("streamingtv_source",JSON.stringify({server:normalized,user}));
-  status.textContent="Salvando acesso e autenticando no servidor Xtream Codes...";
-  try { bridge.connectXtream(normalized,user,pass); }
-  catch(e) { status.textContent="Não foi possível iniciar a conexão. Tente novamente."; }
+  if(!/^https?:\\/\\//i.test(normalized))normalized="http://"+normalized;
+  while(normalized.endsWith("/"))normalized=normalized.slice(0,-1);
+  try{const parsed=new URL(normalized);if(!parsed.hostname||!["http:","https:"].includes(parsed.protocol))throw new Error("Endereço inválido");}
+  catch(e){status.textContent="Informe um endereço válido, com ou sem porta.";return;}
+  if(!bridge||typeof bridge.connectXtream!=="function"){status.textContent="Integração Xtream Codes indisponível nesta versão.";return;}
+  ignoreLateAutoLogin=false;manualConnectionPending=true;autoLoginInProgress=false;
+  status.textContent="Autenticando e salvando seus dados de acesso...";
+  document.getElementById("connectBtn").disabled=true;
+  try{bridge.connectXtream(normalized,user,pass);}
+  catch(e){manualConnectionPending=false;document.getElementById("connectBtn").disabled=false;status.textContent="Não foi possível iniciar a conexão. Tente novamente.";}
  };
-
- // No segundo acesso, tenta autenticar em silêncio por trás da tela estática.
- // Se a autenticação falhar, a própria tela de conexão permanece disponível para correção.
- if(isInitial && saved.server && saved.user && saved.password &&
-    window.StreamingBridge && typeof window.StreamingBridge.connectXtream==="function") {
-  const status=document.getElementById("connectionStatus");
-  if(status)status.textContent="Conectando automaticamente ao servidor...";
-  try { window.StreamingBridge.connectXtream(saved.server,saved.user,saved.password); }
-  catch(e) { if(status)status.textContent="Não foi possível iniciar a conexão automática. Confira os dados do servidor."; window.finishNeonSplash(); }
- }
 }
-
 window.onPlaylistStart=function(message) {
  playlistItems=[];
  const status=document.getElementById("connectionStatus");
@@ -1882,10 +1913,20 @@ window.onPlaylistChunk=function(raw) {
  }
 };
 window.onPlaylistComplete=function(ok,message) {
- if(!ok)window.finishNeonSplash();
+ if(!ok&&ignoreLateAutoLogin&&!manualConnectionPending)return;
+ if(!ok&&autoLoginInProgress){
+  autoLoginInProgress=false;ignoreLateAutoLogin=true;manualConnectionPending=false;
+  document.body.classList.remove("auto-login-pending");
+  renderSettings(true,true);
+  const fallbackStatus=document.getElementById("connectionStatus");
+  if(fallbackStatus)fallbackStatus.textContent=message||"Não foi possível entrar automaticamente. Confira servidor, usuário e senha.";
+  window.finishNeonSplash();
+  return;
+ }
  const status=document.getElementById("connectionStatus");
- if(status) status.textContent=message||(ok?"Catálogo carregado.":"Falha ao carregar catálogo.");
- if(ok) setTab("canais");
+ if(status)status.textContent=message||(ok?"Catálogo carregado.":"Falha ao carregar catálogo.");
+ if(!ok){const button=document.getElementById("connectBtn");if(button)button.disabled=false;manualConnectionPending=false;window.finishNeonSplash();}
+ if(ok)setTab("canais");
 };
 window.onPlaylistLoaded=function(raw) {
  try {
@@ -1933,9 +1974,18 @@ window.finishNeonSplash=function(){
  splash.classList.add("intro-exit");
  window.setTimeout(()=>{if(splash.isConnected)splash.remove();},550);
 };
-// Limite superior de segurança: mesmo se algum carregamento não responder,
-// o usuário chega à tela de conexão em aproximadamente 8 segundos.
-neonSplashWatchdog=window.setTimeout(window.finishNeonSplash,30000);
+// Limite superior da abertura estática: 8 segundos. Se a tentativa automática
+// ainda não respondeu, libera o painel para correção sem bloquear o aplicativo.
+neonSplashWatchdog=window.setTimeout(function(){
+ if(autoLoginInProgress){
+  autoLoginInProgress=false;ignoreLateAutoLogin=true;manualConnectionPending=false;
+  document.body.classList.remove("auto-login-pending");
+  renderSettings(true,true);
+  const status=document.getElementById("connectionStatus");
+  if(status)status.textContent="A conexão automática não respondeu a tempo. Confira os dados e tente novamente.";
+ }
+ window.finishNeonSplash();
+},8000);
 
 try{
  render();
