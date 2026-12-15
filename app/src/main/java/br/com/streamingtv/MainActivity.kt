@@ -259,10 +259,17 @@ class MainActivity : Activity() {
                         val info = response.optJSONObject("user_info")
                             ?: throw IllegalStateException("Resposta incompatível: não foi encontrado user_info.")
                         val authValue = info.opt("auth")
+                        val accountStatus = info.optString("status", "").trim()
                         val isAuthorized = when (authValue) {
                             is Boolean -> authValue
                             is Number -> authValue.toInt() == 1
-                            else -> authValue?.toString()?.let { it == "1" || it.equals("true", true) || it.equals("yes", true) } == true
+                            null, JSONObject.NULL -> accountStatus.equals("active", true) ||
+                                accountStatus.equals("enabled", true) ||
+                                accountStatus.equals("trial", true) ||
+                                accountStatus.equals("trialing", true)
+                            else -> authValue.toString().trim().let {
+                                it == "1" || it.equals("true", true) || it.equals("yes", true)
+                            }
                         }
                         if (!isAuthorized) {
                             val status = info.optString("status", "")
