@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.LruCache
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -36,17 +37,17 @@ import java.util.concurrent.Executors
 @UnstableApi
 class MainActivity : Activity() {
  private val bg=Color.rgb(5,9,16); private val panel=Color.rgb(13,23,37); private val blue=Color.rgb(0,151,255); private val white=Color.WHITE; private val muted=Color.rgb(157,177,198)
- private val io=Executors.newSingleThreadExecutor(); private val workers=Executors.newFixedThreadPool(4); private val handler=Handler(Looper.getMainLooper())
+ private val io=Executors.newSingleThreadExecutor(); private val workers=Executors.newFixedThreadPool(2); private val handler=Handler(Looper.getMainLooper())
  private lateinit var prefs:android.content.SharedPreferences
  private var server=""; private var user=""; private var pass=""; private var player:ExoPlayer?=null; private var playerView:PlayerView?=null; private var resumeKey:String?=null
- private var currentType="live"; private var section="Início"; private var selectedCategory=""; private val cache=ConcurrentHashMap<String,JSONArray>(); private val loading=ConcurrentHashMap.newKeySet<String>(); private val posters=ConcurrentHashMap<String,android.graphics.Bitmap>()
+ private var currentType="live"; private var section="Início"; private var selectedCategory=""; private val cache=ConcurrentHashMap<String,JSONArray>(); private val loading=ConcurrentHashMap.newKeySet<String>(); private val posters=LruCache<String,android.graphics.Bitmap>(20*1024*1024){ _, bitmap -> bitmap.byteCount }; private val imageLoads=ConcurrentHashMap.newKeySet<String>()
  private data class Sec(val name:String,val type:String)
  private val sections=listOf(Sec("Início","home"),Sec("TV ao vivo","live"),Sec("Filmes","movie"),Sec("Séries","series"),Sec("Kids","kids"),Sec("Animes","anime"),Sec("Documentários","docs"))
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);prefs=try{val k=MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();EncryptedSharedPreferences.create(this,"neon_credentials",k,EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)}catch(_:Exception){getSharedPreferences("neon_credentials",MODE_PRIVATE)};server=prefs.getString("server","")?: "";user=prefs.getString("user","")?: "";pass=prefs.getString("pass","")?: "";splash();window.decorView.post{if(server.isNotBlank()&&user.isNotBlank()&&pass.isNotBlank())connect(true)else login()}}
  private fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
  private fun enc(s:String)=URLEncoder.encode(s,"UTF-8")
  private fun api(a:String,extra:String="")=server+"/player_api.php?username="+enc(user)+"&password="+enc(pass)+(if(a.isNotEmpty())"&action="+enc(a)else"")+extra
- private fun http(u:String):String{val c=URL(u).openConnection() as HttpURLConnection;c.connectTimeout=10000;c.readTimeout=18000;c.setRequestProperty("User-Agent","NeonPlay/3.1");return try{if(c.responseCode !in 200..299)error("HTTP "+c.responseCode);c.inputStream.bufferedReader().use{it.readText()}}finally{c.disconnect()}}
+ private fun http(u:String):String{val c=URL(u).openConnection() as HttpURLConnection;c.connectTimeout=10000;c.readTimeout=18000;c.setRequestProperty("User-Agent","NeonPlay/3.3");return try{if(c.responseCode !in 200..299)error("HTTP "+c.responseCode);c.inputStream.bufferedReader().use{it.readText()}}finally{c.disconnect()}}
  private fun bgd(c:Int,r:Int=12,stroke:Int=0)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat();if(stroke!=0)setStroke(dp(1),stroke)}
  private fun root()=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(10),dp(14),dp(10));setBackgroundColor(bg);layoutParams=ViewGroup.LayoutParams(-1,-1)}
  private fun label(s:String,z:Float=16f,c:Int=white,b:Boolean=false)=TextView(this).apply{text=s;textSize=z;setTextColor(c);if(b)setTypeface(null,Typeface.BOLD)}
@@ -70,7 +71,35 @@ class MainActivity : Activity() {
  private fun showCategoryContents(sec:Sec,t:String,id:String,name:String,right:FrameLayout){right.removeAllViews();right.addView(label("Carregando $name...",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1));loadItems(t,id){items->if(section!=sec.name||selectedCategory!=id)return@loadItems;right.removeAllViews();if(t=="live"){val list=LinearLayout(this).apply{orientation=1};val scroll=ScrollView(this);scroll.addView(list);right.addView(scroll,FrameLayout.LayoutParams(-1,-1));for(i in 0 until items.length()){val obj=items.optJSONObject(i)?:continue;list.addView(btn("▶   "+obj.optString("name","Canal")){play(obj,"live")},LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(6)})};if(items.length()==0)list.addView(label("Nenhum canal nesta categoria.",13f,muted))}else{val scroll=ScrollView(this);val grid=GridLayout(this).apply{columnCount=if(resources.configuration.smallestScreenWidthDp<400)2 else 4};scroll.addView(grid);right.addView(scroll,FrameLayout.LayoutParams(-1,-1));for(i in 0 until items.length()){val obj=items.optJSONObject(i)?:continue;if(!matchesContent(obj,sec.type))continue;grid.addView(posterCard(obj,t),GridLayout.LayoutParams().apply{width=0;columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);setMargins(dp(3),dp(3),dp(3),dp(8))})}}}}
  private fun matchesContent(o:JSONObject,t:String):Boolean=true
  private fun posterCard(o:JSONObject,t:String):View{val card=LinearLayout(this).apply{orientation=1;setPadding(dp(3),dp(3),dp(3),dp(5));background=bgd(Color.rgb(10,20,32),8);isFocusable=true;isClickable=true};val image=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(Color.rgb(20,39,57))};card.addView(image,LinearLayout.LayoutParams(-1,dp(142)));card.addView(label(o.optString("name","Sem título"),10.5f,white,true).apply{maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(2),dp(5),dp(2),dp(2))});card.setOnClickListener{showDetails(o,t)};loadPoster(o,image);return card}
- private fun loadPoster(o:JSONObject,image:ImageView){val url=o.optString("stream_icon").ifBlank{o.optString("cover")}.ifBlank{o.optString("movie_image")};if(url.isBlank())return;posters[url]?.let{image.setImageBitmap(it);return};workers.execute{try{val c=URL(url).openConnection() as HttpURLConnection;c.connectTimeout=7000;c.readTimeout=10000;val bmp=c.inputStream.use{BitmapFactory.decodeStream(it)};c.disconnect();if(bmp!=null){posters[url]=bmp;runOnUiThread{if(image.parent!=null)image.setImageBitmap(bmp)}}}catch(_:Exception){}}
+ private fun loadPoster(o:JSONObject,image:ImageView){
+  val url=o.optString("stream_icon").ifBlank{o.optString("cover")}.ifBlank{o.optString("movie_image")}
+  if(url.isBlank())return
+  synchronized(posters){posters.get(url)?.let{image.setImageBitmap(it);return}}
+  if(!imageLoads.add(url))return
+  workers.execute{
+   var connection:HttpURLConnection?=null
+   try{
+    connection=URL(url).openConnection() as HttpURLConnection
+    connection.connectTimeout=5000;connection.readTimeout=7000;connection.instanceFollowRedirects=true
+    connection.setRequestProperty("User-Agent","NeonPlay/3.3")
+    if(connection.contentLengthLong>8L*1024*1024)throw IllegalStateException("Imagem muito grande")
+    val bytes=connection.inputStream.use{input->
+     val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(8192);var total=0;var n:Int
+     while(input.read(buffer).also{n=it}!=-1){total+=n;if(total>8*1024*1024)throw IllegalStateException("Imagem excede o limite");out.write(buffer,0,n)}
+     out.toByteArray()
+    }
+    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+    BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
+    var sample=1
+    while(bounds.outWidth/sample>360||bounds.outHeight/sample>540)sample*=2
+    val options=BitmapFactory.Options().apply{inSampleSize=sample;inPreferredConfig=android.graphics.Bitmap.Config.RGB_565}
+    val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
+    if(bitmap!=null){
+     synchronized(posters){posters.put(url,bitmap)}
+     runOnUiThread{if(!isFinishing&&!isDestroyed&&image.parent!=null)image.setImageBitmap(bitmap)}
+    }
+   }catch(_:Exception){}finally{connection?.disconnect();imageLoads.remove(url)}
+  }
  }
  private fun showDetails(item:JSONObject,t:String){val id=item.optString(if(t=="series")"series_id" else "stream_id");val r=root();r.addView(topBar());val sc=ScrollView(this);val body=LinearLayout(this).apply{orientation=1;setPadding(dp(12),dp(8),dp(12),dp(18))};val cover=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;setBackgroundColor(panel)};body.addView(cover,LinearLayout.LayoutParams(-1,dp(205)));loadPoster(item,cover);body.addView(label(item.optString("name","Conteúdo"),22f,white,true).apply{setPadding(0,dp(12),0,dp(8))});val info=label("Carregando informações...",13f,muted);body.addView(info);body.addView(btn(if(t=="series")"VER TEMPORADAS E EPISÓDIOS" else "ASSISTIR AGORA"){if(t=="series")loadSeriesDetails(item,body)else play(item,t)},LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(14)});body.addView(btn("VOLTAR ÀS CATEGORIAS"){showBrowser(sections.first{it.name==section})},LinearLayout.LayoutParams(-1,dp(44)).apply{topMargin=dp(8)});sc.addView(body);r.addView(sc,LinearLayout.LayoutParams(-1,0,1f));setContentView(r);val action=if(t=="series")"get_series_info" else "get_vod_info";val param=if(t=="series")"series_id" else "vod_id";workers.execute{try{val data=JSONObject(http(api(action,"&$param="+enc(id))));val d=data.optJSONObject("info")?:data;val plot=d.optString("plot").ifBlank{item.optString("plot")}.ifBlank{"Sinopse não fornecida pelo servidor."};val meta=listOf(d.optString("genre"),d.optString("releasedate"),d.optString("rating"),d.optString("duration")).filter{it.isNotBlank()&&it!="0"}.joinToString(" • ");runOnUiThread{info.text=(if(meta.isNotBlank())"$meta\n\n"else"")+plot}}catch(_:Exception){runOnUiThread{info.text=item.optString("plot","Informações adicionais não disponíveis.")}}}}
  private fun loadSeriesDetails(item:JSONObject,body:LinearLayout){val id=item.optString("series_id");body.removeViews(body.childCount-2,2);body.addView(label("TEMPORADAS",14f,blue,true).apply{setPadding(0,dp(16),0,dp(8))});workers.execute{try{val data=JSONObject(http(api("get_series_info","&series_id="+enc(id))));val eps=data.optJSONObject("episodes")?:JSONObject();val seasons=eps.keys().asSequence().toList().sortedBy{it.toIntOrNull()?:0};runOnUiThread{seasons.forEach{season->val group=LinearLayout(this).apply{orientation=1};body.addView(btn("TEMPORADA $season  ▾"){group.visibility=if(group.visibility==View.VISIBLE)View.GONE else View.VISIBLE});group.visibility=View.GONE;body.addView(group);val arr=eps.optJSONArray(season)?:JSONArray();for(i in 0 until arr.length()){val ep=arr.optJSONObject(i)?:continue;if(!ep.has("season"))ep.put("season",season);group.addView(btn("EP "+ep.optString("episode_num",(i+1).toString())+" • "+ep.optString("title",ep.optString("name","Episódio"))){play(ep,"series")},LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(4)})}}}}catch(_:Exception){runOnUiThread{Toast.makeText(this,"Não foi possível carregar as temporadas.",Toast.LENGTH_LONG).show()}}}}
@@ -81,5 +110,6 @@ class MainActivity : Activity() {
  private fun releasePlayer(){handler.removeCallbacks(save);player?.let{p->resumeKey?.let{k->if(p.currentPosition>0)prefs.edit().putLong(k,p.currentPosition).apply()};p.release()};playerView?.player=null;player=null;playerView=null;resumeKey=null}
  private fun settings(){val r=root();r.addView(topBar());r.addView(label("CONFIGURAÇÕES",24f,white,true));r.addView(label("Servidor: "+server,14f,muted));r.addView(btn("ALTERAR SERVIDOR / LOGIN"){login()});r.addView(btn("LIMPAR DADOS DE ACESSO"){prefs.edit().clear().apply();server="";user="";pass="";cache.clear();login()});r.addView(btn("VOLTAR AO INÍCIO"){home()});setContentView(r)}
  override fun onKeyDown(code:Int,event:KeyEvent?):Boolean{if(code==KeyEvent.KEYCODE_BACK){if(player!=null){releasePlayer();if(section=="Início")home()else showBrowser(sections.first{it.name==section});return true};if(section!="Início"){home();return true}};return super.onKeyDown(code,event)}
- override fun onDestroy(){releasePlayer();io.shutdown();workers.shutdownNow();super.onDestroy()}
+ override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(level>=TRIM_MEMORY_RUNNING_LOW){synchronized(posters){posters.evictAll()};if(level>=TRIM_MEMORY_BACKGROUND){cache.clear()}}}
+ override fun onDestroy(){releasePlayer();synchronized(posters){posters.evictAll()};io.shutdownNow();workers.shutdownNow();super.onDestroy()}
 }
