@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05090d">
-<title>Neon Play · 1.5</title>
+<title>Neon Play · 1.6</title>
 
 <style>
 html,body{width:100%;min-height:100%;margin:0;background:#05090d;color:#fff}body{overflow-x:hidden}#intro{box-sizing:border-box}
@@ -1296,6 +1296,65 @@ body.auto-login-pending .connection-shell{display:none}
 @media(max-width:600px){.connection-brand{margin-bottom:26px}.connection-panel{padding:18px!important}.connection-heading p{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.connection-spinner,.auto-connection-track span{animation:none}}
 </style>
+
+<style id="neon-play-1-6-final-theme">
+:root{
+ --bg:#050a12!important;--panel:#0d1928!important;--yellow:#168bff!important;
+ --white:#f4f8ff!important;--muted:#9db0c5!important;--line:#203a56!important;
+ --neon-pink:#168bff!important;--neon-cyan:#57c7ff!important;--neon-purple:#1676c8!important;
+}
+html,body{background:#050a12!important;color:#f4f8ff!important}
+.topline,.sidebar{background:linear-gradient(180deg,#081522,#050b14)!important;border-color:#1b3853!important}
+.sidebar-brand b,.brand-word span,.hero-brand-name span,.connection-brand-name span{color:#57c7ff!important;text-shadow:none!important}
+.tab.active,.tab:hover,.side-nav .tab.active,.side-nav .tab:hover{
+ background:linear-gradient(100deg,#0b3155,#10243b)!important;border-color:#168bff!important;
+ color:#fff!important;box-shadow:inset 3px 0 #57c7ff,0 0 10px #168bff22!important
+}
+.settings-button,.primary,.connection-submit{
+ background:linear-gradient(105deg,#126ac0,#168bff)!important;color:#fff!important;
+ border:1px solid #57c7ff!important;box-shadow:0 5px 18px #006bba33!important
+}
+.hero,.home-hero{background:radial-gradient(circle at 82% 18%,#168bff22,transparent 34%),linear-gradient(115deg,#081522,#102a43)!important;border-color:#245477!important;box-shadow:0 12px 30px #0006!important}
+.grid .tile,.poster-card,.sample-card,.panel,.genres,.live-categories,.detail-card{
+ background:linear-gradient(145deg,#0d1c2d,#091321)!important;border-color:#234766!important;box-shadow:0 8px 20px #0005!important
+}
+input{background:#050d17!important;border-color:#294a67!important;color:#fff!important}
+input:focus{border-color:#57c7ff!important;box-shadow:0 0 0 2px #168bff33!important}
+.genre.active,.genre:hover,.live-category.active{
+ background:linear-gradient(100deg,#0d3152,#10243a)!important;border-color:#168bff!important;color:#fff!important;box-shadow:inset 3px 0 #57c7ff!important
+}
+.channel,.live-channel,.episode-button,.back-button{
+ background:linear-gradient(100deg,#0c1b2b,#0b1422)!important;border-color:#234766!important;color:#f4f8ff!important
+}
+.live-channel:hover,.live-channel:focus-visible,.channel:hover,.channel:focus-visible{
+ background:#103354!important;border-color:#57c7ff!important;box-shadow:0 0 12px #168bff33!important
+}
+.eyebrow,.live-categories h2,.live-channel .channel-number,.live-channel .channel-play,.sample-more{color:#75d4ff!important}
+#intro{background:radial-gradient(ellipse at center,#102d4c 0%,#050a12 72%)!important}
+.intro-orbit{border-color:#57c7ff66!important}
+.intro-orbit:before,.intro-orbit:after{background:#57c7ff!important;box-shadow:0 0 18px #168bff!important}
+.intro-line{background:linear-gradient(90deg,#57c7ff,#168bff,#d7f3ff)!important;box-shadow:0 0 16px #168bff66!important}
+.intro-stars{background-image:radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,#57c7ff 1px,transparent 2px)!important}
+.intro-tag{color:#75d4ff!important}
+.intro-bubble{border-color:#57c7ff88!important}
+#settingsFab{background:linear-gradient(105deg,#126ac0,#168bff)!important;color:#fff!important;border-color:#57c7ff!important}
+.poster-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))!important;gap:12px!important}
+.poster-card img,.poster-placeholder{max-height:210px!important;aspect-ratio:2/3!important}
+.poster-name{
+ display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;
+ overflow:visible!important;text-overflow:clip!important;white-space:normal!important;
+ word-break:normal!important;overflow-wrap:anywhere!important;min-height:0!important;
+ height:auto!important;line-height:1.35!important;font-size:12px!important;color:#f4f8ff!important
+}
+@media(max-width:650px){
+ .poster-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))!important;gap:9px!important}
+ .poster-card img,.poster-placeholder{max-height:165px!important}
+ .poster-name{font-size:11px!important}
+}
+@media(min-width:900px){.live-categories{height:calc(100vh - 92px)!important;max-height:calc(100vh - 92px)!important}}
+button:focus-visible,input:focus-visible,button:focus,input:focus{outline-color:#57c7ff!important;box-shadow:0 0 0 3px #168bff44!important}
+</style>
+
 </head>
 
 <body>
@@ -1315,7 +1374,7 @@ body.auto-login-pending .connection-shell{display:none}
    splash.classList.add("intro-exit");
    window.setTimeout(function(){if(splash.isConnected)splash.remove();},700);
   }
- },30000);
+ },8000);
  window.__neonRecoveryState="aguardando-script-principal";
  function describeError(e){
   var detail=e&&e.error&&e.error.stack?e.error.stack:(e&&e.message?e.message:"Erro JavaScript sem descrição");
