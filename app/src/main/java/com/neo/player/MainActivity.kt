@@ -89,14 +89,22 @@ class MainActivity : Activity() {
  }
  private fun showHome(){
   details=false
-  val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(26),dp(14),dp(26),dp(14))}
-  val head=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL}
-  head.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(100),dp(58)))
-  val nav=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(22),0,0,0)}
-  listOf("INÍCIO","TV AO VIVO","FILMES","SÉRIES").forEach{t->nav.addView(btn(t,tab==t){tab=t;category="";showHome()},LinearLayout.LayoutParams(dp(if(t=="TV AO VIVO")145 else 120),dp(44)).apply{marginEnd=dp(9)})}
-  head.addView(nav,LinearLayout.LayoutParams(0,dp(56),1f));head.addView(btn("⚙",false){settings()},LinearLayout.LayoutParams(dp(40),dp(38)))
-  root.addView(head,LinearLayout.LayoutParams(-1,dp(62)))
-  val host=FrameLayout(this);root.addView(host,LinearLayout.LayoutParams(-1,0,1f));setContentView(root)
+  handler.removeCallbacks(rotate)
+  val root=LinearLayout(this).apply{orientation=0;setBackgroundColor(bg)}
+  val side=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(18),dp(12),dp(14));setBackgroundColor(Color.rgb(3,8,16))}
+  side.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(-1,dp(82)))
+  side.addView(label("NEON PLAY",17f,Color.WHITE,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(28)))
+  side.addView(label("2.0  •  CINEMA PREMIUM",9f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(22)))
+  side.addView(View(this),LinearLayout.LayoutParams(1,dp(18)))
+  listOf("INÍCIO","TV AO VIVO","FILMES","SÉRIES").forEach{t->
+   side.addView(btn(t,tab==t,48){tab=t;category="";showHome()},LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(9)})
+  }
+  val spacer=View(this);side.addView(spacer,LinearLayout.LayoutParams(1,0,1f))
+  side.addView(btn("⚙  CONFIGURAÇÕES",false,42){settings()},LinearLayout.LayoutParams(-1,dp(42)))
+  root.addView(side,LinearLayout.LayoutParams(dp(184),-1))
+  val host=FrameLayout(this)
+  root.addView(host,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(18);rightMargin=dp(22);topMargin=dp(12);bottomMargin=dp(12)})
+  setContentView(root)
   if(tab=="INÍCIO")dashboard(host)else catalog(host)
  }
  private fun addHomeShelf(page:LinearLayout,title:String,items:List<MediaEntry>){

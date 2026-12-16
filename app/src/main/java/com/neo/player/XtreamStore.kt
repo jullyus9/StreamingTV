@@ -138,6 +138,8 @@ object XtreamStore{
    }
 
    progress("FILMES",100)
+   // Persistir filmes antes de consultar séries evita perder o catálogo quando esse endpoint falha ou demora.
+   PlaylistStore.saveEntries(c,"Xtream Codes: "+base,all.toList())
    progress("SÉRIES",5)
    val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
    val series=loadArray(api(base,user,pass,"get_series"),"Séries",errors)

@@ -1,33 +1,15 @@
-# Neon Play 1.9
+# Neon Play 2.0
 
-Código-fonte completo do aplicativo Android Neon Play 1.9.
+Nova versão baseada na branch `neon-play-1.9`, com identidade Cinema Premium em preto, azul elétrico e ciano.
 
-## Código-fonte
-- Projeto Android Kotlin: `app/src/main/java/com/neo/player/`
-- Recursos e identidade visual: `app/src/main/res/`
-- Manifesto Android: `app/src/main/AndroidManifest.xml`
-- Configuração de compilação: `app/build.gradle.kts`
-- Versão: `VERSION`
+## Mudanças desta versão
+- Menu lateral vertical para navegação por controle remoto e toque.
+- Identificação visual Neon Play 2.0.
+- Persistência antecipada do catálogo de filmes antes da consulta de séries.
+- Mantidas autenticação Xtream, reprodução Media3, detalhes, temporadas e progresso de reprodução.
 
-## Melhorias desta versão
-- Correção de compilação Kotlin na criação dos botões de episódios.
-- Tela de detalhes de séries com banner horizontal compacto, sem moldura externa e sem imagem ocupando a tela inteira.
-- Detalhes com capa reduzida e resumo mais organizado.
-- Temporadas organizadas em coluna vertical; episódios em painel independente à direita, com largura compacta e rolagem vertical.
-- Interface inicial renovada com banner mais compacto e prateleiras horizontais de filmes e séries.
-- Catálogo de filmes e séries com grade adaptável à largura da TV, aproveitando melhor a tela.
-- Painel lateral de categorias mais compacto, liberando mais espaço para o conteúdo.
-- Capas redimensionadas antes de entrar na memória, limite de tamanho para downloads e concorrência reduzida.
-- Progresso do carregamento atualizado durante a organização dos itens, e não apenas em três etapas fixas.
-- Remoção de ordenações completas desnecessárias nas listas Xtream para reduzir o tempo de processamento.
-- Validação de endereço de reprodução e tratamento de falhas do player.
-- Mantida a identidade azul e preta e a navegação por controle remoto.
+## Desempenho
+O catálogo de filmes passa a ser salvo antes da consulta de séries, reduzindo a chance de perder a seção de filmes por falha ou demora no endpoint de séries. A velocidade ainda depende da resposta do servidor e precisa ser validada em dispositivos e listas reais.
 
-## Compilação automática do APK
-O GitHub Actions compila o APK de depuração após a atualização da branch. Abra a aba **Actions** e baixe o artefato da execução concluída com sucesso.
-
-## Branch desta versão
-`neon-play-1.9`
-
-## Base do projeto
-`neon-play-1.7`
+## Compilação
+GitHub Actions executa testes unitários e `gradle assembleDebug`; o APK é publicado como artefato da execução.
