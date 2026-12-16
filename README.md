@@ -1,11 +1,16 @@
-# NEO PLAYER 1.1.3
+# NEO PLAYER 1.2.0
 
-Aplicativo Android para TV Box/Smart TV com identidade azul e preta, navegação por controle remoto, player Media3 e conexão M3U/Xtream Codes.
+Projeto Android para TV Box/Smart TV com identidade visual azul e preta.
 
-- Identificador Android mantido: `com.neo.player`.
-- `versionCode=5`, `versionName=1.1.3`.
-- Credenciais Xtream são salvas localmente após conexão bem-sucedida e usadas para tentativa de reconexão automática ao abrir.
-- A tela inicial apresenta a marca NEO PLAYER enquanto a conexão automática é tentada.
-- GitHub Actions executa testes e gera APK Debug no artefato `neo-player-1.1.3-debug-apk`.
+## Atualização 1.2.0
+- Novo logotipo vetorial na tela inicial e identificação do aplicativo.
+- Interface reorganizada com cartões escuros, detalhes em azul e estados visuais de foco.
+- Navegação superior preparada para setas e controle remoto.
+- Lista de conteúdos com largura horizontal reduzida.
+- Mantidas as rotinas existentes de conexão Xtream, catálogo, reprodução e histórico.
 
-A assinatura Debug gerada pelo runner do GitHub não é uma chave persistente. Para distribuir atualizações assinadas de forma consistente, configure um keystore privado em GitHub Actions Secrets e use uma build Release assinada.
+## Compilação
+O GitHub Actions executa testes e gera o APK Debug a cada atualização da branch main. Consulte a aba Actions e baixe o artefato neo-player-1.2.0-debug-apk.
+
+## Código-fonte
+O projeto Android completo está neste repositório. Também foi salvo o snapshot textual NEO_PLAYER_1.2.0_CODIGO_FONTE_COMPLETO.txt.
