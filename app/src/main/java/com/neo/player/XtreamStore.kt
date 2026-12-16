@@ -124,8 +124,8 @@ object XtreamStore{
    val vodMap=categoryMap(api(base,user,pass,"get_vod_categories"),errors)
    val vod=loadArray(api(base,user,pass,"get_vod_streams"),"Filmes",errors)
    progress("FILMES",85)
-   for(i in 0 until vod.length()) {
-    val o=vod.optJSONObject(i) ?: continue
+   val vodItems=(0 until vod.length()).mapNotNull{vod.optJSONObject(it)}.sortedByDescending{it.optString("added").toLongOrNull()?:0L}
+   for(o in vodItems) {
     val id=o.optString("stream_id")
     if(id.isBlank()) continue
     val group=vodMap[o.optString("category_id")].orEmpty()
@@ -138,8 +138,8 @@ object XtreamStore{
    val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
    val series=loadArray(api(base,user,pass,"get_series"),"Séries",errors)
    progress("SÉRIES",85)
-   for(i in 0 until series.length()) {
-    val o=series.optJSONObject(i) ?: continue
+   val seriesItems=(0 until series.length()).mapNotNull{series.optJSONObject(it)}.sortedByDescending{it.optString("last_modified").toLongOrNull()?:it.optString("releaseDate").toLongOrNull()?:it.optString("added").toLongOrNull()?:0L}
+   for(o in seriesItems) {
     val id=o.optString("series_id")
     if(id.isBlank()) continue
     val group=seriesMap[o.optString("category_id")].orEmpty()
