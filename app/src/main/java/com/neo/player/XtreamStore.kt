@@ -92,7 +92,7 @@ object XtreamStore{
   is SSLException->"Falha na conexão segura HTTPS. Confirme com o provedor se esse endereço aceita HTTPS."
   else->e.message?: "Falha ao conectar com Xtream Codes."
  }
- fun load(c:Context,server:String,user:String,pass:String,done:(Boolean,String)->Unit){Thread{
+ fun load(c:Context,server:String,user:String,pass:String,progress:(String,Int)->Unit={_,_->},done:(Boolean,String)->Unit){Thread{
   try {
    val base=normalizeServer(server)
    val auth=json(api(base,user,pass))
@@ -106,8 +106,10 @@ object XtreamStore{
    // A autenticação válida não deve ser descartada por falha em uma categoria.
    val errors=mutableListOf<String>()
    val all=mutableListOf<MediaEntry>()
+   progress("TV AO VIVO",5)
    val liveMap=categoryMap(api(base,user,pass,"get_live_categories"),errors)
    val live=loadArray(api(base,user,pass,"get_live_streams"),"TV ao vivo",errors)
+   progress("TV AO VIVO",85)
    for(i in 0 until live.length()) {
     val o=live.optJSONObject(i) ?: continue
     val id=o.optString("stream_id")
@@ -117,8 +119,11 @@ object XtreamStore{
     all+=MediaEntry(o.optString("name").ifBlank{"Canal"},base+"/live/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"TV ao vivo")
    }
 
+   progress("TV AO VIVO",100)
+   progress("FILMES",5)
    val vodMap=categoryMap(api(base,user,pass,"get_vod_categories"),errors)
    val vod=loadArray(api(base,user,pass,"get_vod_streams"),"Filmes",errors)
+   progress("FILMES",85)
    for(i in 0 until vod.length()) {
     val o=vod.optJSONObject(i) ?: continue
     val id=o.optString("stream_id")
@@ -128,8 +133,11 @@ object XtreamStore{
     all+=MediaEntry(o.optString("name").ifBlank{"Filme"},base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes",poster=o.optString("stream_icon"),plot=o.optString("plot"),year=o.optString("year"),rating=o.optString("rating"),duration=o.optString("duration"))
    }
 
+   progress("FILMES",100)
+   progress("SÉRIES",5)
    val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
    val series=loadArray(api(base,user,pass,"get_series"),"Séries",errors)
+   progress("SÉRIES",85)
    for(i in 0 until series.length()) {
     val o=series.optJSONObject(i) ?: continue
     val id=o.optString("series_id")
@@ -142,6 +150,7 @@ object XtreamStore{
     val detail=errors.distinct().take(3).joinToString(" | ")
     throw IllegalStateException("Login aceito pelo servidor, mas nenhuma lista de conteúdo foi retornada. Verifique se a conta tem canais/filmes/séries liberados. "+detail)
    }
+   progress("SÉRIES",100)
    PlaylistStore.saveEntries(c,"Xtream Codes: "+base,all)
    c.getSharedPreferences(PREFS,0).edit().putString("server",base).putString("user",user).putString("pass",pass).apply()
    val partial=if(errors.isEmpty()) "" else " (alguns endpoints indisponíveis)"
