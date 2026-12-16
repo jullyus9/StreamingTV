@@ -21,19 +21,20 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
  private val bg=Color.rgb(5,10,18); private val panel=Color.rgb(15,26,40); private val blue=Color.rgb(0,166,255); private val muted=Color.rgb(155,174,195)
  private val handler=Handler(Looper.getMainLooper()); private val imageExecutor=Executors.newFixedThreadPool(2)
- private val cache=object:LruCache<String,android.graphics.Bitmap>((Runtime.getRuntime().maxMemory()/1024/12).toInt()) { override fun sizeOf(key:String,value:android.graphics.Bitmap)=value.byteCount/1024 }
+ private val cache=object:LruCache<String,android.graphics.Bitmap>((Runtime.getRuntime().maxMemory()/1024/16).toInt()) { override fun sizeOf(key:String,value:android.graphics.Bitmap)=value.byteCount/1024 }
  private var tab="INÍCIO"; private var category=""; private var selected:MediaEntry?=null; private var details=false
  private var hero=listOf<MediaEntry>(); private var heroIndex=0; private var heroImage:ImageView?=null; private var heroTitle:TextView?=null
- private var episodes=listOf<MediaEntry>(); private var busy=false; private var loadingRows=mutableMapOf<String,TextView>()
+ private var episodes=listOf<MediaEntry>(); private var busy=false
  private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
  private fun shape(c:Int,s:Int=Color.TRANSPARENT,r:Int=13)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat();if(s!=Color.TRANSPARENT)setStroke(dp(2),s)}
  private fun label(t:String,size:Float=14f,color:Int=Color.WHITE,bold:Boolean=false)=TextView(this).apply{text=t;textSize=size;setTextColor(color);if(bold)typeface=android.graphics.Typeface.DEFAULT_BOLD}
  private fun btn(t:String,active:Boolean=false,h:Int=46,click:()->Unit)=label(t,14f,if(active)Color.WHITE else muted,true).apply{gravity=Gravity.CENTER;isFocusable=true;isClickable=true;background=shape(if(active)Color.rgb(0,75,125) else panel,if(active)blue else Color.TRANSPARENT);setPadding(dp(12),dp(7),dp(12),dp(7));setOnFocusChangeListener{v,f->v.background=shape(if(f||active)Color.rgb(0,76,125) else panel,if(f)blue else Color.TRANSPARENT);v.scaleX=if(f)1.03f else 1f;v.scaleY=if(f)1.03f else 1f};setOnClickListener{click()}}
  override fun onCreate(b:Bundle?){super.onCreate(b);window.statusBarColor=bg;window.navigationBarColor=bg;showSplash();handler.postDelayed({startEntryFlow()},900)}
- private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 1.9",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
+ private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 2.0.1",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
  private fun startEntryFlow(){
   val (s,u,p)=XtreamStore.credentials(this)
   if(s.isNotBlank()&&u.isNotBlank()&&p.isNotBlank()){
+   showHome()
    refreshInBackground(s,u,p)
   }else showConnectionScreen(s,u,p)
  }
@@ -48,44 +49,25 @@ class MainActivity : Activity() {
   root.addView(btn("CONECTAR E CARREGAR CONTEÚDO",true){connect(server.text.toString().trim(),user.text.toString().trim(),pass.text.toString())},LinearLayout.LayoutParams(dp(430),dp(52)).apply{topMargin=dp(18)})
   setContentView(FrameLayout(this).apply{addView(root,FrameLayout.LayoutParams(-1,-1))})
  }
- private fun showLoadingScreen(){
-  val root=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setPadding(dp(38),dp(25),dp(38),dp(25));setBackgroundColor(bg)}
-  root.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(150),dp(94)))
-  root.addView(label("PREPARANDO SEU NEON PLAY",20f,Color.WHITE,true),LinearLayout.LayoutParams(-1,dp(48)))
-  root.addView(label("Carregando e organizando os conteúdos do servidor",13f,muted),LinearLayout.LayoutParams(-1,dp(32)))
-  listOf("TV AO VIVO","FILMES","SÉRIES").forEach{key->
-   val line=LinearLayout(this).apply{orientation=1;background=shape(panel);setPadding(dp(14),dp(9),dp(14),dp(9))}
-   val row=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
-   row.addView(label(key,14f,Color.WHITE,true),LinearLayout.LayoutParams(0,dp(28),1f))
-   val status=label("Aguardando",12f,muted);loadingRows[key]=status;row.addView(status)
-   line.addView(row);val bar=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{max=100;progress=0;tag=key}
-   line.addView(bar,LinearLayout.LayoutParams(-1,dp(7)).apply{topMargin=dp(7)})
-   root.addView(line,LinearLayout.LayoutParams(dp(450),dp(67)).apply{topMargin=dp(9)})
-  }
-  setContentView(FrameLayout(this).apply{addView(root,FrameLayout.LayoutParams(-1,-1))})
- }
- private fun updateLoading(stage:String,percent:Int){
-  val key=when{stage.contains("TV",true)->"TV AO VIVO";stage.contains("FILME",true)->"FILMES";else->"SÉRIES"}
-  val row=loadingRows[key]?:return
-  row.text=if(percent>=100)"Concluído  ✓" else "Carregando  $percent%"
-  val line=row.parent as? LinearLayout
-  val bar=line?.let{it.getChildAt(1) as? ProgressBar}
-  bar?.progress=percent
- }
  private fun connect(s:String,u:String,p:String){
   if(busy)return
   if(s.isBlank()||u.isBlank()||p.isBlank()){Toast.makeText(this,"Preencha servidor, usuário e senha.",Toast.LENGTH_LONG).show();return}
-  busy=true;loadingRows.clear();showLoadingScreen()
-  XtreamStore.load(this,s,u,p,{stage,percent->runOnUiThread{updateLoading(stage,percent)}}){ok,msg->runOnUiThread{
+  busy=true
+  XtreamStore.load(this,s,u,p,{_,_->},{runOnUiThread{busy=false;tab="INÍCIO";category="";showHome()}},{runOnUiThread{if(tab=="INÍCIO"&&!details)showHome()}}){ok,msg->runOnUiThread{
    busy=false
-   if(ok){loadingRows.keys.toList().forEach{updateLoading(it,100)};handler.postDelayed({tab="INÍCIO";showHome()},650)}
-   else{Toast.makeText(this,msg,Toast.LENGTH_LONG).show();showConnectionScreen(s,u,p)}
+   if(ok){tab="INÍCIO";showHome()}
+   else{Toast.makeText(this,msg,Toast.LENGTH_LONG).show();if(PlaylistStore.items(this).isEmpty())showConnectionScreen(s,u,p)}
   }}
  }
  private fun refreshInBackground(s:String,u:String,p:String){
   if(busy)return
   busy=true
-  XtreamStore.load(this,s,u,p,{_,_->}){ok,msg->runOnUiThread{busy=false;if(ok){if(tab=="INÍCIO"&&!details)showHome()}else showConnectionScreen(s,u,p)}}
+  XtreamStore.load(this,s,u,p,{_,_->},{runOnUiThread{busy=false}},{runOnUiThread{if(tab=="INÍCIO"&&!details)showHome()}}){ok,msg->runOnUiThread{
+   busy=false
+   if(ok){if(tab=="INÍCIO"&&!details)showHome()}
+   else if(PlaylistStore.items(this).isEmpty())showConnectionScreen(s,u,p)
+   else Toast.makeText(this,msg,Toast.LENGTH_LONG).show()
+  }}
  }
  private fun showHome(){
   details=false
@@ -115,11 +97,11 @@ class MainActivity : Activity() {
   items.forEach{entry->
    val card=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(4),dp(4),dp(4),dp(5));background=shape(panel);isFocusable=true;isClickable=true}
    val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription=entry.name}
-   image(entry.poster,poster);card.addView(poster,LinearLayout.LayoutParams(dp(112),dp(150)))
-   card.addView(label(entry.name,11f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3))},LinearLayout.LayoutParams(dp(112),-2))
+   image(entry.poster,poster);card.addView(poster,LinearLayout.LayoutParams(dp(88),dp(120)))
+   card.addView(label(entry.name,10f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3));setLineSpacing(0f,1.0f)},LinearLayout.LayoutParams(dp(92),-2))
    card.setOnClickListener{openDetails(entry)}
    card.setOnFocusChangeListener{v,focused->v.background=shape(if(focused)Color.rgb(12,48,75) else panel,if(focused)blue else Color.TRANSPARENT)}
-   row.addView(card,LinearLayout.LayoutParams(dp(122),-2).apply{marginEnd=dp(8)})
+   row.addView(card,LinearLayout.LayoutParams(dp(102),-2).apply{marginEnd=dp(7)})
   }
   horizontal.addView(row);page.addView(horizontal,LinearLayout.LayoutParams(-1,-2))
  }
@@ -141,7 +123,7 @@ class MainActivity : Activity() {
    addHomeShelf(page,"FILMES RECÉM-ADICIONADOS",all.filter{it.category=="Filmes"}.take(18))
    addHomeShelf(page,"SÉRIES EM DESTAQUE",all.filter{it.category=="Séries"}.take(18))
    handler.removeCallbacks(rotate);handler.postDelayed(rotate,6500)
-  }else page.addView(label("Conecte-se para carregar seu conteúdo.",18f,muted,true))
+  }else page.addView(label("Carregando seu catálogo em segundo plano…",16f,muted,true))
  }
  private fun showHero(){val item=hero.getOrNull(heroIndex)?:return;heroTitle?.text=item.name;image(item.backdrop.ifBlank{item.poster},heroImage)}
  private fun catalog(host:FrameLayout){
@@ -170,9 +152,9 @@ class MainActivity : Activity() {
     val card=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(4),dp(4),dp(4),dp(6));background=shape(panel);isFocusable=true;isClickable=true}
     val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription=e.name}
     image(e.poster,poster)
-    val posterWidth=(cardWidth-dp(16)).coerceAtLeast(dp(82))
+    val posterWidth=(cardWidth-dp(24)).coerceAtMost(dp(104)).coerceAtLeast(dp(76))
     card.addView(poster,LinearLayout.LayoutParams(posterWidth,(posterWidth*1.43f).toInt()))
-    card.addView(label(e.name,11f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3))},LinearLayout.LayoutParams(-1,-2))
+    card.addView(label(e.name,10f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3));setLineSpacing(0f,1.0f)},LinearLayout.LayoutParams(-1,-2))
     card.setOnClickListener{openDetails(e)}
     card.setOnFocusChangeListener{v,focused->v.background=shape(if(focused)Color.rgb(12,48,75) else panel,if(focused)blue else Color.TRANSPARENT);v.scaleX=if(focused)1.035f else 1f;v.scaleY=if(focused)1.035f else 1f}
     val lp=GridLayout.LayoutParams().apply{width=cardWidth;height=-2;setMargins(dp(3),dp(3),dp(7),dp(7))}
@@ -193,7 +175,7 @@ class MainActivity : Activity() {
   val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.TOP;setPadding(dp(4),dp(14),dp(4),dp(8))}
   val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription=e.name}
   image(e.poster,poster)
-  row.addView(poster,LinearLayout.LayoutParams(dp(112),dp(158)))
+  row.addView(poster,LinearLayout.LayoutParams(dp(96),dp(136)))
   val info=LinearLayout(this).apply{orientation=1;setPadding(dp(18),0,0,0)}
   info.addView(label(e.name,22f,Color.WHITE,true))
   val meta=listOf(e.year,e.rating,e.duration).filter{it.isNotBlank()}.joinToString("  •  ")
@@ -246,7 +228,7 @@ class MainActivity : Activity() {
    conn.disconnect()
    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
    val largest=maxOf(bounds.outWidth,bounds.outHeight)
-   var sample=1;while(largest/sample>520)sample*=2
+   var sample=1;while(largest/sample>400)sample*=2
    val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply{inSampleSize=sample;inPreferredConfig=android.graphics.Bitmap.Config.RGB_565})
    if(bmp!=null){cache.put(url,bmp);runOnUiThread{if(target.tag==url)target.setImageBitmap(bmp)}}
   }catch(_:Exception){} }
