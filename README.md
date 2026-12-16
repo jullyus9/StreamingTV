@@ -10,6 +10,7 @@ Código-fonte completo do aplicativo Android Neon Play 1.9.
 - Versão: `VERSION`
 
 ## Melhorias desta versão
+- Correção de compilação Kotlin na criação dos botões de episódios.
 - Tela de detalhes de séries com banner horizontal compacto, sem moldura externa e sem imagem ocupando a tela inteira.
 - Detalhes com capa reduzida e resumo mais organizado.
 - Temporadas organizadas em coluna vertical; episódios em painel independente à direita, com largura compacta e rolagem vertical.
