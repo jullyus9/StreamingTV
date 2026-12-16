@@ -30,7 +30,7 @@ class MainActivity : Activity() {
  private fun label(t:String,size:Float=14f,color:Int=Color.WHITE,bold:Boolean=false)=TextView(this).apply{text=t;textSize=size;setTextColor(color);if(bold)typeface=android.graphics.Typeface.DEFAULT_BOLD}
  private fun btn(t:String,active:Boolean=false,h:Int=46,click:()->Unit)=label(t,14f,if(active)Color.WHITE else muted,true).apply{gravity=Gravity.CENTER;isFocusable=true;isClickable=true;background=shape(if(active)Color.rgb(0,75,125) else panel,if(active)blue else Color.TRANSPARENT);setPadding(dp(12),dp(7),dp(12),dp(7));setOnFocusChangeListener{v,f->v.background=shape(if(f||active)Color.rgb(0,76,125) else panel,if(f)blue else Color.TRANSPARENT);v.scaleX=if(f)1.03f else 1f;v.scaleY=if(f)1.03f else 1f};setOnClickListener{click()}}
  override fun onCreate(b:Bundle?){super.onCreate(b);window.statusBarColor=bg;window.navigationBarColor=bg;showSplash();handler.postDelayed({startEntryFlow()},900)}
- private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 1.7",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
+ private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 1.9",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
  private fun startEntryFlow(){
   val (s,u,p)=XtreamStore.credentials(this)
   if(s.isNotBlank()&&u.isNotBlank()&&p.isNotBlank()){
@@ -178,25 +178,56 @@ class MainActivity : Activity() {
  }
  private fun openDetails(e:MediaEntry){
   handler.removeCallbacks(rotate);selected=e;details=true
-  val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(28),dp(22),dp(28),dp(20))}
-  val frame=FrameLayout(this).apply{background=shape(panel,Color.rgb(27,52,76),18);clipToOutline=true}
-  val back=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;alpha=.6f};image(e.backdrop.ifBlank{e.poster},back);frame.addView(back,FrameLayout.LayoutParams(-1,-1))
-  val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(28),dp(18),dp(28),dp(18))}
-  val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP};image(e.poster,poster);row.addView(poster,LinearLayout.LayoutParams(dp(190),dp(260)))
-  val info=LinearLayout(this).apply{orientation=1;setPadding(dp(26),0,0,0)}
-  info.addView(label(e.name,27f,Color.WHITE,true));val meta=listOf(e.year,e.rating,e.duration).filter{it.isNotBlank()}.joinToString("  •  ");if(meta.isNotBlank())info.addView(label(meta,12f,blue))
-  info.addView(label(e.plot.ifBlank{"Sinopse não fornecida pelo servidor."},14f,Color.LTGRAY).apply{maxLines=5;setPadding(0,dp(12),0,dp(8))})
-  info.addView(btn(if(e.category=="Séries")"VER TEMPORADAS" else "▶  PLAY",true,50){if(e.category=="Séries")loadEpisodes(e)else play(e,PlaylistStore.items(this@MainActivity))},LinearLayout.LayoutParams(dp(220),dp(50)))
-  info.addView(btn("‹  VOLTAR",false,44){showHome()},LinearLayout.LayoutParams(dp(220),dp(44)).apply{topMargin=dp(10)})
-  row.addView(info,LinearLayout.LayoutParams(0,-1,1f));frame.addView(row,FrameLayout.LayoutParams(-1,-1));root.addView(frame,LinearLayout.LayoutParams(-1,0,1f));setContentView(root)
+  val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(22),dp(14),dp(22),dp(14))}
+  val banner=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription="Banner de "+e.name}
+  image(e.backdrop.ifBlank{e.poster},banner)
+  root.addView(banner,LinearLayout.LayoutParams(-1,dp(132)))
+  val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.TOP;setPadding(dp(4),dp(14),dp(4),dp(8))}
+  val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription=e.name}
+  image(e.poster,poster)
+  row.addView(poster,LinearLayout.LayoutParams(dp(112),dp(158)))
+  val info=LinearLayout(this).apply{orientation=1;setPadding(dp(18),0,0,0)}
+  info.addView(label(e.name,22f,Color.WHITE,true))
+  val meta=listOf(e.year,e.rating,e.duration).filter{it.isNotBlank()}.joinToString("  •  ")
+  if(meta.isNotBlank())info.addView(label(meta,12f,blue))
+  info.addView(label(e.plot.ifBlank{"Sinopse não fornecida pelo servidor."},13f,Color.LTGRAY).apply{maxLines=5;setPadding(0,dp(8),0,dp(8))})
+  info.addView(btn(if(e.category=="Séries")"VER TEMPORADAS" else "▶  PLAY",true,46){if(e.category=="Séries")loadEpisodes(e)else play(e,PlaylistStore.items(this@MainActivity))},LinearLayout.LayoutParams(dp(190),dp(46)))
+  info.addView(btn("‹  VOLTAR",false,42){showHome()},LinearLayout.LayoutParams(dp(190),dp(42)).apply{topMargin=dp(8)})
+  row.addView(info,LinearLayout.LayoutParams(0,-2,1f))
+  root.addView(row,LinearLayout.LayoutParams(-1,0,1f))
+  setContentView(root)
  }
  private fun loadEpisodes(e:MediaEntry){XtreamStore.episodes(this,e.url.substringAfter("xtream-series://")){ok,list,msg->runOnUiThread{if(!ok){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();return@runOnUiThread};episodes=list;val seasons=list.map{it.season.ifBlank{it.group.removePrefix("Temporada ")}}.distinct().sortedBy{it.toIntOrNull()?:0};showSeason(e,seasons,seasons.firstOrNull().orEmpty())}}}
  private fun showSeason(series:MediaEntry,seasons:List<String>,season:String){
-  val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(28),dp(22),dp(28),dp(18))};root.addView(label(series.name,25f,Color.WHITE,true));root.addView(label("TEMPORADAS",11f,blue,true).apply{setPadding(0,dp(12),0,dp(8))})
-  val chips=LinearLayout(this).apply{orientation=0};seasons.forEach{s->chips.addView(btn("Temporada "+s,s==season,44){showSeason(series,seasons,s)},LinearLayout.LayoutParams(-2,dp(44)).apply{marginEnd=dp(9)})};root.addView(chips)
-  root.addView(label("EPISÓDIOS",11f,blue,true).apply{setPadding(0,dp(14),0,dp(8))});val sc=ScrollView(this);val list=LinearLayout(this).apply{orientation=1}
-  episodes.filter{(it.season.ifBlank{it.group.removePrefix("Temporada ")})==season}.forEachIndexed{i,ep->val title=ep.name.substringAfter(" • ",ep.name).take(65);list.addView(btn("EPISÓDIO "+(i+1).toString().padStart(2,'0')+"  •  "+title,false,50){play(ep,PlaylistStore.items(this@MainActivity))},LinearLayout.LayoutParams(-1,dp(50)).apply{bottomMargin=dp(7)})}
-  sc.addView(list);root.addView(sc,LinearLayout.LayoutParams(-1,0,1f));root.addView(btn("‹  VOLTAR À SÉRIE",false){openDetails(series)},LinearLayout.LayoutParams(dp(230),dp(44)));setContentView(root)
+  val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(18),dp(14),dp(18),dp(12))}
+  root.addView(label(series.name,21f,Color.WHITE,true),LinearLayout.LayoutParams(-1,dp(34)))
+  root.addView(label("TEMPORADAS E EPISÓDIOS",11f,blue,true).apply{setPadding(0,dp(7),0,dp(8))})
+  val columns=LinearLayout(this).apply{orientation=0}
+  val seasonScroll=ScrollView(this).apply{isVerticalScrollBarEnabled=false;overScrollMode=View.OVER_SCROLL_NEVER}
+  val seasonList=LinearLayout(this).apply{orientation=1;setPadding(0,0,dp(8),0)}
+  seasons.forEach{s->
+   seasonList.addView(btn("TEMP. "+s,s==season,42){showSeason(series,seasons,s)},LinearLayout.LayoutParams(-1,dp(42)).apply{bottomMargin=dp(7)})
+  }
+  seasonScroll.addView(seasonList)
+  columns.addView(seasonScroll,LinearLayout.LayoutParams(dp(116),-1))
+  val episodeScroll=ScrollView(this).apply{isVerticalScrollBarEnabled=true;overScrollMode=View.OVER_SCROLL_NEVER}
+  val episodeList=LinearLayout(this).apply{orientation=1;setPadding(dp(10),0,0,dp(8))}
+  val current=episodes.filter{(it.season.ifBlank{it.group.removePrefix("Temporada ")})==season}
+  current.forEachIndexed{i,ep->
+   val title=ep.name.substringAfter(" • ",ep.name).ifBlank{"Episódio "+(i+1)}
+   val item=btn("EP. "+(i+1).toString().padStart(2,'0')+"  •  "+title,false,44){play(ep,PlaylistStore.items(this@MainActivity)}
+   item.maxLines=1
+   item.maxWidth=dp(340)
+   item.ellipsize=android.text.TextUtils.TruncateAt.END
+   item.gravity=Gravity.CENTER_VERTICAL
+   episodeList.addView(item,LinearLayout.LayoutParams(-2,dp(44)).apply{bottomMargin=dp(7)})
+  }
+  if(current.isEmpty())episodeList.addView(label("Nenhum episódio nesta temporada.",13f,muted))
+  episodeScroll.addView(episodeList)
+  columns.addView(episodeScroll,LinearLayout.LayoutParams(0,-1,1f))
+  root.addView(columns,LinearLayout.LayoutParams(-1,0,1f))
+  root.addView(btn("‹  VOLTAR À SÉRIE",false,42){openDetails(series)},LinearLayout.LayoutParams(dp(210),dp(42)).apply{topMargin=dp(8)})
+  setContentView(root)
  }
  private fun image(url:String,target:ImageView?){
   if(url.isBlank()||target==null)return
