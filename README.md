@@ -1,6 +1,6 @@
-# Neon Play 1.8
+# Neon Play 1.9
 
-Código-fonte completo do aplicativo Android Neon Play 1.8.
+Código-fonte completo do aplicativo Android Neon Play 1.9.
 
 ## Código-fonte
 - Projeto Android Kotlin: `app/src/main/java/com/neo/player/`
@@ -10,6 +10,9 @@ Código-fonte completo do aplicativo Android Neon Play 1.8.
 - Versão: `VERSION`
 
 ## Melhorias desta versão
+- Tela de detalhes de séries com banner horizontal compacto, sem moldura externa e sem imagem ocupando a tela inteira.
+- Detalhes com capa reduzida e resumo mais organizado.
+- Temporadas organizadas em coluna vertical; episódios em painel independente à direita, com largura compacta e rolagem vertical.
 - Interface inicial renovada com banner mais compacto e prateleiras horizontais de filmes e séries.
 - Catálogo de filmes e séries com grade adaptável à largura da TV, aproveitando melhor a tela.
 - Painel lateral de categorias mais compacto, liberando mais espaço para o conteúdo.
@@ -23,7 +26,7 @@ Código-fonte completo do aplicativo Android Neon Play 1.8.
 O GitHub Actions compila o APK de depuração após a atualização da branch. Abra a aba **Actions** e baixe o artefato da execução concluída com sucesso.
 
 ## Branch desta versão
-`neon-play-1.8`
+`neon-play-1.9`
 
 ## Base do projeto
 `neon-play-1.7`
