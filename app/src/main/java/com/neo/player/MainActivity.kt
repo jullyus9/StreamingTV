@@ -53,7 +53,7 @@ class MainActivity : Activity() {
   if(busy)return
   if(s.isBlank()||u.isBlank()||p.isBlank()){Toast.makeText(this,"Preencha servidor, usuário e senha.",Toast.LENGTH_LONG).show();return}
   busy=true
-  XtreamStore.load(this,s,u,p,{_,_->},{runOnUiThread{busy=false;tab="INÍCIO";category="";showHome()}},{runOnUiThread{if(tab=="INÍCIO"&&!details)showHome()}}){ok,msg->runOnUiThread{
+  XtreamStore.load(this,s,u,p,{_,_->},{runOnUiThread{tab="INÍCIO";category="";showHome()}},{runOnUiThread{if(tab=="INÍCIO"&&!details)showHome()}}){ok,msg->runOnUiThread{
    busy=false
    if(ok){tab="INÍCIO";showHome()}
    else{Toast.makeText(this,msg,Toast.LENGTH_LONG).show();if(PlaylistStore.items(this).isEmpty())showConnectionScreen(s,u,p)}
