@@ -94,7 +94,7 @@ class MainActivity : Activity() {
   val side=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(18),dp(12),dp(14));setBackgroundColor(Color.rgb(3,8,16))}
   side.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(-1,dp(82)))
   side.addView(label("NEON PLAY",17f,Color.WHITE,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(28)))
-  side.addView(label("2.0  •  CINEMA PREMIUM",9f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(22)))
+  side.addView(label("2.1  •  CINEMA PREMIUM",9f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(22)))
   side.addView(View(this),LinearLayout.LayoutParams(1,dp(18)))
   listOf("INÍCIO","TV AO VIVO","FILMES","SÉRIES").forEach{t->
    side.addView(btn(t,tab==t,48){tab=t;category="";showHome()},LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(9)})
@@ -167,7 +167,8 @@ class MainActivity : Activity() {
     content.addView(row,LinearLayout.LayoutParams(dp(350),dp(48)).apply{bottomMargin=dp(6)})
    }
   }else{
-   val availablePx=(host.width-dp(132)-dp(18)).coerceAtLeast(dp(240))
+   val hostWidth=if(host.width>0)host.width else resources.displayMetrics.widthPixels-dp(168)-dp(26)
+   val availablePx=(hostWidth-dp(132)-dp(18)).coerceAtLeast(dp(240))
    val columns=(availablePx/dp(174)).coerceIn(2,7)
    val cardWidth=availablePx/columns
    val grid=GridLayout(this).apply{columnCount=columns;useDefaultMargins=false}
