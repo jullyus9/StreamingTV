@@ -1,6 +1,6 @@
-# Neon Play 1.7
+# Neon Play 1.8
 
-Código-fonte completo do aplicativo Android Neon Play 1.7.
+Código-fonte completo do aplicativo Android Neon Play 1.8.
 
 ## Código-fonte
 - Projeto Android Kotlin: `app/src/main/java/com/neo/player/`
@@ -9,16 +9,21 @@ Código-fonte completo do aplicativo Android Neon Play 1.7.
 - Configuração de compilação: `app/build.gradle.kts`
 - Versão: `VERSION`
 
-## Alterações desta versão
-- Exibição do nome do canal no canto superior esquerdo do player por 3 segundos ao abrir ou trocar de canal ao vivo.
-- Ajuste do tamanho do botão de configurações.
-- Reconexão automática antes de abrir a tela principal; em caso de falha, retorno à tela de conexão.
-- Carregamento de capas com concorrência limitada e cache de memória limitado.
-- Exibição do título completo de filmes e séries abaixo das capas, sem limite fixo de linhas.
-- Preservação do layout e da identidade visual azul e preta da versão 1.6.
+## Melhorias desta versão
+- Interface inicial renovada com banner mais compacto e prateleiras horizontais de filmes e séries.
+- Catálogo de filmes e séries com grade adaptável à largura da TV, aproveitando melhor a tela.
+- Painel lateral de categorias mais compacto, liberando mais espaço para o conteúdo.
+- Capas redimensionadas antes de entrar na memória, limite de tamanho para downloads e concorrência reduzida.
+- Progresso do carregamento atualizado durante a organização dos itens, e não apenas em três etapas fixas.
+- Remoção de ordenações completas desnecessárias nas listas Xtream para reduzir o tempo de processamento.
+- Validação de endereço de reprodução e tratamento de falhas do player.
+- Mantida a identidade azul e preta e a navegação por controle remoto.
 
 ## Compilação automática do APK
-O GitHub Actions executa os testes unitários e compila o APK de depuração a cada atualização desta branch. Abra a aba **Actions**, selecione **Neon Play 1.7 - Build APK** e baixe o artefato `neon-play-1.7-apk` quando a execução terminar com sucesso.
+O GitHub Actions compila o APK de depuração após a atualização da branch. Abra a aba **Actions** e baixe o artefato da execução concluída com sucesso.
 
-## Branch de origem
-`backup/neon-play-1.6-build-418`
+## Branch desta versão
+`neon-play-1.8`
+
+## Base do projeto
+`neon-play-1.7`
