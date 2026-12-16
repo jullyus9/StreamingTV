@@ -92,7 +92,7 @@ object XtreamStore{
   is SSLException->"Falha na conexão segura HTTPS. Confirme com o provedor se esse endereço aceita HTTPS."
   else->e.message?: "Falha ao conectar com Xtream Codes."
  }
- fun load(c:Context,server:String,user:String,pass:String,progress:(String,Int)->Unit={_,_->},done:(Boolean,String)->Unit){Thread{
+ fun load(c:Context,server:String,user:String,pass:String,progress:(String,Int)->Unit={_,_->},onAuthenticated:()->Unit={},onPartialCatalog:()->Unit={},done:(Boolean,String)->Unit){Thread{
   try {
    val base=normalizeServer(server)
    val auth=json(api(base,user,pass))
@@ -101,6 +101,9 @@ object XtreamStore{
     val state=account.optString("status").takeIf{it.isNotBlank()}.orEmpty()
     throw IllegalStateException(if(state.isBlank()) "Usuário/senha recusados ou conta inativa (auth diferente de 1)." else "A conta foi recusada pelo servidor. Status: $state. Confira usuário, senha e validade.")
    }
+
+   c.getSharedPreferences(PREFS,0).edit().putString("server",base).putString("user",user).putString("pass",pass).apply()
+   onAuthenticated()
 
    // Alguns painéis Xtream não implementam todos os endpoints de categorias.
    // A autenticação válida não deve ser descartada por falha em uma categoria.
@@ -140,6 +143,7 @@ object XtreamStore{
    progress("FILMES",100)
    // Persistir filmes antes de consultar séries evita perder o catálogo quando esse endpoint falha ou demora.
    PlaylistStore.saveEntries(c,"Xtream Codes: "+base,all.toList())
+   onPartialCatalog()
    progress("SÉRIES",5)
    val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
    val series=loadArray(api(base,user,pass,"get_series"),"Séries",errors)
