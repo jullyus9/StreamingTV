@@ -5,7 +5,7 @@ plugins {
 android {
  namespace = "com.neo.player"
  compileSdk = 35
- defaultConfig { applicationId = "com.neo.player"; minSdk = 23; targetSdk = 35; versionCode = 5; versionName = "1.1.3" }
+ defaultConfig { applicationId = "com.neo.player"; minSdk = 23; targetSdk = 35; versionCode = 6; versionName = "1.2.0" }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
 }
