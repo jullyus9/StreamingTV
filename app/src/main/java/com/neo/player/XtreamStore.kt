@@ -109,7 +109,8 @@ object XtreamStore{
    progress("TV AO VIVO",5)
    val liveMap=categoryMap(api(base,user,pass,"get_live_categories"),errors)
    val live=loadArray(api(base,user,pass,"get_live_streams"),"TV ao vivo",errors)
-   progress("TV AO VIVO",85)
+   progress("TV AO VIVO",15)
+   if(live.length()==0)progress("TV AO VIVO",100)
    for(i in 0 until live.length()) {
     val o=live.optJSONObject(i) ?: continue
     val id=o.optString("stream_id")
@@ -117,6 +118,7 @@ object XtreamStore{
     val group=liveMap[o.optString("category_id")].orEmpty()
     val ext=o.optString("container_extension").ifBlank{"ts"}
     all+=MediaEntry(o.optString("name").ifBlank{"Canal"},base+"/live/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"TV ao vivo")
+    if(i%10==0||i==live.length()-1)progress("TV AO VIVO",15+((i+1)*85/live.length()))
    }
 
    progress("TV AO VIVO",100)
@@ -124,13 +126,15 @@ object XtreamStore{
    val vodMap=categoryMap(api(base,user,pass,"get_vod_categories"),errors)
    val vod=loadArray(api(base,user,pass,"get_vod_streams"),"Filmes",errors)
    progress("FILMES",85)
-   val vodItems=(0 until vod.length()).mapNotNull{vod.optJSONObject(it)}.sortedByDescending{it.optString("added").toLongOrNull()?:0L}
-   for(o in vodItems) {
+   val vodItems=(0 until vod.length()).mapNotNull{vod.optJSONObject(it)}
+   if(vodItems.isEmpty())progress("FILMES",100)
+   for((index,o) in vodItems.withIndex()) {
     val id=o.optString("stream_id")
     if(id.isBlank()) continue
     val group=vodMap[o.optString("category_id")].orEmpty()
     val ext=o.optString("container_extension").ifBlank{"mp4"}
     all+=MediaEntry(o.optString("name").ifBlank{"Filme"},base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes",poster=o.optString("stream_icon"),plot=o.optString("plot"),year=o.optString("year"),rating=o.optString("rating"),duration=o.optString("duration"))
+    if(index%8==0||index==vodItems.lastIndex)progress("FILMES",15+((index+1)*85/vodItems.size))
    }
 
    progress("FILMES",100)
@@ -138,12 +142,14 @@ object XtreamStore{
    val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
    val series=loadArray(api(base,user,pass,"get_series"),"Séries",errors)
    progress("SÉRIES",85)
-   val seriesItems=(0 until series.length()).mapNotNull{series.optJSONObject(it)}.sortedByDescending{it.optString("last_modified").toLongOrNull()?:it.optString("releaseDate").toLongOrNull()?:it.optString("added").toLongOrNull()?:0L}
-   for(o in seriesItems) {
+   val seriesItems=(0 until series.length()).mapNotNull{series.optJSONObject(it)}
+   if(seriesItems.isEmpty())progress("SÉRIES",100)
+   for((index,o) in seriesItems.withIndex()) {
     val id=o.optString("series_id")
     if(id.isBlank()) continue
     val group=seriesMap[o.optString("category_id")].orEmpty()
     all+=MediaEntry(o.optString("name").ifBlank{"Série"},"xtream-series://"+id,group,"Séries",poster=o.optString("cover"),backdrop=o.optJSONArray("backdrop_path")?.optString(0).orEmpty(),plot=o.optString("plot"),year=o.optString("releaseDate"),rating=o.optString("rating"))
+    if(index%8==0||index==seriesItems.lastIndex)progress("SÉRIES",15+((index+1)*85/seriesItems.size))
    }
 
    if(all.isEmpty()) {
