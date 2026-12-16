@@ -32,8 +32,8 @@ object XtreamStore{
  }
  private fun request(url:String):String{
   val conn=URL(url).openConnection() as HttpURLConnection
-  conn.connectTimeout=12000;conn.readTimeout=20000;conn.instanceFollowRedirects=true;conn.useCaches=false
-  conn.setRequestProperty("User-Agent","NEO PLAYER/1.1.2")
+  conn.connectTimeout=8000;conn.readTimeout=14000;conn.instanceFollowRedirects=true;conn.useCaches=false
+  conn.setRequestProperty("User-Agent","NEON PLAY/2.1")
   conn.setRequestProperty("Accept","application/json, text/plain, */*")
   return try{
    val code=conn.responseCode
@@ -129,17 +129,20 @@ object XtreamStore{
    val vodItems=(0 until vod.length()).mapNotNull{vod.optJSONObject(it)}
    if(vodItems.isEmpty())progress("FILMES",100)
    for((index,o) in vodItems.withIndex()) {
-    val id=o.optString("stream_id")
+    val id=o.optString("stream_id").ifBlank{o.optString("vod_id")}
     if(id.isBlank()) continue
     val group=vodMap[o.optString("category_id")].orEmpty()
     val ext=o.optString("container_extension").ifBlank{"mp4"}
-    all+=MediaEntry(o.optString("name").ifBlank{"Filme"},base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes",poster=o.optString("stream_icon"),plot=o.optString("plot"),year=o.optString("year"),rating=o.optString("rating"),duration=o.optString("duration"))
+    val poster=o.optString("stream_icon").ifBlank{o.optString("cover")}
+    val plot=o.optString("plot").ifBlank{o.optString("description")}
+    all+=MediaEntry(o.optString("name").ifBlank{"Filme"},base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes",poster=poster,plot=plot,year=o.optString("year"),rating=o.optString("rating"),duration=o.optString("duration"))
     if(index%8==0||index==vodItems.lastIndex)progress("FILMES",15+((index+1)*85/vodItems.size))
    }
 
    progress("FILMES",100)
    // Persistir filmes antes de consultar séries evita perder o catálogo quando esse endpoint falha ou demora.
    PlaylistStore.saveEntries(c,"Xtream Codes: "+base,all.toList())
+   c.getSharedPreferences(PREFS,0).edit().putString("server",base).putString("user",user).putString("pass",pass).apply()
    progress("SÉRIES",5)
    val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
    val series=loadArray(api(base,user,pass,"get_series"),"Séries",errors)
