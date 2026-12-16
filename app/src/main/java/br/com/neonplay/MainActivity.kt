@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
 import android.util.LruCache
 import android.view.Gravity
 import android.view.KeyEvent
@@ -38,7 +39,7 @@ import java.util.concurrent.Executors
 @UnstableApi
 class MainActivity : Activity() {
  private val bg=Color.rgb(5,9,16); private val panel=Color.rgb(13,23,37); private val blue=Color.rgb(0,151,255); private val white=Color.WHITE; private val muted=Color.rgb(157,177,198)
- private val io=Executors.newSingleThreadExecutor(); private val workers=Executors.newFixedThreadPool(2); private val handler=Handler(Looper.getMainLooper())
+ private val io=Executors.newSingleThreadExecutor(); private val workers=Executors.newFixedThreadPool(2); private val imageWorkers=Executors.newFixedThreadPool(3); private val handler=Handler(Looper.getMainLooper())
  private lateinit var prefs:android.content.SharedPreferences
  private var server=""; private var user=""; private var pass=""; private var player:ExoPlayer?=null; private var playerView:PlayerView?=null; private var resumeKey:String?=null
  private var currentType="live"; private var section="Início"; private var selectedCategory=""; private var selectedCategoryName=""; private var liveItems=JSONArray(); private var liveIndex=-1; private var lastLiveChannelId=""; private var isLivePlayback=false; private val cache=ConcurrentHashMap<String,JSONArray>(); private val loading=ConcurrentHashMap.newKeySet<String>(); private val posters=object : LruCache<String,android.graphics.Bitmap>(20*1024*1024) { override fun sizeOf(key:String,value:android.graphics.Bitmap):Int = value.byteCount }; private val imageLoads=ConcurrentHashMap.newKeySet<String>()
@@ -48,7 +49,44 @@ class MainActivity : Activity() {
  private fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
  private fun enc(s:String)=URLEncoder.encode(s,"UTF-8")
  private fun api(a:String,extra:String="")=server+"/player_api.php?username="+enc(user)+"&password="+enc(pass)+(if(a.isNotEmpty())"&action="+enc(a)else"")+extra
- private fun http(u:String):String{val c=URL(u).openConnection() as HttpURLConnection;c.connectTimeout=10000;c.readTimeout=18000;c.setRequestProperty("User-Agent","NeonPlay/3.3");return try{if(c.responseCode !in 200..299)error("HTTP "+c.responseCode);c.inputStream.bufferedReader().use{it.readText()}}finally{c.disconnect()}}
+ private fun http(u:String):String{
+  val c=URL(u).openConnection() as HttpURLConnection
+  c.connectTimeout=10000;c.readTimeout=18000;c.instanceFollowRedirects=true
+  c.setRequestProperty("User-Agent","NeonPlay/3.6")
+  c.setRequestProperty("Accept","application/json, text/plain, */*")
+  return try{
+   val code=c.responseCode
+   val stream=if(code in 200..299)c.inputStream else c.errorStream
+   val body=stream?.use{input->
+    val out=java.io.ByteArrayOutputStream()
+    val buffer=ByteArray(8192);var total=0;var n:Int
+    while(input.read(buffer).also{n=it}!=-1){
+     total+=n
+     if(total>32*1024*1024)throw IllegalStateException("A resposta do servidor ultrapassou o limite de 32 MB.")
+     out.write(buffer,0,n)
+    }
+    String(out.toByteArray(),Charsets.UTF_8)
+   }.orEmpty()
+   if(code !in 200..299)throw IllegalStateException("O servidor respondeu HTTP $code.")
+   if(body.isBlank())throw IllegalStateException("O servidor respondeu vazio.")
+   if(body.trimStart().startsWith("<"))throw IllegalStateException("O servidor retornou uma página HTML em vez de dados Xtream. Confira o endereço e a porta.")
+   body
+  }finally{c.disconnect()}
+ }
+ private fun normalizeServer(value:String):String{
+  var base=value.trim().trimEnd('/')
+  if(base.isBlank())throw IllegalArgumentException("Informe o endereço do servidor.")
+  if(!base.startsWith("http://",true)&&!base.startsWith("https://",true))base="http://$base"
+  if(base.endsWith("/player_api.php",true))base=base.dropLast("/player_api.php".length).trimEnd('/')
+  val parsed=Uri.parse(base)
+  if(parsed.host.isNullOrBlank()||parsed.scheme !in listOf("http","https"))throw IllegalArgumentException("Endereço do servidor inválido.")
+  if(!parsed.query.isNullOrBlank()||!parsed.fragment.isNullOrBlank())throw IllegalArgumentException("Informe somente o endereço base do servidor, sem parâmetros.")
+  return base
+ }
+ private fun isAuthenticated(info:JSONObject?):Boolean{
+  val value=info?.opt("auth")
+  return when(value){is Boolean->value;is Number->value.toInt()==1;else->value?.toString()?.trim()=="1"}
+ }
  private fun bgd(c:Int,r:Int=12,stroke:Int=0)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat();if(stroke!=0)setStroke(dp(1),stroke)}
  private fun root()=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(10),dp(14),dp(10));setBackgroundColor(bg);layoutParams=ViewGroup.LayoutParams(-1,-1)}
  private fun label(s:String,z:Float=16f,c:Int=white,b:Boolean=false)=TextView(this).apply{text=s;textSize=z;setTextColor(c);if(b)setTypeface(null,Typeface.BOLD)}
@@ -56,12 +94,12 @@ class MainActivity : Activity() {
  private fun input(h:String,v:String="",secret:Boolean=false)=EditText(this).apply{hint=h;setText(v);setTextColor(white);setHintTextColor(muted);textSize=15f;setSingleLine(true);setPadding(dp(14),dp(12),dp(14),dp(12));background=bgd(Color.rgb(7,14,23),12,Color.rgb(42,67,91));if(secret)inputType=129}
  private fun splash(){val f=FrameLayout(this).apply{setBackgroundColor(bg)};val center=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER};center.addView(ImageView(this).apply{setImageResource(R.drawable.neon_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(124),dp(124)));center.addView(label("NEON PLAY",30f,white,true).apply{gravity=Gravity.CENTER;letterSpacing=.16f},LinearLayout.LayoutParams(-2,-2).apply{topMargin=dp(16)});center.addView(label("ENTRETENIMENTO EM UM SÓ LUGAR",10f,muted,true).apply{gravity=Gravity.CENTER;letterSpacing=.12f},LinearLayout.LayoutParams(-2,-2).apply{topMargin=dp(8)});f.addView(center,FrameLayout.LayoutParams(-1,-1));setContentView(f)}
  private fun login(msg:String=""){val r=root().apply{gravity=Gravity.CENTER};val card=LinearLayout(this).apply{orientation=1;setPadding(dp(22),dp(24),dp(22),dp(24));background=bgd(panel,22,Color.rgb(30,65,98))};card.addView(ImageView(this).apply{setImageResource(R.drawable.neon_logo)},LinearLayout.LayoutParams(dp(66),dp(66)));card.addView(label("NEON PLAY",27f,white,true));card.addView(label("Conecte-se para acessar seu conteúdo",14f,muted).apply{setPadding(0,dp(5),0,dp(18))});card.addView(label("ENDEREÇO DO SERVIDOR",11f,muted,true));val s=input("https://servidor:porta",server);val u=input("Seu usuário",user);val p=input("Sua senha",pass,true);listOf(s,u,p).forEach{card.addView(it,LinearLayout.LayoutParams(-1,dp(52)).apply{topMargin=dp(10)})};if(msg.isNotBlank())card.addView(label(msg,12f,Color.rgb(255,130,130)));card.addView(btn("CONECTAR AO NEON PLAY"){server=s.text.toString().trim().trimEnd('/');user=u.text.toString().trim();pass=p.text.toString();if(server.isBlank()||user.isBlank()||pass.isBlank())login("Preencha os três campos.")else connect(false)},LinearLayout.LayoutParams(-1,dp(52)).apply{topMargin=dp(18)});card.addView(label("Acesso salvo neste aparelho para as próximas conexões.",11f,muted).apply{gravity=Gravity.CENTER;setPadding(0,dp(14),0,0)});r.addView(card,LinearLayout.LayoutParams(-1,-2).apply{width=dp(460);gravity=Gravity.CENTER});setContentView(r);s.requestFocus()}
- private fun connect(auto:Boolean){if(auto)splash();io.execute{try{val info=JSONObject(http(api(""))).optJSONObject("user_info");if(info==null||info.optInt("auth",0)!=1)error("Acesso não autorizado.");prefs.edit().putString("server",server).putString("user",user).putString("pass",pass).apply();runOnUiThread{cache.clear();loading.clear();home()}}catch(e:Exception){runOnUiThread{login(if(auto)"Não foi possível reconectar. Entre novamente." else e.message?:"Falha na conexão.")}}}}
+ private fun connect(auto:Boolean){if(auto)splash();io.execute{try{server=normalizeServer(server);val info=JSONObject(http(api(""))).optJSONObject("user_info");if(!isAuthenticated(info))error("Acesso não autorizado. Confira usuário, senha e validade da conta.");prefs.edit().putString("server",server).putString("user",user).putString("pass",pass).apply();runOnUiThread{cache.clear();loading.clear();home()}}catch(e:Exception){runOnUiThread{login(if(auto)"Não foi possível reconectar. Entre novamente." else e.message?:"Falha na conexão.")}}}}
  private fun endpoint(t:String)=when(t){"live"->"get_live_categories";"series"->"get_series_categories";else->"get_vod_categories"}
  private fun streamEndpoint(t:String)=when(t){"live"->"get_live_streams";"series"->"get_series";else->"get_vod_streams"}
  private fun ckey(t:String,id:String)="items:$t:$id"
- private fun loadCategories(t:String,done:(JSONArray)->Unit){val k="cats:$t";cache[k]?.let{done(it);return};if(!loading.add(k)){handler.postDelayed({loadCategories(t,done)},180);return};workers.execute{try{val a=JSONArray(http(api(endpoint(t))));cache[k]=a;runOnUiThread{done(a)}}catch(_:Exception){runOnUiThread{Toast.makeText(this,"Não foi possível carregar as categorias. Verifique o servidor e tente novamente.",Toast.LENGTH_LONG).show();done(JSONArray())}}finally{loading.remove(k)}}}
- private fun loadItems(t:String,id:String,done:(JSONArray)->Unit){val k=ckey(t,id);cache[k]?.let{done(it);return};if(!loading.add(k)){handler.postDelayed({loadItems(t,id,done)},180);return};workers.execute{try{val extra=if(id.isBlank())"" else "&category_id="+enc(id);val a=JSONArray(http(api(streamEndpoint(t),extra)));cache[k]=a;runOnUiThread{done(a)}}catch(_:Exception){runOnUiThread{Toast.makeText(this,"Falha ao carregar conteúdo. Verifique sua conexão e tente novamente.",Toast.LENGTH_LONG).show();done(JSONArray())}}finally{loading.remove(k)}}}
+ private fun loadCategories(t:String,done:(JSONArray)->Unit){val k="cats:$t";cache[k]?.let{done(it);return};if(!loading.add(k)){handler.postDelayed({loadCategories(t,done)},180);return};workers.execute{try{val a=JSONArray(http(api(endpoint(t))));cache[k]=a;runOnUiThread{done(a)}}catch(e:Exception){runOnUiThread{Toast.makeText(this,"Falha ao carregar categorias: "+(e.message?:"erro desconhecido"),Toast.LENGTH_LONG).show();done(JSONArray())}}finally{loading.remove(k)}}}
+ private fun loadItems(t:String,id:String,done:(JSONArray)->Unit){val k=ckey(t,id);cache[k]?.let{done(it);return};if(!loading.add(k)){handler.postDelayed({loadItems(t,id,done)},180);return};workers.execute{try{val extra=if(id.isBlank())"" else "&category_id="+enc(id);val a=JSONArray(http(api(streamEndpoint(t),extra)));cache[k]=a;runOnUiThread{done(a)}}catch(e:Exception){runOnUiThread{Toast.makeText(this,"Falha ao carregar conteúdo: "+(e.message?:"erro desconhecido"),Toast.LENGTH_LONG).show();done(JSONArray())}}finally{loading.remove(k)}}}
  private fun topBar():LinearLayout{val bar=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(3),dp(2),dp(3),dp(5))};bar.addView(ImageView(this).apply{setImageResource(R.drawable.neon_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(38),dp(38)));bar.addView(label("NEON PLAY",18f,white,true),LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=dp(8)});bar.addView(btn("⚙"){settings()},LinearLayout.LayoutParams(dp(42),dp(38)));return bar}
  private fun topNavigation():LinearLayout{
   val nav=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(2),dp(3),dp(2),dp(8))}
@@ -100,16 +138,52 @@ class MainActivity : Activity() {
  private fun showBrowser(sec:Sec){val t=typeFor(sec);val r=root();r.addView(topBar());r.addView(topNavigation());val body=LinearLayout(this).apply{orientation=0};val catScroll=ScrollView(this).apply{isFillViewport=true};val catList=LinearLayout(this).apply{orientation=1};catScroll.addView(catList);val right=FrameLayout(this);val leftWidth=if(resources.configuration.smallestScreenWidthDp<400)dp(118)else dp(170);body.addView(catScroll,LinearLayout.LayoutParams(leftWidth,-1));body.addView(right,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(10)});r.addView(body,LinearLayout.LayoutParams(-1,0,1f));setContentView(r);right.addView(label("Escolha uma categoria à esquerda",14f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1))
   loadCategories(t){cats->catList.removeAllViews();if(cats.length()==0){catList.addView(label("Nenhuma categoria encontrada. Toque em voltar e tente novamente.",12f,muted));return@loadCategories};var first:JSONObject?=null;for(i in 0 until cats.length()){val c=cats.optJSONObject(i)?:continue;val id=c.optString("category_id");val name=c.optString("category_name","Categoria");if(first==null)first=c;val categoryButton=btn(name){selectedCategory=id;selectedCategoryName=name;for(j in 0 until catList.childCount){val v=catList.getChildAt(j);if(v is TextView)v.background=bgd(if(v.tag==id)Color.rgb(0,75,132)else Color.rgb(18,34,52),10,if(v.tag==id)blue else Color.rgb(35,57,79))};showCategoryContents(sec,t,id,name,right)};categoryButton.tag=id;catList.addView(categoryButton,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(7)})};val chosen=(0 until cats.length()).mapNotNull{cats.optJSONObject(it)}.firstOrNull{it.optString("category_id")==selectedCategory}?:first!!;selectedCategory=chosen.optString("category_id");selectedCategoryName=chosen.optString("category_name","Categoria");for(j in 0 until catList.childCount){val v=catList.getChildAt(j);if(v is TextView)v.background=bgd(if(v.tag==selectedCategory)Color.rgb(0,75,132)else Color.rgb(18,34,52),10,if(v.tag==selectedCategory)blue else Color.rgb(35,57,79))};showCategoryContents(sec,t,selectedCategory,selectedCategoryName,right)}
  }
- private fun showCategoryContents(sec:Sec,t:String,id:String,name:String,right:FrameLayout){right.removeAllViews();right.addView(label("Carregando $name...",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1));loadItems(t,id){items->if(section!=sec.name||selectedCategory!=id)return@loadItems;right.removeAllViews();if(t=="live"){liveItems=items;val list=LinearLayout(this).apply{orientation=1};val scroll=ScrollView(this);scroll.addView(list);right.addView(scroll,FrameLayout.LayoutParams(-1,-1));var focusView:View?=null;for(i in 0 until items.length()){val obj=items.optJSONObject(i)?:continue;val channelId=obj.optString("stream_id");val channel=btn("▶   "+obj.optString("name","Canal")){liveIndex=i;lastLiveChannelId=channelId;play(obj,"live")};list.addView(channel,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(6)});if(channelId==lastLiveChannelId)focusView=channel};if(items.length()==0)list.addView(label("Nenhum canal nesta categoria.",13f,muted));if(focusView!=null){focusView?.requestFocus();scroll.post{val y=focusView?.top?:0;scroll.scrollTo(0,y)}}}else{val scroll=ScrollView(this);val grid=GridLayout(this).apply{columnCount=if(resources.configuration.smallestScreenWidthDp<400)3 else 5};scroll.addView(grid);right.addView(scroll,FrameLayout.LayoutParams(-1,-1));for(i in 0 until items.length()){val obj=items.optJSONObject(i)?:continue;if(!matchesContent(obj,sec.type))continue;grid.addView(posterCard(obj,t),GridLayout.LayoutParams().apply{width=0;columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);setMargins(dp(3),dp(3),dp(3),dp(8))})}}}}
+ private fun showCategoryContents(sec:Sec,t:String,id:String,name:String,right:FrameLayout){
+  right.removeAllViews()
+  right.addView(label("Carregando $name...",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1))
+  loadItems(t,id){items->
+   if(section!=sec.name||selectedCategory!=id)return@loadItems
+   right.removeAllViews()
+   if(t=="live"){
+    liveItems=items
+    val list=ListView(this).apply{dividerHeight=dp(5);adapter=object:BaseAdapter(){
+     override fun getCount()=items.length()
+     override fun getItem(position:Int):Any=items.optJSONObject(position)?:JSONObject()
+     override fun getItemId(position:Int)=position.toLong()
+     override fun getView(position:Int,convertView:View?,parent:ViewGroup?):View{
+      val obj=items.optJSONObject(position)?:JSONObject()
+      return btn("▶   "+obj.optString("name","Canal")){liveIndex=position;lastLiveChannelId=obj.optString("stream_id");play(obj,"live")}
+     }
+    }}
+    right.addView(list,FrameLayout.LayoutParams(-1,-1))
+    if(items.length()==0)right.addView(label("Nenhum canal nesta categoria.",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1))
+   }else{
+    val visibleItems=ArrayList<JSONObject>()
+    for(i in 0 until items.length()){val obj=items.optJSONObject(i)?:continue;if(matchesContent(obj,sec.type))visibleItems.add(obj)}
+    if(visibleItems.isEmpty()){right.addView(label("Nenhum conteúdo encontrado nesta categoria.",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1));return@loadItems}
+    val grid=GridView(this).apply{
+     numColumns=if(resources.configuration.smallestScreenWidthDp<400)3 else 5
+     verticalSpacing=dp(8);horizontalSpacing=dp(5);stretchMode=GridView.STRETCH_COLUMN_WIDTH
+     adapter=object:BaseAdapter(){
+      override fun getCount()=visibleItems.size
+      override fun getItem(position:Int):Any=visibleItems[position]
+      override fun getItemId(position:Int)=visibleItems[position].optString("stream_id",position.toString()).hashCode().toLong()
+      override fun getView(position:Int,convertView:View?,parent:ViewGroup?):View=posterCard(visibleItems[position],t)
+     }
+    }
+    right.addView(grid,FrameLayout.LayoutParams(-1,-1))
+   }
+  }
+ }
  private fun matchesContent(o:JSONObject,t:String):Boolean=true
- private fun posterCard(o:JSONObject,t:String,showTitle:Boolean=true,direct:Boolean=false):View{val card=LinearLayout(this).apply{orientation=1;setPadding(dp(4),dp(4),dp(4),dp(6));background=bgd(Color.rgb(10,20,32),12,Color.rgb(38,67,94));isFocusable=true;isClickable=true};val image=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;background=bgd(Color.rgb(20,39,57),9,Color.rgb(48,83,112));clipToOutline=true;contentDescription=if(showTitle)o.optString("name","Conteúdo") else "Destaque"};card.addView(image,LinearLayout.LayoutParams(-1,dp(if(showTitle)106 else 112)));if(showTitle)card.addView(label(o.optString("name","Sem título"),10f,white,true).apply{maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(2),dp(5),dp(2),dp(2))});card.setOnFocusChangeListener{v,focused->v.background=bgd(Color.rgb(10,20,32),12,if(focused)blue else Color.rgb(38,67,94))};card.setOnClickListener{if(direct&&t=="movie")play(o,t)else showDetails(o,t)};loadPoster(o,image,if(showTitle)280 else 240,if(showTitle)400 else 340);return card}
+ private fun posterCard(o:JSONObject,t:String,showTitle:Boolean=true,direct:Boolean=false):View{val card=LinearLayout(this).apply{orientation=1;setPadding(dp(4),dp(4),dp(4),dp(6));background=bgd(Color.rgb(10,20,32),12,Color.rgb(38,67,94));isFocusable=true;isClickable=true};val image=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;background=bgd(Color.rgb(20,39,57),9,Color.rgb(48,83,112));clipToOutline=true;contentDescription=if(showTitle)o.optString("name","Conteúdo") else "Destaque"};card.addView(image,LinearLayout.LayoutParams(-1,dp(if(showTitle)106 else 112)));if(showTitle)card.addView(label(o.optString("name","Sem título"),10f,white,true).apply{maxLines=Int.MAX_VALUE;ellipsize=null;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(2),dp(5),dp(2),dp(2))});card.setOnFocusChangeListener{v,focused->v.background=bgd(Color.rgb(10,20,32),12,if(focused)blue else Color.rgb(38,67,94))};card.setOnClickListener{if(direct&&t=="movie")play(o,t)else showDetails(o,t)};loadPoster(o,image,if(showTitle)280 else 240,if(showTitle)400 else 340);return card}
  private fun loadPoster(o:JSONObject,image:ImageView,maxWidth:Int=280,maxHeight:Int=400){
   val url=o.optString("stream_icon").ifBlank{o.optString("cover")}.ifBlank{o.optString("movie_image")}
   if(url.isBlank())return
   val cacheKey="$url#$maxWidth"
   synchronized(posters){posters.get(cacheKey)?.let{image.setImageBitmap(it);return}}
   if(!imageLoads.add(cacheKey))return
-  workers.execute{
+  imageWorkers.execute{
    var connection:HttpURLConnection?=null
    try{
     connection=URL(url).openConnection() as HttpURLConnection
@@ -145,5 +219,5 @@ class MainActivity : Activity() {
  private fun zapLive(delta:Int){if(!isLivePlayback||liveItems.length()==0)return;var next=liveIndex+delta;if(next<0)next=liveItems.length()-1;if(next>=liveItems.length())next=0;val item=liveItems.optJSONObject(next)?:return;liveIndex=next;lastLiveChannelId=item.optString("stream_id");val id=lastLiveChannelId;val url=server+"/live/"+enc(user)+"/"+enc(pass)+"/"+id+".ts";openPlayer(url,item.optString("name","Canal"),"",0L)}
  override fun onKeyDown(code:Int,event:KeyEvent?):Boolean{if(player!=null&&isLivePlayback){if(code==KeyEvent.KEYCODE_DPAD_UP){zapLive(-1);return true};if(code==KeyEvent.KEYCODE_DPAD_DOWN){zapLive(1);return true}};if(code==KeyEvent.KEYCODE_BACK){if(player!=null){releasePlayer();if(section=="Início")home()else showBrowser(sections.first{it.name==section});return true};if(section!="Início"){home();return true}};return super.onKeyDown(code,event)}
  override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(level>=TRIM_MEMORY_RUNNING_LOW){synchronized(posters){posters.evictAll()};if(level>=TRIM_MEMORY_BACKGROUND){cache.clear()}}}
- override fun onDestroy(){releasePlayer();synchronized(posters){posters.evictAll()};io.shutdownNow();workers.shutdownNow();super.onDestroy()}
+ override fun onDestroy(){releasePlayer();synchronized(posters){posters.evictAll()};io.shutdownNow();workers.shutdownNow();imageWorkers.shutdownNow();super.onDestroy()}
 }
