@@ -1,17 +1,18 @@
-# Neon Play 1.5
+# Neon Play 1.6
 
-Reformulação visual para TV Box e Smart TV, mantendo a conexão Xtream Codes e o player Media3.
+Código-fonte completo do aplicativo Android Neon Play 1.6.
 
-## Interface
-- Tela inicial cinematográfica com banner alternando entre até três filmes e três séries retornados pelo servidor.
-- Navegação superior: Início, TV ao vivo, Filmes e Séries.
-- Categorias laterais exibidas somente dentro das áreas de conteúdo.
-- Catálogo com capas, foco visual para controle remoto e tela de detalhes com imagem, metadados, sinopse e ação principal.
-- Séries com seleção de temporadas e lista de episódios.
-- Retorno da tela de detalhes para a navegação principal.
+## Código-fonte
+- Projeto Android Kotlin: `app/src/main/java/com/neo/player/`
+- Recursos e identidade visual: `app/src/main/res/`
+- Manifesto Android: `app/src/main/AndroidManifest.xml`
+- Configuração de compilação: `app/build.gradle.kts`
+- Versão: `VERSION`
 
-## Dados e imagens
-O aplicativo utiliza os campos de capa, backdrop, sinopse, ano e classificação fornecidos pela API Xtream. Se o provedor não enviar esses campos, a interface informa que a sinopse não foi fornecida e a imagem pode ficar sem preenchimento. Os banners usam os três primeiros filmes e as três primeiras séries retornados pelo catálogo; não há métrica de popularidade no endpoint usado, portanto não se afirma que sejam os mais acessados.
+## Compilação do APK
+O GitHub Actions compila o APK de depuração e executa os testes unitários a cada atualização desta branch. Abra a aba **Actions**, selecione **Neon Play 1.6 - Build APK** e baixe o artefato `neon-play-1.6-apk` quando a execução terminar com sucesso.
 
-## Build
-GitHub Actions executa testes e gera o APK Debug em cada push para main. O artefato fica na aba Actions por 90 dias.
+## Branch de desenvolvimento
+`neon-play-1.6`
+
+Esta branch foi criada a partir do backup `backup/neon-play-1.5-source`.
