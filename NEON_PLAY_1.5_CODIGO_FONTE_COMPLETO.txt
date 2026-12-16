@@ -1,0 +1,444 @@
+NEON PLAY 1.5 — CÓDIGO-FONTE COMPLETO
+Branch: neon-play-1.5-redesign
+Projeto Android completo. Cada seção abaixo contém o conteúdo integral do arquivo indicado.
+
+
+
+========== FILE: settings.gradle.kts ==========
+
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+rootProject.name = "NeoPlayer"
+include(":app")
+
+========== FILE: build.gradle.kts ==========
+
+plugins {
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+}
+
+========== FILE: gradle.properties ==========
+
+org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+org.gradle.parallel=true
+
+========== FILE: app/build.gradle.kts ==========
+
+plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+android {
+ namespace = "com.neo.player"; compileSdk = 35
+ defaultConfig { applicationId = "com.neo.player"; minSdk = 23; targetSdk = 35; versionCode = 7; versionName = "1.5" }
+ compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+ kotlinOptions { jvmTarget = "17" }
+}
+dependencies {
+ implementation("androidx.core:core-ktx:1.15.0")
+ implementation("androidx.media3:media3-exoplayer:1.5.1")
+ implementation("androidx.media3:media3-ui:1.5.1")
+ testImplementation("junit:junit:4.13.2")
+}
+
+========== FILE: app/src/main/AndroidManifest.xml ==========
+
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-feature android:name="android.software.leanback" android:required="false"/>
+<uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+<application android:icon="@drawable/neo_logo" android:label="Neon Play 1.5" android:theme="@android:style/Theme.Material.NoActionBar" android:usesCleartextTraffic="true" android:supportsRtl="true">
+<activity android:name=".PlayerActivity" android:screenOrientation="landscape" android:exported="false"/>
+<activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter></activity>
+</application></manifest>
+
+========== FILE: app/src/main/java/com/neo/player/MainActivity.kt ==========
+
+package com.neo.player
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.widget.*
+import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
+
+class MainActivity : Activity() {
+ private val bg=Color.rgb(5,10,18); private val panel=Color.rgb(15,26,40); private val blue=Color.rgb(0,166,255); private val muted=Color.rgb(155,174,195)
+ private val handler=Handler(Looper.getMainLooper()); private val cache=ConcurrentHashMap<String,android.graphics.Bitmap>()
+ private var tab="INÍCIO"; private var category=""; private var selected:MediaEntry?=null; private var details=false
+ private var hero=listOf<MediaEntry>(); private var heroIndex=0; private var heroImage:ImageView?=null; private var heroTitle:TextView?=null
+ private var episodes=listOf<MediaEntry>(); private var busy=false; private var savedCategory=""; private var savedIndex=0
+ private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
+ private fun shape(c:Int,s:Int=Color.TRANSPARENT,r:Int=13)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat();if(s!=Color.TRANSPARENT)setStroke(dp(2),s)}
+ private fun label(t:String,size:Float=14f,color:Int=Color.WHITE,bold:Boolean=false)=TextView(this).apply{text=t;textSize=size;setTextColor(color);if(bold)typeface=android.graphics.Typeface.DEFAULT_BOLD}
+ private fun btn(t:String,active:Boolean=false,h:Int=46,click:()->Unit)=label(t,14f,if(active)Color.WHITE else muted,true).apply{gravity=Gravity.CENTER;isFocusable=true;isClickable=true;background=shape(if(active)Color.rgb(0,75,125) else panel,if(active)blue else Color.TRANSPARENT);setPadding(dp(12),dp(7),dp(12),dp(7));setOnFocusChangeListener{v,f->v.background=shape(if(f||active)Color.rgb(0,76,125) else panel,if(f)blue else Color.TRANSPARENT);v.scaleX=if(f)1.03f else 1f;v.scaleY=if(f)1.03f else 1f};setOnClickListener{click()}}
+ override fun onCreate(b:Bundle?){super.onCreate(b);window.statusBarColor=bg;window.navigationBarColor=bg;showSplash();val(s,u,p)=XtreamStore.credentials(this);if(s.isNotBlank()&&u.isNotBlank()&&p.isNotBlank())connect(s,u,p)else showHome()}
+ private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 1.5",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
+ private fun showHome(){
+  details=false;val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(26),dp(14),dp(26),dp(14))}
+  val head=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL}
+  head.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(100),dp(58)))
+  val nav=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(22),0,0,0)}
+  listOf("INÍCIO","TV AO VIVO","FILMES","SÉRIES").forEach{t->nav.addView(btn(t,tab==t){tab=t;showHome()},LinearLayout.LayoutParams(dp(if(t=="TV AO VIVO")150 else 120),dp(44)).apply{marginEnd=dp(9)})}
+  head.addView(nav,LinearLayout.LayoutParams(0,dp(56),1f));head.addView(btn("⚙",false){settings()},LinearLayout.LayoutParams(dp(48),dp(44)));root.addView(head,LinearLayout.LayoutParams(-1,dp(62)))
+  val source=label("Seu entretenimento em um só lugar",11f,muted);root.addView(source,LinearLayout.LayoutParams(-1,dp(25)))
+  val host=FrameLayout(this);root.addView(host,LinearLayout.LayoutParams(-1,0,1f));setContentView(root)
+  if(tab=="INÍCIO")dashboard(host) else catalog(host)
+ }
+ private val rotate=object:Runnable{override fun run(){if(tab=="INÍCIO"&&!details&&hero.isNotEmpty()){heroIndex=(heroIndex+1)%hero.size;showHero();handler.postDelayed(this,6500)}}}
+ private fun dashboard(host:FrameLayout){
+  val sc=ScrollView(this);val page=LinearLayout(this).apply{orientation=1;setPadding(0,dp(8),0,dp(16))};sc.addView(page);host.addView(sc)
+  val all=PlaylistStore.items(this);val movies=all.filter{it.category=="Filmes"};val shows=all.filter{it.category=="Séries"}
+  hero=(movies.take(3)+shows.take(3));heroIndex=0
+  if(hero.isNotEmpty()){
+   val banner=FrameLayout(this).apply{background=shape(panel,Color.rgb(28,52,75),18);clipToOutline=true}
+   heroImage=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;alpha=.65f};banner.addView(heroImage,FrameLayout.LayoutParams(-1,-1))
+   banner.addView(View(this).apply{background=GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,intArrayOf(bg,0x55203040,Color.TRANSPARENT))},FrameLayout.LayoutParams(-1,-1))
+   val copy=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(34),dp(18),dp(20),dp(18))}
+   copy.addView(label("DESTAQUES",11f,blue,true));heroTitle=label("",27f,Color.WHITE,true);copy.addView(heroTitle,LinearLayout.LayoutParams(dp(560),-2).apply{topMargin=dp(8)})
+   copy.addView(label("Filmes e séries em destaque",13f,Color.LTGRAY),LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(8)})
+   copy.addView(btn("VER DETALHES  ›",true){hero.getOrNull(heroIndex)?.let{openDetails(it)}},LinearLayout.LayoutParams(dp(190),dp(46)).apply{topMargin=dp(16)})
+   banner.addView(copy,FrameLayout.LayoutParams(-1,-1));page.addView(banner,LinearLayout.LayoutParams(-1,dp(285)));showHero();handler.removeCallbacks(rotate);handler.postDelayed(rotate,6500)
+  }else{page.addView(label("Bem-vindo ao Neon Play",26f,Color.WHITE,true));page.addView(btn("CONECTAR AO SERVIDOR",true){settings()},LinearLayout.LayoutParams(dp(240),dp(48)))}
+  posterRow(page,"FILMES EM DESTAQUE",movies.take(3));posterRow(page,"SÉRIES EM DESTAQUE",shows.take(3))
+ }
+ private fun showHero(){val item=hero.getOrNull(heroIndex)?:return;heroTitle?.text=item.name;image(item.backdrop.ifBlank{item.poster},heroImage)}
+ private fun posterRow(parent:LinearLayout,title:String,items:List<MediaEntry>){if(items.isEmpty())return;parent.addView(label(title,12f,blue,true),LinearLayout.LayoutParams(-1,dp(34)).apply{topMargin=dp(17)});val row=LinearLayout(this).apply{orientation=0};items.forEach{e->val card=LinearLayout(this).apply{orientation=1;background=shape(panel);isFocusable=true;setPadding(dp(6),dp(6),dp(6),dp(8))};val im=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP};image(e.poster,im);card.addView(im,LinearLayout.LayoutParams(dp(174),dp(112)));card.addView(label(e.name,12f,Color.WHITE,true).apply{maxLines=2;setPadding(dp(4),dp(7),dp(4),0)});card.setOnClickListener{openDetails(e)};card.setOnFocusChangeListener{v,f->v.background=shape(if(f)Color.rgb(12,48,75) else panel,if(f)blue else Color.TRANSPARENT)};row.addView(card,LinearLayout.LayoutParams(dp(190),dp(170)).apply{marginEnd=dp(12)})};parent.addView(row)}
+ private fun catalog(host:FrameLayout){
+  val all=PlaylistStore.items(this);val type=when(tab){"TV AO VIVO"->"TV ao vivo";"FILMES"->"Filmes";else->"Séries"};val entries=all.filter{it.category==type};val groups=entries.map{it.group.ifBlank{"Todos"}}.distinct().sorted();if(category !in groups)category=groups.firstOrNull().orEmpty()
+  val body=LinearLayout(this).apply{orientation=0};val side=ScrollView(this);val cats=LinearLayout(this).apply{orientation=1;setPadding(0,dp(4),dp(12),0)}
+  groups.forEach{g->cats.addView(btn(g,g==category,48){category=g;savedCategory=g;showHome()},LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(7)})};side.addView(cats);body.addView(side,LinearLayout.LayoutParams(dp(225),-1))
+  val sc=ScrollView(this);val list=LinearLayout(this).apply{orientation=1;setPadding(dp(10),dp(4),0,0)};val filtered=entries.filter{it.group.ifBlank{"Todos"}==category}
+  filtered.forEachIndexed{index,e->val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;background=shape(panel);isFocusable=true;setPadding(dp(10),dp(6),dp(12),dp(6))}
+   if(type!="TV ao vivo"){val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP};image(e.poster,poster);row.addView(poster,LinearLayout.LayoutParams(dp(72),dp(86)))}
+   row.addView(label(e.name,14f,Color.WHITE,true).apply{setPadding(dp(12),0,0,0);maxLines=2},LinearLayout.LayoutParams(0,-2,1f))
+   row.setOnClickListener{savedIndex=index;if(type=="TV ao vivo")play(e,all)else openDetails(e)}
+   row.setOnFocusChangeListener{v,f->v.background=shape(if(f)Color.rgb(12,48,75) else panel,if(f)blue else Color.TRANSPARENT)}
+   list.addView(row,LinearLayout.LayoutParams(-1,dp(if(type=="TV ao vivo")58 else 100)).apply{bottomMargin=dp(7)})}
+  if(filtered.isEmpty())list.addView(label("Nenhum conteúdo encontrado nesta categoria.",15f,muted))
+  sc.addView(list);body.addView(sc,LinearLayout.LayoutParams(0,-1,1f));host.addView(body)
+  if(savedIndex in 0 until list.childCount)list.getChildAt(savedIndex).requestFocus()else if(cats.childCount>0)cats.getChildAt(groups.indexOf(category).coerceAtLeast(0)).requestFocus()
+ }
+ private fun openDetails(e:MediaEntry){
+  handler.removeCallbacks(rotate);selected=e;details=true
+  val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(28),dp(22),dp(28),dp(20))}
+  val frame=FrameLayout(this).apply{background=shape(panel,Color.rgb(27,52,76),18);clipToOutline=true};val back=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;alpha=.6f};image(e.backdrop.ifBlank{e.poster},back);frame.addView(back,FrameLayout.LayoutParams(-1,-1))
+  val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(28),dp(18),dp(28),dp(18))}
+  val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP};image(e.poster,poster);row.addView(poster,LinearLayout.LayoutParams(dp(190),dp(260)))
+  val info=LinearLayout(this).apply{orientation=1;setPadding(dp(26),0,0,0)}
+  info.addView(label(e.name,27f,Color.WHITE,true));val meta=listOf(e.year,e.rating,e.duration).filter{it.isNotBlank()}.joinToString("  •  ");if(meta.isNotBlank())info.addView(label(meta,12f,blue))
+  info.addView(label(e.plot.ifBlank{"Sinopse não fornecida pelo servidor."},14f,Color.LTGRAY).apply{maxLines=5;setPadding(0,dp(12),0,dp(8))})
+  info.addView(btn(if(e.category=="Séries")"VER TEMPORADAS" else "▶  PLAY",true,50){if(e.category=="Séries")loadEpisodes(e)else play(e,PlaylistStore.items(this@MainActivity))},LinearLayout.LayoutParams(dp(220),dp(50)))
+  info.addView(btn("‹  VOLTAR",false,44){showHome()},LinearLayout.LayoutParams(dp(220),dp(44)).apply{topMargin=dp(10)})
+  row.addView(info,LinearLayout.LayoutParams(0,-1,1f));frame.addView(row,FrameLayout.LayoutParams(-1,-1));root.addView(frame,LinearLayout.LayoutParams(-1,0,1f));setContentView(root)
+ }
+ private fun loadEpisodes(e:MediaEntry){XtreamStore.episodes(this,e.url.substringAfter("xtream-series://")){ok,list,msg->runOnUiThread{if(!ok){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();return@runOnUiThread};episodes=list;val seasons=list.map{it.season.ifBlank{it.group.removePrefix("Temporada ")}}.distinct().sortedBy{it.toIntOrNull()?:0};showSeason(e,seasons,seasons.firstOrNull().orEmpty())}}}
+ private fun showSeason(series:MediaEntry,seasons:List<String>,season:String){
+  val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(28),dp(22),dp(28),dp(18))};root.addView(label(series.name,25f,Color.WHITE,true));root.addView(label("TEMPORADAS",11f,blue,true).apply{setPadding(0,dp(12),0,dp(8))})
+  val chips=LinearLayout(this).apply{orientation=0};seasons.forEach{s->chips.addView(btn("Temporada "+s,s==season,44){showSeason(series,seasons,s)},LinearLayout.LayoutParams(-2,dp(44)).apply{marginEnd=dp(9)})};root.addView(chips)
+  root.addView(label("EPISÓDIOS",11f,blue,true).apply{setPadding(0,dp(14),0,dp(8))});val sc=ScrollView(this);val list=LinearLayout(this).apply{orientation=1}
+  episodes.filter{(it.season.ifBlank{it.group.removePrefix("Temporada ")})==season}.forEachIndexed{i,ep->val title=ep.name.substringAfter(" • ",ep.name).take(65);list.addView(btn("EPISÓDIO "+(i+1).toString().padStart(2,'0')+"  •  "+title,false,50){play(ep,PlaylistStore.items(this@MainActivity)},LinearLayout.LayoutParams(-1,dp(50)).apply{bottomMargin=dp(7)})}
+  sc.addView(list);root.addView(sc,LinearLayout.LayoutParams(-1,0,1f));root.addView(btn("‹  VOLTAR À SÉRIE",false){openDetails(series)},LinearLayout.LayoutParams(dp(230),dp(44)));setContentView(root)
+ }
+ private fun image(url:String,target:ImageView?){if(url.isBlank()||target==null)return;target.tag=url;cache[url]?.let{target.setImageBitmap(it);return};Thread{try{val bmp=URL(url).openStream().use{BitmapFactory.decodeStream(it)}?:return@Thread;cache[url]=bmp;runOnUiThread{if(target.tag==url)target.setImageBitmap(bmp)}}catch(_:Exception){}}.start()}
+ private fun play(e:MediaEntry,all:List<MediaEntry>){val live=all.filter{it.category=="TV ao vivo"};val idx=live.indexOfFirst{it.url==e.url}.coerceAtLeast(0);startActivity(Intent(this,PlayerActivity::class.java).apply{putExtra("name",e.name);putExtra("url",e.url);putExtra("category",e.category);putExtra("resume",ProgressStore.get(this@MainActivity,e.url));putStringArrayListExtra("live_urls",ArrayList(live.map{it.url}));putStringArrayListExtra("live_names",ArrayList(live.map{it.name}));putExtra("live_index",idx)})}
+ private fun connect(s:String,u:String,p:String){if(busy)return;busy=true;XtreamStore.load(this,s,u,p){ok,msg->runOnUiThread{busy=false;showHome();Toast.makeText(this,msg,Toast.LENGTH_LONG).show();if(!ok)settings(s,u,p)}}}
+ private fun settings(s0:String="",u0:String="",p0:String=""){val(savedS,savedU,savedP)=XtreamStore.credentials(this);val s=EditText(this).apply{hint="http://servidor:porta";setSingleLine();setText(s0.ifBlank{savedS.ifBlank{XtreamServerConfig.TEMPORARY_SERVER}})};val u=EditText(this).apply{hint="Usuário";setSingleLine();setText(u0.ifBlank{savedU})};val p=EditText(this).apply{hint="Senha";setSingleLine();setText(p0.ifBlank{savedP});inputType=129};val box=LinearLayout(this).apply{orientation=1;setPadding(dp(20),dp(8),dp(20),0);addView(s);addView(u);addView(p)};AlertDialog.Builder(this).setTitle("Conectar ao servidor").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Conectar"){_,_->connect(s.text.toString().trim(),u.text.toString().trim(),p.text.toString())}.show()}
+ override fun onBackPressed(){if(details){showHome();return};if(tab!="INÍCIO"){tab="INÍCIO";showHome();return};super.onBackPressed()}
+ override fun onPause(){handler.removeCallbacks(rotate);super.onPause()}
+ override fun onResume(){super.onResume();if(tab=="INÍCIO"&&!details&&hero.isNotEmpty())handler.postDelayed(rotate,6500)}
+}
+
+========== FILE: app/src/main/java/com/neo/player/MediaEntry.kt ==========
+
+package com.neo.player
+data class MediaEntry(val name:String,val url:String,val group:String,val category:String,val poster:String="",val backdrop:String="",val plot:String="",val year:String="",val rating:String="",val duration:String="",val season:String="")
+object M3uParser{
+ fun parse(source:String):List<MediaEntry>{val out=mutableListOf<MediaEntry>();var name="";var group="";source.lineSequence().forEach{raw->val line=raw.trim();if(line.startsWith("#EXTINF",true)){name=line.substringAfterLast(",","Sem título").trim();group=Regex("""group-title=["']([^"']*)["']""",RegexOption.IGNORE_CASE).find(line)?.groupValues?.get(1).orEmpty()}else if(line.startsWith("http://",true)||line.startsWith("https://",true)){out+=MediaEntry(name.ifBlank{line.substringAfterLast("/")},line,group,classify(name,group));name="";group=""}};return out}
+ fun classify(name:String,group:String):String{val t=(name+" "+group).lowercase();return when{listOf("anime","animes").any{it in t}->"Animes";listOf("kids","infantil","criança","desenho").any{it in t}->"Kids";listOf("série","series","season","temporada","episódio","episode").any{it in t}->"Séries";listOf("filme","filmes","movie","cinema").any{it in t}->"Filmes";else->"TV ao vivo"}}
+}
+
+========== FILE: app/src/main/java/com/neo/player/PlayerActivity.kt ==========
+
+package com.neo.player
+import android.app.Activity
+import android.os.Bundle
+import android.view.KeyEvent
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+class PlayerActivity:Activity(){
+ private var player:ExoPlayer?=null;private lateinit var url:String;private lateinit var category:String
+ private var urls=arrayListOf<String>();private var names=arrayListOf<String>();private var index=0;private lateinit var title:TextView
+ override fun onCreate(b:Bundle?){super.onCreate(b);url=intent.getStringExtra("url").orEmpty();category=intent.getStringExtra("category").orEmpty()
+  urls=intent.getStringArrayListExtra("live_urls")?:arrayListOf();names=intent.getStringArrayListExtra("live_names")?:arrayListOf();index=intent.getIntExtra("live_index",0)
+  val frame=FrameLayout(this);val pv=PlayerView(this).apply{useController=true;keepScreenOn=true}
+  title=TextView(this).apply{text=intent.getStringExtra("name").orEmpty();textSize=16f;setTextColor(android.graphics.Color.WHITE);setBackgroundColor(0x99000000.toInt());setPadding(22,12,22,12)}
+  frame.addView(pv,FrameLayout.LayoutParams(-1,-1));frame.addView(title,FrameLayout.LayoutParams(-1,FrameLayout.LayoutParams.WRAP_CONTENT));setContentView(frame)
+  player=ExoPlayer.Builder(this).build().also{p->pv.player=p;p.setMediaItem(MediaItem.fromUri(url));p.prepare();val pos=intent.getLongExtra("resume",0);if(category!="TV ao vivo"&&pos>0)p.seekTo(pos);p.playWhenReady=true
+   p.addListener(object:Player.Listener{override fun onPlaybackStateChanged(state:Int){if(state==Player.STATE_ENDED&&category!="TV ao vivo")ProgressStore.clear(this@PlayerActivity,url)}})}
+ }
+ override fun dispatchKeyEvent(e:KeyEvent):Boolean{
+  if(e.action==KeyEvent.ACTION_DOWN&&category=="TV ao vivo")when(e.keyCode){
+   KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_CHANNEL_UP->{change(-1);return true}
+   KeyEvent.KEYCODE_DPAD_DOWN,KeyEvent.KEYCODE_CHANNEL_DOWN->{change(1);return true}
+  };return super.dispatchKeyEvent(e)
+ }
+ private fun change(step:Int){if(urls.isEmpty())return;index=(index+step+urls.size)%urls.size;url=urls[index];title.text=names.getOrNull(index)?:"Canal";player?.setMediaItem(MediaItem.fromUri(url));player?.prepare();player?.playWhenReady=true}
+ override fun onPause(){if(category!="TV ao vivo")player?.let{ProgressStore.save(this,url,it.currentPosition,it.duration)};super.onPause()}
+ override fun onStop(){if(category!="TV ao vivo")player?.let{ProgressStore.save(this,url,it.currentPosition,it.duration)};super.onStop()}
+ override fun onDestroy(){player?.release();player=null;super.onDestroy()}
+}
+
+========== FILE: app/src/main/java/com/neo/player/PlaylistStore.kt ==========
+
+package com.neo.player
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+object PlaylistStore{
+ private const val PREFS="neo_playlist"
+ fun source(c:Context)=c.getSharedPreferences(PREFS,0).getString("source","").orEmpty()
+ fun items(c:Context):List<MediaEntry> = try{val a=JSONArray(c.getSharedPreferences(PREFS,0).getString("items","[]"));(0 until a.length()).map{i->val o=a.getJSONObject(i);MediaEntry(o.optString("name"),o.optString("url"),o.optString("group"),o.optString("category"),o.optString("poster"),o.optString("backdrop"),o.optString("plot"),o.optString("year"),o.optString("rating"),o.optString("duration"),o.optString("season"))}}catch(_:Exception){emptyList()}
+ fun saveEntries(c:Context,address:String,entries:List<MediaEntry>){val a=JSONArray();entries.forEach{e->a.put(JSONObject().put("name",e.name).put("url",e.url).put("group",e.group).put("category",e.category).put("poster",e.poster).put("backdrop",e.backdrop).put("plot",e.plot).put("year",e.year).put("rating",e.rating).put("duration",e.duration).put("season",e.season))};c.getSharedPreferences(PREFS,0).edit().putString("source",address).putString("items",a.toString()).apply()}
+ fun load(c:Context,address:String,done:(Boolean,String)->Unit){Thread{var conn:HttpURLConnection?=null;try{conn=URL(address).openConnection() as HttpURLConnection;conn.connectTimeout=15000;conn.readTimeout=25000;val parsed=M3uParser.parse(conn.inputStream.bufferedReader().use{it.readText()});if(parsed.isEmpty())throw IllegalStateException("Lista M3U sem itens válidos");saveEntries(c,address,parsed);done(true,parsed.size.toString()+" itens carregados")}catch(e:Exception){done(false,e.message?:"Falha ao carregar lista")}finally{conn?.disconnect()}}.start()}
+}
+
+========== FILE: app/src/main/java/com/neo/player/ProgressStore.kt ==========
+
+package com.neo.player
+import android.content.Context
+object ProgressStore{
+ private const val PREFS="neo_progress"
+ fun save(c:Context,url:String,pos:Long,duration:Long){if(url.isBlank()||duration<=0L||pos<10000L||pos>=duration-15000L)return;c.getSharedPreferences(PREFS,0).edit().putLong(url,pos).apply()}
+ fun get(c:Context,url:String):Long=c.getSharedPreferences(PREFS,0).getLong(url,0L)
+ fun clear(c:Context,url:String){c.getSharedPreferences(PREFS,0).edit().remove(url).apply()}
+}
+
+========== FILE: app/src/main/java/com/neo/player/XtreamServerConfig.kt ==========
+
+package com.neo.player
+
+/** Configuração temporária do servidor Xtream Codes para testes.
+ * Remover ou alterar somente esta constante nas próximas versões.
+ * Não incluir usuário ou senha neste arquivo.
+ */
+object XtreamServerConfig {
+    const val TEMPORARY_SERVER = "http://brultra.ddns.net"
+}
+
+
+========== FILE: app/src/main/java/com/neo/player/XtreamStore.kt ==========
+
+package com.neo.player
+import android.content.Context
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.net.ConnectException
+import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
+import java.net.URL
+object XtreamStore{
+ private const val PREFS="neo_xtream"
+ fun credentials(c:Context):Triple<String,String,String>{val p=c.getSharedPreferences(PREFS,0);return Triple(p.getString("server","").orEmpty(),p.getString("user","").orEmpty(),p.getString("pass","").orEmpty())}
+ fun normalizeServer(value:String):String{
+  var server=value.trim()
+  if(server.isBlank())throw IllegalArgumentException("Informe o endereço do servidor.")
+  if(!server.startsWith("http://",true)&&!server.startsWith("https://",true))server="http://"+server
+  server=server.trimEnd('/')
+  if(server.endsWith("/player_api.php",true))server=server.dropLast("/player_api.php".length).trimEnd('/')
+  val uri=Uri.parse(server)
+  if(uri.host.isNullOrBlank()||uri.scheme !in listOf("http","https"))throw IllegalArgumentException("Endereço inválido. Use http://servidor:porta ou https://servidor:porta.")
+  if(!uri.query.isNullOrBlank()||!uri.fragment.isNullOrBlank())throw IllegalArgumentException("Informe somente o endereço base do servidor, sem parâmetros.")
+  return server
+ }
+ private fun api(server:String,user:String,pass:String,action:String=""):String{
+  val uri=Uri.parse(server.trimEnd('/')+"/player_api.php").buildUpon()
+   .appendQueryParameter("username",user).appendQueryParameter("password",pass)
+  if(action.isNotBlank())uri.appendQueryParameter("action",action)
+  return uri.build().toString()
+ }
+ private fun request(url:String):String{
+  val conn=URL(url).openConnection() as HttpURLConnection
+  conn.connectTimeout=12000;conn.readTimeout=20000;conn.instanceFollowRedirects=true;conn.useCaches=false
+  conn.setRequestProperty("User-Agent","NEO PLAYER/1.1.2")
+  conn.setRequestProperty("Accept","application/json, text/plain, */*")
+  return try{
+   val code=conn.responseCode
+   val stream=if(code in 200..299)conn.inputStream else conn.errorStream
+   val body=stream?.bufferedReader(Charsets.UTF_8)?.use{it.readText()}.orEmpty()
+   if(code !in 200..299)throw IllegalStateException("Servidor respondeu HTTP "+code+". Confira endereço, porta e acesso ao painel.")
+   if(body.isBlank())throw IllegalStateException("O servidor respondeu vazio. Confira o endereço e a porta do painel.")
+   body
+  }finally{conn.disconnect()}
+ }
+ private fun json(url:String):JSONObject{
+  val body=request(url).trim()
+  if(body.startsWith("<"))throw IllegalStateException("O endereço respondeu uma página HTML, não a API Xtream. Confira o endereço base e a porta.")
+  return try{JSONObject(body)}catch(e:JSONException){throw IllegalStateException("Resposta inválida do servidor. Confirme se o endereço aponta para um painel compatível com Xtream Codes.")}
+ }
+ private fun array(url:String):JSONArray{
+  val body=request(url).trim()
+  if(body.startsWith("<"))throw IllegalStateException("O servidor retornou uma página HTML no lugar da lista Xtream.")
+  return try{JSONArray(body)}catch(e:JSONException){throw IllegalStateException("O servidor retornou uma lista em formato inesperado.")}
+ }
+ private fun authAccount(root:JSONObject):JSONObject {
+  return root.optJSONObject("user_info") ?: root.optJSONObject("user")
+   ?: throw IllegalStateException("O servidor respondeu, mas não retornou user_info/user. Confirme se a URL e a porta são da API Xtream.")
+ }
+ private fun isAuthenticated(account:JSONObject):Boolean {
+  val value=account.opt("auth")
+  return when(value) {
+   is Boolean -> value
+   is Number -> value.toInt()==1
+   else -> value?.toString()?.trim()=="1"
+  }
+ }
+ private fun categoryMap(url:String,errors:MutableList<String>):Map<String,String> {
+  return try {
+   val data=array(url)
+   (0 until data.length()).mapNotNull { i ->
+    val item=data.optJSONObject(i) ?: return@mapNotNull null
+    val id=item.optString("category_id")
+    if(id.isBlank()) null else id to item.optString("category_name")
+   }.toMap()
+  } catch(e:Exception) {
+   errors += e.message ?: "Não foi possível carregar categorias."
+   emptyMap()
+  }
+ }
+ private fun loadArray(url:String,label:String,errors:MutableList<String>):JSONArray {
+  return try { array(url) } catch(e:Exception) {
+   errors += "$label: ${e.message ?: "falha na consulta"}"
+   JSONArray()
+  }
+ }
+ private fun errorMessage(e:Exception):String=when(e){
+  is UnknownHostException->"Não foi possível localizar o servidor. Confira o endereço e sua conexão com a internet."
+  is SocketTimeoutException->"Tempo esgotado ao conectar. Confira a porta do servidor ou tente novamente."
+  is ConnectException->"Conexão recusada pelo servidor. Confira o endereço e a porta informada pelo provedor."
+  is SSLException->"Falha na conexão segura HTTPS. Confirme com o provedor se esse endereço aceita HTTPS."
+  else->e.message?: "Falha ao conectar com Xtream Codes."
+ }
+ fun load(c:Context,server:String,user:String,pass:String,done:(Boolean,String)->Unit){Thread{
+  try {
+   val base=normalizeServer(server)
+   val auth=json(api(base,user,pass))
+   val account=authAccount(auth)
+   if(!isAuthenticated(account)) {
+    val state=account.optString("status").takeIf{it.isNotBlank()}.orEmpty()
+    throw IllegalStateException(if(state.isBlank()) "Usuário/senha recusados ou conta inativa (auth diferente de 1)." else "A conta foi recusada pelo servidor. Status: $state. Confira usuário, senha e validade.")
+   }
+
+   // Alguns painéis Xtream não implementam todos os endpoints de categorias.
+   // A autenticação válida não deve ser descartada por falha em uma categoria.
+   val errors=mutableListOf<String>()
+   val all=mutableListOf<MediaEntry>()
+   val liveMap=categoryMap(api(base,user,pass,"get_live_categories"),errors)
+   val live=loadArray(api(base,user,pass,"get_live_streams"),"TV ao vivo",errors)
+   for(i in 0 until live.length()) {
+    val o=live.optJSONObject(i) ?: continue
+    val id=o.optString("stream_id")
+    if(id.isBlank()) continue
+    val group=liveMap[o.optString("category_id")].orEmpty()
+    val ext=o.optString("container_extension").ifBlank{"ts"}
+    all+=MediaEntry(o.optString("name").ifBlank{"Canal"},base+"/live/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"TV ao vivo")
+   }
+
+   val vodMap=categoryMap(api(base,user,pass,"get_vod_categories"),errors)
+   val vod=loadArray(api(base,user,pass,"get_vod_streams"),"Filmes",errors)
+   for(i in 0 until vod.length()) {
+    val o=vod.optJSONObject(i) ?: continue
+    val id=o.optString("stream_id")
+    if(id.isBlank()) continue
+    val group=vodMap[o.optString("category_id")].orEmpty()
+    val ext=o.optString("container_extension").ifBlank{"mp4"}
+    all+=MediaEntry(o.optString("name").ifBlank{"Filme"},base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes",poster=o.optString("stream_icon"),plot=o.optString("plot"),year=o.optString("year"),rating=o.optString("rating"),duration=o.optString("duration"))
+   }
+
+   val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
+   val series=loadArray(api(base,user,pass,"get_series"),"Séries",errors)
+   for(i in 0 until series.length()) {
+    val o=series.optJSONObject(i) ?: continue
+    val id=o.optString("series_id")
+    if(id.isBlank()) continue
+    val group=seriesMap[o.optString("category_id")].orEmpty()
+    all+=MediaEntry(o.optString("name").ifBlank{"Série"},"xtream-series://"+id,group,"Séries",poster=o.optString("cover"),backdrop=o.optJSONArray("backdrop_path")?.optString(0).orEmpty(),plot=o.optString("plot"),year=o.optString("releaseDate"),rating=o.optString("rating"))
+   }
+
+   if(all.isEmpty()) {
+    val detail=errors.distinct().take(3).joinToString(" | ")
+    throw IllegalStateException("Login aceito pelo servidor, mas nenhuma lista de conteúdo foi retornada. Verifique se a conta tem canais/filmes/séries liberados. "+detail)
+   }
+   PlaylistStore.saveEntries(c,"Xtream Codes: "+base,all)
+   c.getSharedPreferences(PREFS,0).edit().putString("server",base).putString("user",user).putString("pass",pass).apply()
+   val partial=if(errors.isEmpty()) "" else " (alguns endpoints indisponíveis)"
+   done(true,"Conexão Xtream concluída$partial • "+all.size+" itens")
+  } catch(e:Exception) {
+   done(false,errorMessage(e))
+  }
+ }.start()}
+ fun episodes(c:Context,seriesId:String,done:(Boolean,List<MediaEntry>,String)->Unit){Thread{
+  try{
+   val (savedServer,user,pass)=credentials(c);val server=normalizeServer(savedServer)
+   val root=json(api(server,user,pass,"get_series_info")+"&series_id="+Uri.encode(seriesId))
+   val info=root.optJSONObject("info");val seriesName=info?.optString("name").orEmpty()
+   val eps=root.optJSONObject("episodes")?:JSONObject();val out=mutableListOf<MediaEntry>()
+   val keys=eps.keys();while(keys.hasNext()){val season=keys.next();val arr=eps.optJSONArray(season)?:JSONArray()
+    for(i in 0 until arr.length()){val ep=arr.getJSONObject(i);val id=ep.optString("id");val ext=ep.optString("container_extension","mp4").ifBlank{"mp4"};val name=ep.optString("title","Episódio "+(i+1));out+=MediaEntry(if(seriesName.isBlank())name else seriesName+" • "+name,server+"/series/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,"Temporada "+season,"Séries",season=season,plot=ep.optJSONObject("info")?.optString("plot").orEmpty())}
+   }
+   done(true,out,if(out.isEmpty())"Nenhum episódio disponível" else out.size.toString()+" episódios carregados")
+  }catch(e:Exception){done(false,emptyList(),errorMessage(e))}
+ }.start()}
+}
+
+========== FILE: app/src/main/res/drawable/neo_logo.xml ==========
+
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="320dp"
+    android:viewportWidth="512"
+    android:viewportHeight="320">
+    <path android:fillColor="#050910" android:pathData="M0,0h512v320h-512z"/>
+    <path android:fillColor="#0A253A" android:strokeColor="#00AEFF" android:strokeWidth="8"
+        android:pathData="M256,24a112,112 0,1 0,0 224a112,112 0,1 0,0 -224"/>
+    <path android:fillColor="#00AEFF" android:pathData="M224,92l0,104l92,-52z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M72,270h368v4h-368z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M110,286h18v24h-18zM134,286h8v24h-8zM150,286h18v24h-18zM174,286h8v24h-8zM190,286h18v24h-18zM214,286h8v24h-8zM230,286h18v24h-18zM254,286h8v24h-8zM270,286h18v24h-18zM294,286h8v24h-8zM310,286h18v24h-18zM334,286h8v24h-8zM350,286h18v24h-18zM374,286h8v24h-8zM390,286h18v24h-18z"/>
+</vector>
+
+========== FILE: app/src/test/java/com/neo/player/M3uParserTest.kt ==========
+
+package com.neo.player
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+class M3uParserTest{
+ @Test fun parsesAndClassifies(){val data="""#EXTM3U
+#EXTINF:-1 group-title="Filmes",Filme
+https://example.test/movie.mp4
+#EXTINF:-1 group-title="Kids",Desenho
+https://example.test/kids.mp4
+""";val result=M3uParser.parse(data);assertEquals(2,result.size);assertEquals("Filmes",result[0].category);assertEquals("Kids",result[1].category)}
+ @Test fun classifiesAnimeAndSeries(){assertEquals("Animes",M3uParser.classify("Naruto","Animes"));assertEquals("Séries",M3uParser.classify("Temporada 1","Series"));assertTrue(M3uParser.parse("#EXTM3U").isEmpty())}
+}
