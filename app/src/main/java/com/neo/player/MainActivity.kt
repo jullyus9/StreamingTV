@@ -219,7 +219,6 @@ class MainActivity : Activity() {
                 bottomMargin = dp(7)
             })
         }
-        if (groups.isNotEmpty()) categories.getChildAt(0)?.requestFocus()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
