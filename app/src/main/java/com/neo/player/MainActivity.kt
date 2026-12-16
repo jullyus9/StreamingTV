@@ -21,7 +21,6 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
  private val bg=Color.rgb(5,10,18); private val panel=Color.rgb(15,26,40); private val blue=Color.rgb(0,166,255); private val muted=Color.rgb(155,174,195)
  private val handler=Handler(Looper.getMainLooper()); private val imageExecutor=Executors.newFixedThreadPool(2)
- private val pendingImages=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
  private val cache=object:LruCache<String,android.graphics.Bitmap>((Runtime.getRuntime().maxMemory()/1024/12).toInt()) { override fun sizeOf(key:String,value:android.graphics.Bitmap)=value.byteCount/1024 }
  private var tab="INÍCIO"; private var category=""; private var selected:MediaEntry?=null; private var details=false
  private var hero=listOf<MediaEntry>(); private var heroIndex=0; private var heroImage:ImageView?=null; private var heroTitle:TextView?=null
@@ -202,7 +201,6 @@ class MainActivity : Activity() {
  private fun image(url:String,target:ImageView?){
   if(url.isBlank()||target==null)return
   target.tag=url;cache[url]?.let{target.setImageBitmap(it);return}
-  if(!pendingImages.add(url))return
   imageExecutor.execute{try{
    val conn=URL(url).openConnection() as HttpURLConnection;conn.connectTimeout=7000;conn.readTimeout=9000;conn.instanceFollowRedirects=true
    val bytes=conn.inputStream.use{stream->val out=ByteArrayOutputStream();val buffer=ByteArray(8192);var total=0;while(true){val n=stream.read(buffer);if(n<0)break;total+=n;if(total>4*1024*1024)throw IllegalStateException("Imagem acima do limite");out.write(buffer,0,n)};out.toByteArray()}
@@ -212,7 +210,7 @@ class MainActivity : Activity() {
    var sample=1;while(largest/sample>520)sample*=2
    val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply{inSampleSize=sample;inPreferredConfig=android.graphics.Bitmap.Config.RGB_565})
    if(bmp!=null){cache.put(url,bmp);runOnUiThread{if(target.tag==url)target.setImageBitmap(bmp)}}
-  }catch(_:Exception){}finally{pendingImages.remove(url)} }
+  }catch(_:Exception){} }
  }
  private fun play(e:MediaEntry,all:List<MediaEntry>){val live=all.filter{it.category=="TV ao vivo"};val idx=live.indexOfFirst{it.url==e.url}.coerceAtLeast(0);startActivity(Intent(this,PlayerActivity::class.java).apply{putExtra("name",e.name);putExtra("url",e.url);putExtra("category",e.category);putExtra("resume",ProgressStore.get(this@MainActivity,e.url));putStringArrayListExtra("live_urls",ArrayList(live.map{it.url}));putStringArrayListExtra("live_names",ArrayList(live.map{it.name}));putExtra("live_index",idx)})}
  private fun settings(){
