@@ -1,4 +1,4 @@
-# NEO PLAYER 1.1.1
+# NEO PLAYER 1.1.2
 Aplicativo Android priorizando TV Box e Smart TV, interface preta/azul, navegação por controle remoto e reprodução Media3.
 
 ## Conexões
@@ -17,7 +17,7 @@ Aplicativo Android priorizando TV Box e Smart TV, interface preta/azul, navegaç
 - TV ao vivo: DPAD_UP / CHANNEL_UP = canal anterior; DPAD_DOWN / CHANNEL_DOWN = próximo canal.
 - Salva progresso local de filmes e episódios para retomar.
 - Diagnósticos específicos para servidor não encontrado, timeout, conexão recusada, HTTP e resposta de API inválida.
-- GitHub Actions executa testes e compila APK Debug.
+- GitHub Actions executa testes e compila APK Debug. A versão 1.1.2 valida a autenticação Xtream e tolera falhas isoladas nos endpoints de categorias/conteúdo, exibindo diagnóstico quando nenhuma lista é retornada.
 
 ## Compilar
 O workflow executa \`gradle testDebugUnitTest\` e \`gradle assembleDebug\`. O APK fica no artefato \`neo-player-debug-apk\`.
