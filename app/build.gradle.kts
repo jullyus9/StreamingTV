@@ -1,11 +1,7 @@
-plugins {
- id("com.android.application")
- id("org.jetbrains.kotlin.android")
-}
+plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
- namespace = "com.neo.player"
- compileSdk = 35
- defaultConfig { applicationId = "com.neo.player"; minSdk = 23; targetSdk = 35; versionCode = 6; versionName = "1.2.0" }
+ namespace = "com.neo.player"; compileSdk = 35
+ defaultConfig { applicationId = "com.neo.player"; minSdk = 23; targetSdk = 35; versionCode = 7; versionName = "1.5" }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
 }
