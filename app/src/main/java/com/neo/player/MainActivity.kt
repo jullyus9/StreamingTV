@@ -215,7 +215,7 @@ class MainActivity : Activity() {
   val current=episodes.filter{(it.season.ifBlank{it.group.removePrefix("Temporada ")})==season}
   current.forEachIndexed{i,ep->
    val title=ep.name.substringAfter(" • ",ep.name).ifBlank{"Episódio "+(i+1)}
-   val item=btn("EP. "+(i+1).toString().padStart(2,'0')+"  •  "+title,false,44){play(ep,PlaylistStore.items(this@MainActivity)}
+   val item=btn("EP. "+(i+1).toString().padStart(2,'0')+"  •  "+title,false,44){play(ep,PlaylistStore.items(this@MainActivity))}
    item.maxLines=1
    item.maxWidth=dp(340)
    item.ellipsize=android.text.TextUtils.TruncateAt.END
