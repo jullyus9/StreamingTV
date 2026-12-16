@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -22,6 +23,7 @@ class PlayerActivity:Activity(){
  private val hideChannelOverlay=Runnable{channelOverlay?.visibility=View.GONE}
  private fun showChannelName(value:String){if(category!="TV ao vivo"||value.isBlank())return;val overlay=channelOverlay?:return;overlay.text=value;overlay.visibility=View.VISIBLE;handler.removeCallbacks(hideChannelOverlay);handler.postDelayed(hideChannelOverlay,3000)}
  override fun onCreate(b:Bundle?){super.onCreate(b);window.decorView.systemUiVisibility=(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);url=intent.getStringExtra("url").orEmpty();category=intent.getStringExtra("category").orEmpty()
+  if(url.isBlank()){Toast.makeText(this,"Endereço de reprodução inválido.",Toast.LENGTH_LONG).show();finish();return}
   urls=intent.getStringArrayListExtra("live_urls")?:arrayListOf();names=intent.getStringArrayListExtra("live_names")?:arrayListOf();index=intent.getIntExtra("live_index",0)
   val frame=FrameLayout(this);val pv=PlayerView(this).apply{useController=true;keepScreenOn=true}
   frame.addView(pv,FrameLayout.LayoutParams(-1,-1))
@@ -30,7 +32,7 @@ class PlayerActivity:Activity(){
   setContentView(frame)
   if(category=="TV ao vivo")showChannelName(intent.getStringExtra("name").orEmpty())
   player=ExoPlayer.Builder(this).build().also{p->pv.player=p;p.setMediaItem(MediaItem.fromUri(url));p.prepare();val pos=intent.getLongExtra("resume",0);if(category!="TV ao vivo"&&pos>0)p.seekTo(pos);p.playWhenReady=true
-   p.addListener(object:Player.Listener{override fun onPlaybackStateChanged(state:Int){if(state==Player.STATE_ENDED&&category!="TV ao vivo")ProgressStore.clear(this@PlayerActivity,url)}})}
+   p.addListener(object:Player.Listener{override fun onPlaybackStateChanged(state:Int){if(state==Player.STATE_ENDED&&category!="TV ao vivo")ProgressStore.clear(this@PlayerActivity,url)};override fun onPlayerError(error:androidx.media3.common.PlaybackException){Toast.makeText(this@PlayerActivity,"Não foi possível reproduzir este conteúdo. Verifique o formato ou a disponibilidade no servidor.",Toast.LENGTH_LONG).show()}})}
  }
  override fun dispatchKeyEvent(e:KeyEvent):Boolean{
   if(e.action==KeyEvent.ACTION_DOWN&&category=="TV ao vivo")when(e.keyCode){
