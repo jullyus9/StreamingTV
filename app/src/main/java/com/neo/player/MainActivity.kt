@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import java.net.HttpURLConnection
+import java.io.ByteArrayOutputStream
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
@@ -66,8 +67,8 @@ class MainActivity : Activity() {
   val key=when{stage.contains("TV",true)->"TV AO VIVO";stage.contains("FILME",true)->"FILMES";else->"SÉRIES"}
   val row=loadingRows[key]?:return
   row.text=if(percent>=100)"Concluído  ✓" else "Carregando  $percent%"
-  val root=(row.parent as? LinearLayout)?.parent as? LinearLayout
-  val bar=root?.let{(it.getChildAt(1) as? ProgressBar)}
+  val line=row.parent as? LinearLayout
+  val bar=line?.let{it.getChildAt(1) as? ProgressBar}
   bar?.progress=percent
  }
  private fun connect(s:String,u:String,p:String){
@@ -178,10 +179,11 @@ class MainActivity : Activity() {
   target.tag=url;cache[url]?.let{target.setImageBitmap(it);return}
   Thread{try{
    val conn=URL(url).openConnection() as HttpURLConnection;conn.connectTimeout=7000;conn.readTimeout=9000;conn.instanceFollowRedirects=true
-   val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true};conn.inputStream.use{BitmapFactory.decodeStream(it,null,opts)}
-   val sample=if(opts.outWidth>600) (opts.outWidth/600).coerceAtLeast(1) else 1
-   val bmp=BitmapFactory.Options().let{it.inSampleSize=sample;conn.inputStream.use{stream->BitmapFactory.decodeStream(stream,null,it)}}
+   val bytes=conn.inputStream.use{stream->val out=ByteArrayOutputStream();val buffer=ByteArray(8192);while(true){val n=stream.read(buffer);if(n<0)break;out.write(buffer,0,n)};out.toByteArray()}
    conn.disconnect()
+   val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
+   val sample=if(bounds.outWidth>600) (bounds.outWidth/600).coerceAtLeast(1) else 1
+   val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply{inSampleSize=sample})
    if(bmp!=null){cache[url]=bmp;runOnUiThread{if(target.tag==url)target.setImageBitmap(bmp)}}
   }catch(_:Exception){} }.start()
  }
