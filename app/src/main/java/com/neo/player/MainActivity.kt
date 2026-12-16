@@ -26,7 +26,7 @@ class MainActivity:Activity(){
   rail.addView(Button(this).apply{text="Configurações";isAllCaps=false;setOnClickListener{connectionDialog()}},LinearLayout.LayoutParams(-1,dp(52)))
   root.addView(rail,LinearLayout.LayoutParams(dp(200),-1))
   val right=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(22),dp(5),dp(5),dp(5))}
-  right.addView(text("NEO PLAYER 1.1.1 • Sua experiência de entretenimento",22,Color.WHITE),LinearLayout.LayoutParams(-1,dp(48)))
+  right.addView(text("NEO PLAYER 1.1.2 • Sua experiência de entretenimento",22,Color.WHITE),LinearLayout.LayoutParams(-1,dp(48)))
   status=text("Conecte sua lista M3U ou conta Xtream Codes",14,Color.LTGRAY);right.addView(status,LinearLayout.LayoutParams(-1,dp(32)))
   val scroll=ScrollView(this);list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};scroll.addView(list);right.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
   root.addView(right,LinearLayout.LayoutParams(0,-1,1f));setContentView(root);render()
