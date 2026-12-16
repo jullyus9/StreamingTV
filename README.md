@@ -14,7 +14,7 @@ Código-fonte completo do aplicativo Android Neon Play 1.7.
 - Ajuste do tamanho do botão de configurações.
 - Preservação do layout e da identidade visual azul e preta da versão 1.6.
 
-## Compilação do APK
+## Compilação automática do APK
 O GitHub Actions executa os testes unitários e compila o APK de depuração a cada atualização desta branch. Abra a aba **Actions**, selecione **Neon Play 1.7 - Build APK** e baixe o artefato `neon-play-1.7-apk` quando a execução terminar com sucesso.
 
 ## Branch de origem
