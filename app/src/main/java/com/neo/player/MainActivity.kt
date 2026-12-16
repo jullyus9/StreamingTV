@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.text.InputType
 import android.view.Gravity
 import android.widget.*
 class MainActivity:Activity(){
@@ -25,7 +26,7 @@ class MainActivity:Activity(){
   rail.addView(Button(this).apply{text="Configurações";isAllCaps=false;setOnClickListener{connectionDialog()}},LinearLayout.LayoutParams(-1,dp(52)))
   root.addView(rail,LinearLayout.LayoutParams(dp(200),-1))
   val right=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(22),dp(5),dp(5),dp(5))}
-  right.addView(text("NEO PLAYER • Sua experiência de entretenimento",22,Color.WHITE),LinearLayout.LayoutParams(-1,dp(48)))
+  right.addView(text("NEO PLAYER 1.1.1 • Sua experiência de entretenimento",22,Color.WHITE),LinearLayout.LayoutParams(-1,dp(48)))
   status=text("Conecte sua lista M3U ou conta Xtream Codes",14,Color.LTGRAY);right.addView(status,LinearLayout.LayoutParams(-1,dp(32)))
   val scroll=ScrollView(this);list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};scroll.addView(list);right.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
   root.addView(right,LinearLayout.LayoutParams(0,-1,1f));setContentView(root);render()
@@ -69,20 +70,23 @@ class MainActivity:Activity(){
   d.setOnShowListener{d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{val url=input.text.toString().trim()
    if(!url.startsWith("http://")&&!url.startsWith("https://")){input.error="URL inválida";return@setOnClickListener}
    status.text="Carregando playlist..."
-   PlaylistStore.load(this,url){ok,msg->runOnUiThread{status.text=msg;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}}}
+   PlaylistStore.load(this,url){ok,msg->runOnUiThread{status.text=msg;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}else Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}}
   }};d.show()
  }
  private fun xtreamDialog(){
-  val user=EditText(this).apply{hint="Usuário";setSingleLine();setTextColor(Color.WHITE)}
-  val pass=EditText(this).apply{hint="Senha";setSingleLine();inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;setTextColor(Color.WHITE)}
-  val serverInfo=text("Servidor temporário configurado: "+XtreamServerConfig.TEMPORARY_SERVER,13,blue)
-  val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(6),dp(18),0);addView(serverInfo);addView(user);addView(pass)}
-  val d=AlertDialog.Builder(this).setTitle("Conectar com Xtream Codes").setMessage("Preencha somente seu usuário e senha.").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Conectar",null).create()
+  val (savedServer,savedUser,savedPass)=XtreamStore.credentials(this)
+  val server=EditText(this).apply{hint="http://servidor:porta";setSingleLine();setText(savedServer.ifBlank{XtreamServerConfig.TEMPORARY_SERVER});setTextColor(Color.WHITE);inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI}
+  val user=EditText(this).apply{hint="Usuário";setSingleLine();setText(savedUser);setTextColor(Color.WHITE)}
+  val pass=EditText(this).apply{hint="Senha";setSingleLine();setText(savedPass);inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD;setTextColor(Color.WHITE)}
+  val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(6),dp(18),0);addView(text("Endereço do servidor (inclua a porta informada pelo provedor)",13,blue));addView(server);addView(user);addView(pass)}
+  val d=AlertDialog.Builder(this).setTitle("Conectar com Xtream Codes").setMessage("Informe o servidor, usuário e senha da sua conta autorizada.").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Conectar",null).create()
   d.setOnShowListener{d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
-   val s=XtreamServerConfig.TEMPORARY_SERVER.trim().trimEnd('/');val u=user.text.toString().trim();val p=pass.text.toString()
+   val s=server.text.toString().trim();val u=user.text.toString().trim();val p=pass.text.toString()
+   if(s.isBlank()){server.error="Informe o endereço do servidor";return@setOnClickListener}
    if(u.isBlank()||p.isBlank()){user.error="Preencha usuário e senha";return@setOnClickListener}
-   status.text="Autenticando e carregando categorias Xtream..."
-   XtreamStore.load(this,s,u,p){ok,msg->runOnUiThread{status.text=msg;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}else Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}}
+   status.text="Testando servidor e autenticando..."
+   val connectButton=d.getButton(AlertDialog.BUTTON_POSITIVE);connectButton.isEnabled=false
+   XtreamStore.load(this,s,u,p){ok,msg->runOnUiThread{status.text=msg;connectButton.isEnabled=true;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}else Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}}
   }};d.show()
  }
 }
