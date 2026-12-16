@@ -28,7 +28,7 @@ class MainActivity : Activity() {
  private fun label(t:String,size:Float=14f,color:Int=Color.WHITE,bold:Boolean=false)=TextView(this).apply{text=t;textSize=size;setTextColor(color);if(bold)typeface=android.graphics.Typeface.DEFAULT_BOLD}
  private fun btn(t:String,active:Boolean=false,h:Int=46,click:()->Unit)=label(t,14f,if(active)Color.WHITE else muted,true).apply{gravity=Gravity.CENTER;isFocusable=true;isClickable=true;background=shape(if(active)Color.rgb(0,75,125) else panel,if(active)blue else Color.TRANSPARENT);setPadding(dp(12),dp(7),dp(12),dp(7));setOnFocusChangeListener{v,f->v.background=shape(if(f||active)Color.rgb(0,76,125) else panel,if(f)blue else Color.TRANSPARENT);v.scaleX=if(f)1.03f else 1f;v.scaleY=if(f)1.03f else 1f};setOnClickListener{click()}}
  override fun onCreate(b:Bundle?){super.onCreate(b);window.statusBarColor=bg;window.navigationBarColor=bg;showSplash();handler.postDelayed({startEntryFlow()},900)}
- private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 1.6",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
+ private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 1.7",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
  private fun startEntryFlow(){
   val (s,u,p)=XtreamStore.credentials(this);val saved=PlaylistStore.items(this)
   if(s.isNotBlank()&&u.isNotBlank()&&p.isNotBlank()&&saved.isNotEmpty()){
@@ -93,7 +93,7 @@ class MainActivity : Activity() {
   head.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(100),dp(58)))
   val nav=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(22),0,0,0)}
   listOf("INÍCIO","TV AO VIVO","FILMES","SÉRIES").forEach{t->nav.addView(btn(t,tab==t){tab=t;category="";showHome()},LinearLayout.LayoutParams(dp(if(t=="TV AO VIVO")145 else 120),dp(44)).apply{marginEnd=dp(9)})}
-  head.addView(nav,LinearLayout.LayoutParams(0,dp(56),1f));head.addView(btn("⚙",false){settings()},LinearLayout.LayoutParams(dp(48),dp(44)))
+  head.addView(nav,LinearLayout.LayoutParams(0,dp(56),1f));head.addView(btn("⚙",false){settings()},LinearLayout.LayoutParams(dp(40),dp(38)))
   root.addView(head,LinearLayout.LayoutParams(-1,dp(62)))
   val host=FrameLayout(this);root.addView(host,LinearLayout.LayoutParams(-1,0,1f));setContentView(root)
   if(tab=="INÍCIO")dashboard(host)else catalog(host)
