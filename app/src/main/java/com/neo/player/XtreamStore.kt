@@ -125,7 +125,7 @@ object XtreamStore{
     if(id.isBlank()) continue
     val group=vodMap[o.optString("category_id")].orEmpty()
     val ext=o.optString("container_extension").ifBlank{"mp4"}
-    all+=MediaEntry(o.optString("name").ifBlank{"Filme"},base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes")
+    all+=MediaEntry(o.optString("name").ifBlank{"Filme"},base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes",poster=o.optString("stream_icon"),plot=o.optString("plot"),year=o.optString("year"),rating=o.optString("rating"),duration=o.optString("duration"))
    }
 
    val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
@@ -135,7 +135,7 @@ object XtreamStore{
     val id=o.optString("series_id")
     if(id.isBlank()) continue
     val group=seriesMap[o.optString("category_id")].orEmpty()
-    all+=MediaEntry(o.optString("name").ifBlank{"Série"},"xtream-series://"+id,group,"Séries")
+    all+=MediaEntry(o.optString("name").ifBlank{"Série"},"xtream-series://"+id,group,"Séries",poster=o.optString("cover"),backdrop=o.optJSONArray("backdrop_path")?.optString(0).orEmpty(),plot=o.optString("plot"),year=o.optString("releaseDate"),rating=o.optString("rating"))
    }
 
    if(all.isEmpty()) {
@@ -157,7 +157,7 @@ object XtreamStore{
    val info=root.optJSONObject("info");val seriesName=info?.optString("name").orEmpty()
    val eps=root.optJSONObject("episodes")?:JSONObject();val out=mutableListOf<MediaEntry>()
    val keys=eps.keys();while(keys.hasNext()){val season=keys.next();val arr=eps.optJSONArray(season)?:JSONArray()
-    for(i in 0 until arr.length()){val ep=arr.getJSONObject(i);val id=ep.optString("id");val ext=ep.optString("container_extension","mp4").ifBlank{"mp4"};val name=ep.optString("title","Episódio "+(i+1));out+=MediaEntry(if(seriesName.isBlank())name else seriesName+" • "+name,server+"/series/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,"Temporada "+season,"Séries")}
+    for(i in 0 until arr.length()){val ep=arr.getJSONObject(i);val id=ep.optString("id");val ext=ep.optString("container_extension","mp4").ifBlank{"mp4"};val name=ep.optString("title","Episódio "+(i+1));out+=MediaEntry(if(seriesName.isBlank())name else seriesName+" • "+name,server+"/series/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,"Temporada "+season,"Séries",season=season,plot=ep.optJSONObject("info")?.optString("plot").orEmpty())}
    }
    done(true,out,if(out.isEmpty())"Nenhum episódio disponível" else out.size.toString()+" episódios carregados")
   }catch(e:Exception){done(false,emptyList(),errorMessage(e))}
