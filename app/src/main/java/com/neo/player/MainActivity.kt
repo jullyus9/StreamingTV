@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.*
+import com.neo.player.R
 
 class MainActivity : Activity() {
     private val blue = Color.rgb(0, 174, 255)
