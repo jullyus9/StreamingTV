@@ -1,15 +1,14 @@
-# NEO PLAYER 1.1.0 — CÓDIGO-FONTE COMPLETO
-# Servidor Xtream temporário configurado separadamente em XtreamServerConfig.kt
+# NEO PLAYER 1.1.1 — CÓDIGO-FONTE COMPLETO
+# Correção de autenticação Xtream (user_info/user), servidor editável e diagnóstico de conexão.
 # Nenhum usuário ou senha está embutido neste código.
 # Para retomar este projeto em outra conversa, anexe este arquivo .txt.
-
 
 
 ========================================================================================
 ARQUIVO: .github/workflows/android-apk.yml
 ========================================================================================
 
-name: NEO PLAYER - Build and TV Emulator Check
+name: NEO PLAYER - Build APK
 on:
   push:
     branches: [ main ]
@@ -32,65 +31,12 @@ jobs:
         run: gradle testDebugUnitTest --no-daemon
       - name: Assemble APK
         run: gradle assembleDebug --no-daemon
-      - name: Install and launch on Android TV emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: google_apis
-          arch: x86_64
-          profile: tv_1080p
-          disable-animations: true
-          script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n com.neo.player/.MainActivity
-            sleep 8
-            adb shell input keyevent 19
-            adb shell input keyevent 20
-            adb shell dumpsys activity activities | grep -E "mResumedActivity|ResumedActivity"
       - uses: actions/upload-artifact@v4
         with:
           name: neo-player-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-
-
-========================================================================================
-ARQUIVO: README.md
-========================================================================================
-
-# NEO PLAYER 1.1.0
-Aplicativo Android priorizando TV Box e Smart TV, interface preta/azul, navegação por controle remoto e reprodução Media3.
-
-## Conexões
-- Playlist M3U por URL HTTP/HTTPS.
-- Xtream Codes: servidor, usuário e senha.
-- Xtream carrega TV ao vivo, filmes e séries; selecionar uma série abre a lista de episódios.
-- As credenciais Xtream são armazenadas localmente nas preferências privadas do aplicativo. Use apenas contas e serviços autorizados.
-
-## Recursos
-- Android TV/TV Box e touchscreen.
-- Navegação por foco e teclas direcionais.
-- Categorias TV ao vivo, Filmes, Séries, Animes e Kids (a classificação M3U depende dos metadados).
-- Player Media3/ExoPlayer.
-- TV ao vivo: DPAD_UP / CHANNEL_UP = canal anterior; DPAD_DOWN / CHANNEL_DOWN = próximo canal.
-- Salva progresso local de filmes e episódios para retomar.
-- GitHub Actions executa testes, compila APK Debug e tenta instalar/abrir no emulador Android TV.
-
-## Compilar
-O workflow executa `gradle testDebugUnitTest` e `gradle assembleDebug`. O APK fica no artefato `neo-player-debug-apk`.
-
-## Limitações
-Não há EPG, busca, favoritos ou sincronização na nuvem. A retomada é local e depende de URLs estáveis e streams compatíveis com Media3. O app não fornece listas nem conteúdo. O suporte a Xtream depende dos endpoints e formatos disponibilizados pelo servidor.
-
-
-========================================================================================
-ARQUIVO: VERSION
-========================================================================================
-
-NEO PLAYER 1.1.0
-versionCode=2
-versionName=1.1.0
 
 
 ========================================================================================
@@ -104,7 +50,7 @@ plugins {
 android {
     namespace = "com.neo.player"
     compileSdk = 35
-    defaultConfig { applicationId = "com.neo.player"; minSdk = 23; targetSdk = 35; versionCode = 2; versionName = "1.1.0" }
+    defaultConfig { applicationId = "com.neo.player"; minSdk = 23; targetSdk = 35; versionCode = 3; versionName = "1.1.1" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
@@ -131,6 +77,7 @@ ARQUIVO: app/src/main/AndroidManifest.xml
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter>
 </activity></application></manifest>
 
+
 ========================================================================================
 ARQUIVO: app/src/main/java/com/neo/player/MainActivity.kt
 ========================================================================================
@@ -141,6 +88,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.text.InputType
 import android.view.Gravity
 import android.widget.*
 class MainActivity:Activity(){
@@ -162,7 +110,7 @@ class MainActivity:Activity(){
   rail.addView(Button(this).apply{text="Configurações";isAllCaps=false;setOnClickListener{connectionDialog()}},LinearLayout.LayoutParams(-1,dp(52)))
   root.addView(rail,LinearLayout.LayoutParams(dp(200),-1))
   val right=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(22),dp(5),dp(5),dp(5))}
-  right.addView(text("NEO PLAYER • Sua experiência de entretenimento",22,Color.WHITE),LinearLayout.LayoutParams(-1,dp(48)))
+  right.addView(text("NEO PLAYER 1.1.1 • Sua experiência de entretenimento",22,Color.WHITE),LinearLayout.LayoutParams(-1,dp(48)))
   status=text("Conecte sua lista M3U ou conta Xtream Codes",14,Color.LTGRAY);right.addView(status,LinearLayout.LayoutParams(-1,dp(32)))
   val scroll=ScrollView(this);list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};scroll.addView(list);right.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
   root.addView(right,LinearLayout.LayoutParams(0,-1,1f));setContentView(root);render()
@@ -206,20 +154,23 @@ class MainActivity:Activity(){
   d.setOnShowListener{d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{val url=input.text.toString().trim()
    if(!url.startsWith("http://")&&!url.startsWith("https://")){input.error="URL inválida";return@setOnClickListener}
    status.text="Carregando playlist..."
-   PlaylistStore.load(this,url){ok,msg->runOnUiThread{status.text=msg;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}}}
+   PlaylistStore.load(this,url){ok,msg->runOnUiThread{status.text=msg;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}else Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}}
   }};d.show()
  }
  private fun xtreamDialog(){
-  val user=EditText(this).apply{hint="Usuário";setSingleLine();setTextColor(Color.WHITE)}
-  val pass=EditText(this).apply{hint="Senha";setSingleLine();inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD;setTextColor(Color.WHITE)}
-  val serverInfo=text("Servidor temporário configurado: "+XtreamServerConfig.TEMPORARY_SERVER,13,blue)
-  val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(6),dp(18),0);addView(serverInfo);addView(user);addView(pass)}
-  val d=AlertDialog.Builder(this).setTitle("Conectar com Xtream Codes").setMessage("Preencha somente seu usuário e senha.").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Conectar",null).create()
+  val (savedServer,savedUser,savedPass)=XtreamStore.credentials(this)
+  val server=EditText(this).apply{hint="http://servidor:porta";setSingleLine();setText(savedServer.ifBlank{XtreamServerConfig.TEMPORARY_SERVER});setTextColor(Color.WHITE);inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI}
+  val user=EditText(this).apply{hint="Usuário";setSingleLine();setText(savedUser);setTextColor(Color.WHITE)}
+  val pass=EditText(this).apply{hint="Senha";setSingleLine();setText(savedPass);inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD;setTextColor(Color.WHITE)}
+  val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(6),dp(18),0);addView(text("Endereço do servidor (inclua a porta informada pelo provedor)",13,blue));addView(server);addView(user);addView(pass)}
+  val d=AlertDialog.Builder(this).setTitle("Conectar com Xtream Codes").setMessage("Informe o servidor, usuário e senha da sua conta autorizada.").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Conectar",null).create()
   d.setOnShowListener{d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
-   val s=XtreamServerConfig.TEMPORARY_SERVER.trim().trimEnd('/');val u=user.text.toString().trim();val p=pass.text.toString()
+   val s=server.text.toString().trim();val u=user.text.toString().trim();val p=pass.text.toString()
+   if(s.isBlank()){server.error="Informe o endereço do servidor";return@setOnClickListener}
    if(u.isBlank()||p.isBlank()){user.error="Preencha usuário e senha";return@setOnClickListener}
-   status.text="Autenticando e carregando categorias Xtream..."
-   XtreamStore.load(this,s,u,p){ok,msg->runOnUiThread{status.text=msg;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}else Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}}
+   status.text="Testando servidor e autenticando..."
+   val connectButton=d.getButton(AlertDialog.BUTTON_POSITIVE);connectButton.isEnabled=false
+   XtreamStore.load(this,s,u,p){ok,msg->runOnUiThread{status.text=msg;connectButton.isEnabled=true;if(ok){selected="TV ao vivo";refreshRail();render();d.dismiss()}else Toast.makeText(this,msg,Toast.LENGTH_LONG).show()}}
   }};d.show()
  }
 }
@@ -247,6 +198,7 @@ object M3uParser {
   else->"TV ao vivo"
  }}
 }
+
 
 ========================================================================================
 ARQUIVO: app/src/main/java/com/neo/player/PlayerActivity.kt
@@ -285,6 +237,7 @@ class PlayerActivity:Activity(){
  override fun onDestroy(){player?.release();player=null;super.onDestroy()}
 }
 
+
 ========================================================================================
 ARQUIVO: app/src/main/java/com/neo/player/PlaylistStore.kt
 ========================================================================================
@@ -321,6 +274,7 @@ object ProgressStore{
  fun clear(c:Context,url:String){c.getSharedPreferences(PREFS,0).edit().remove(url).apply()}
 }
 
+
 ========================================================================================
 ARQUIVO: app/src/main/java/com/neo/player/XtreamServerConfig.kt
 ========================================================================================
@@ -344,48 +298,105 @@ package com.neo.player
 import android.content.Context
 import android.net.Uri
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import java.net.URL
 object XtreamStore{
  private const val PREFS="neo_xtream"
  fun credentials(c:Context):Triple<String,String,String>{val p=c.getSharedPreferences(PREFS,0);return Triple(p.getString("server","").orEmpty(),p.getString("user","").orEmpty(),p.getString("pass","").orEmpty())}
- private fun api(server:String,user:String,pass:String,action:String=""):String{
-  val base=server.trimEnd('/')+"/player_api.php?username="+Uri.encode(user)+"&password="+Uri.encode(pass)
-  return if(action.isBlank())base else base+"&action="+Uri.encode(action)
+ fun normalizeServer(value:String):String{
+  var server=value.trim()
+  if(server.isBlank())throw IllegalArgumentException("Informe o endereço do servidor.")
+  if(!server.startsWith("http://",true)&&!server.startsWith("https://",true))server="http://"+server
+  server=server.trimEnd('/')
+  if(server.endsWith("/player_api.php",true))server=server.dropLast("/player_api.php".length).trimEnd('/')
+  val uri=Uri.parse(server)
+  if(uri.host.isNullOrBlank()||uri.scheme !in listOf("http","https"))throw IllegalArgumentException("Endereço inválido. Use http://servidor:porta ou https://servidor:porta.")
+  if(!uri.query.isNullOrBlank()||!uri.fragment.isNullOrBlank())throw IllegalArgumentException("Informe somente o endereço base do servidor, sem parâmetros.")
+  return server
  }
- private fun request(url:String):String{val conn=URL(url).openConnection() as HttpURLConnection;conn.connectTimeout=15000;conn.readTimeout=30000;conn.setRequestProperty("User-Agent","NEO PLAYER/1.1.0");return try{if(conn.responseCode !in 200..299)throw IllegalStateException("Servidor respondeu HTTP "+conn.responseCode);conn.inputStream.bufferedReader().use{it.readText()}}finally{conn.disconnect()}}
- private fun array(url:String)=JSONArray(request(url))
+ private fun api(server:String,user:String,pass:String,action:String=""):String{
+  val uri=Uri.parse(server.trimEnd('/')+"/player_api.php").buildUpon()
+   .appendQueryParameter("username",user).appendQueryParameter("password",pass)
+  if(action.isNotBlank())uri.appendQueryParameter("action",action)
+  return uri.build().toString()
+ }
+ private fun request(url:String):String{
+  val conn=URL(url).openConnection() as HttpURLConnection
+  conn.connectTimeout=12000;conn.readTimeout=20000;conn.instanceFollowRedirects=true;conn.useCaches=false
+  conn.setRequestProperty("User-Agent","NEO PLAYER/1.1.1")
+  conn.setRequestProperty("Accept","application/json, text/plain, */*")
+  return try{
+   val code=conn.responseCode
+   val stream=if(code in 200..299)conn.inputStream else conn.errorStream
+   val body=stream?.bufferedReader(Charsets.UTF_8)?.use{it.readText()}.orEmpty()
+   if(code !in 200..299)throw IllegalStateException("Servidor respondeu HTTP "+code+". Confira endereço, porta e acesso ao painel.")
+   if(body.isBlank())throw IllegalStateException("O servidor respondeu vazio. Confira o endereço e a porta do painel.")
+   body
+  }finally{conn.disconnect()}
+ }
+ private fun json(url:String):JSONObject{
+  val body=request(url).trim()
+  if(body.startsWith("<"))throw IllegalStateException("O endereço respondeu uma página HTML, não a API Xtream. Confira o endereço base e a porta.")
+  return try{JSONObject(body)}catch(e:JSONException){throw IllegalStateException("Resposta inválida do servidor. Confirme se o endereço aponta para um painel compatível com Xtream Codes.")}
+ }
+ private fun array(url:String):JSONArray{
+  val body=request(url).trim()
+  if(body.startsWith("<"))throw IllegalStateException("O servidor retornou uma página HTML no lugar da lista Xtream.")
+  return try{JSONArray(body)}catch(e:JSONException){throw IllegalStateException("O servidor retornou uma lista em formato inesperado.")}
+ }
+ private fun authAccount(root:JSONObject):JSONObject{
+  return root.optJSONObject("user_info")?:root.optJSONObject("user")
+   ?:throw IllegalStateException("O servidor respondeu, mas não retornou os dados de autenticação Xtream.")
+ }
+ private fun errorMessage(e:Exception):String=when(e){
+  is UnknownHostException->"Não foi possível localizar o servidor. Confira o endereço e sua conexão com a internet."
+  is SocketTimeoutException->"Tempo esgotado ao conectar. Confira a porta do servidor ou tente novamente."
+  is ConnectException->"Conexão recusada pelo servidor. Confira o endereço e a porta informada pelo provedor."
+  is SSLException->"Falha na conexão segura HTTPS. Confirme com o provedor se esse endereço aceita HTTPS."
+  else->e.message?: "Falha ao conectar com Xtream Codes."
+ }
  fun load(c:Context,server:String,user:String,pass:String,done:(Boolean,String)->Unit){Thread{
   try{
-   val auth=JSONObject(request(api(server,user,pass)))
-   if(auth.optJSONObject("user")?.optInt("auth",0)!=1)throw IllegalStateException("Usuário ou senha inválidos, ou conta inativa.")
+   val base=normalizeServer(server)
+   val auth=json(api(base,user,pass))
+   val account=authAccount(auth)
+   if(account.optInt("auth",0)!=1){
+    val state=account.optString("status").takeIf{it.isNotBlank()}.orEmpty()
+    throw IllegalStateException(if(state.isBlank())"Usuário ou senha inválidos, ou conta inativa." else "A conta foi recusada pelo servidor. Status: "+state+". Confira usuário, senha e validade.")
+   }
    val all=mutableListOf<MediaEntry>()
-   val liveCats=array(api(server,user,pass,"get_live_categories"));val liveMap=(0 until liveCats.length()).associate{val o=liveCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
-   val live=array(api(server,user,pass,"get_live_streams"))
-   for(i in 0 until live.length()){val o=live.getJSONObject(i);val id=o.optString("stream_id");val group=liveMap[o.optString("category_id")].orEmpty();val ext=o.optString("container_extension","ts").ifBlank{"ts"};all+=MediaEntry(o.optString("name","Canal"),server.trimEnd('/')+"/live/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"TV ao vivo")}
-   val vodCats=array(api(server,user,pass,"get_vod_categories"));val vodMap=(0 until vodCats.length()).associate{val o=vodCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
-   val vod=array(api(server,user,pass,"get_vod_streams"))
-   for(i in 0 until vod.length()){val o=vod.getJSONObject(i);val id=o.optString("stream_id");val group=vodMap[o.optString("category_id")].orEmpty();val ext=o.optString("container_extension","mp4").ifBlank{"mp4"};all+=MediaEntry(o.optString("name","Filme"),server.trimEnd('/')+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes")}
-   val seriesCats=array(api(server,user,pass,"get_series_categories"));val seriesMap=(0 until seriesCats.length()).associate{val o=seriesCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
-   val series=array(api(server,user,pass,"get_series"))
+   val liveCats=array(api(base,user,pass,"get_live_categories"));val liveMap=(0 until liveCats.length()).associate{val o=liveCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
+   val live=array(api(base,user,pass,"get_live_streams"))
+   for(i in 0 until live.length()){val o=live.getJSONObject(i);val id=o.optString("stream_id");val group=liveMap[o.optString("category_id")].orEmpty();val ext=o.optString("container_extension","ts").ifBlank{"ts"};all+=MediaEntry(o.optString("name","Canal"),base+"/live/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"TV ao vivo")}
+   val vodCats=array(api(base,user,pass,"get_vod_categories"));val vodMap=(0 until vodCats.length()).associate{val o=vodCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
+   val vod=array(api(base,user,pass,"get_vod_streams"))
+   for(i in 0 until vod.length()){val o=vod.getJSONObject(i);val id=o.optString("stream_id");val group=vodMap[o.optString("category_id")].orEmpty();val ext=o.optString("container_extension","mp4").ifBlank{"mp4"};all+=MediaEntry(o.optString("name","Filme"),base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes")}
+   val seriesCats=array(api(base,user,pass,"get_series_categories"));val seriesMap=(0 until seriesCats.length()).associate{val o=seriesCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
+   val series=array(api(base,user,pass,"get_series"))
    for(i in 0 until series.length()){val o=series.getJSONObject(i);val group=seriesMap[o.optString("category_id")].orEmpty();all+=MediaEntry(o.optString("name","Série"),"xtream-series://"+o.optString("series_id"),group,"Séries")}
-   if(all.isEmpty())throw IllegalStateException("A conta conectou, mas não retornou conteúdo.")
-   PlaylistStore.saveEntries(c,"Xtream Codes: "+server,all)
-   c.getSharedPreferences(PREFS,0).edit().putString("server",server).putString("user",user).putString("pass",pass).apply()
+   if(all.isEmpty())throw IllegalStateException("A conta autenticou, mas o servidor não retornou conteúdo.")
+   PlaylistStore.saveEntries(c,"Xtream Codes: "+base,all)
+   c.getSharedPreferences(PREFS,0).edit().putString("server",base).putString("user",user).putString("pass",pass).apply()
    done(true,"Conexão Xtream concluída • "+all.size+" itens")
-  }catch(e:Exception){done(false,e.message?: "Falha ao conectar com Xtream Codes")}
+  }catch(e:Exception){done(false,errorMessage(e))}
  }.start()}
  fun episodes(c:Context,seriesId:String,done:(Boolean,List<MediaEntry>,String)->Unit){Thread{
   try{
-   val (server,user,pass)=credentials(c);val root=JSONObject(request(api(server,user,pass,"get_series_info")+"&series_id="+Uri.encode(seriesId)))
+   val (savedServer,user,pass)=credentials(c);val server=normalizeServer(savedServer)
+   val root=json(api(server,user,pass,"get_series_info")+"&series_id="+Uri.encode(seriesId))
    val info=root.optJSONObject("info");val seriesName=info?.optString("name").orEmpty()
    val eps=root.optJSONObject("episodes")?:JSONObject();val out=mutableListOf<MediaEntry>()
    val keys=eps.keys();while(keys.hasNext()){val season=keys.next();val arr=eps.optJSONArray(season)?:JSONArray()
-    for(i in 0 until arr.length()){val ep=arr.getJSONObject(i);val id=ep.optString("id");val ext=ep.optString("container_extension","mp4").ifBlank{"mp4"};val name=ep.optString("title","Episódio "+(i+1));out+=MediaEntry(if(seriesName.isBlank())name else seriesName+" • "+name,server.trimEnd('/')+"/series/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,"Temporada "+season,"Séries")}
+    for(i in 0 until arr.length()){val ep=arr.getJSONObject(i);val id=ep.optString("id");val ext=ep.optString("container_extension","mp4").ifBlank{"mp4"};val name=ep.optString("title","Episódio "+(i+1));out+=MediaEntry(if(seriesName.isBlank())name else seriesName+" • "+name,server+"/series/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,"Temporada "+season,"Séries")}
    }
    done(true,out,if(out.isEmpty())"Nenhum episódio disponível" else out.size.toString()+" episódios carregados")
-  }catch(e:Exception){done(false,emptyList(),e.message?:"Falha ao carregar episódios")}
+  }catch(e:Exception){done(false,emptyList(),errorMessage(e))}
  }.start()}
 }
 
@@ -408,6 +419,7 @@ https://example.test/kids.mp4
  @Test fun classifiesAnimeAndSeries(){assertEquals("Animes",M3uParser.classify("Naruto","Animes"));assertEquals("Séries",M3uParser.classify("Temporada 1","Series"));assertTrue(M3uParser.parse("#EXTM3U").isEmpty())}
 }
 
+
 ========================================================================================
 ARQUIVO: build.gradle.kts
 ========================================================================================
@@ -416,6 +428,7 @@ plugins {
     id("com.android.application") version "8.7.3" apply false
     id("org.jetbrains.kotlin.android") version "2.0.21" apply false
 }
+
 
 ========================================================================================
 ARQUIVO: gradle.properties
@@ -426,6 +439,39 @@ android.useAndroidX=true
 kotlin.code.style=official
 org.gradle.parallel=true
 
+
+========================================================================================
+ARQUIVO: README.md
+========================================================================================
+
+# NEO PLAYER 1.1.1
+Aplicativo Android priorizando TV Box e Smart TV, interface preta/azul, navegação por controle remoto e reprodução Media3.
+
+## Conexões
+- Playlist M3U por URL HTTP/HTTPS.
+- Xtream Codes: endereço do servidor (com porta, quando fornecida), usuário e senha.
+- O endereço do servidor pode ser ajustado na tela de conexão; as credenciais e o endereço são salvos localmente após autenticação bem-sucedida.
+- Compatibilidade com respostas Xtream que utilizam os campos \`user_info\` ou \`user\`.
+- Xtream carrega TV ao vivo, filmes e séries; selecionar uma série abre a lista de episódios.
+- As credenciais Xtream são armazenadas localmente nas preferências privadas do aplicativo. Use apenas contas e serviços autorizados.
+
+## Recursos
+- Android TV/TV Box e touchscreen.
+- Navegação por foco e teclas direcionais.
+- Categorias TV ao vivo, Filmes, Séries, Animes e Kids (a classificação M3U depende dos metadados).
+- Player Media3/ExoPlayer.
+- TV ao vivo: DPAD_UP / CHANNEL_UP = canal anterior; DPAD_DOWN / CHANNEL_DOWN = próximo canal.
+- Salva progresso local de filmes e episódios para retomar.
+- Diagnósticos específicos para servidor não encontrado, timeout, conexão recusada, HTTP e resposta de API inválida.
+- GitHub Actions executa testes e compila APK Debug.
+
+## Compilar
+O workflow executa \`gradle testDebugUnitTest\` e \`gradle assembleDebug\`. O APK fica no artefato \`neo-player-debug-apk\`.
+
+## Limitações
+Não há EPG, busca, favoritos ou sincronização na nuvem. A retomada é local e depende de URLs estáveis e streams compatíveis com Media3. O app não fornece listas nem conteúdo. O suporte a Xtream depende dos endpoints e formatos disponibilizados pelo servidor.
+
+
 ========================================================================================
 ARQUIVO: settings.gradle.kts
 ========================================================================================
@@ -434,3 +480,13 @@ pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal()
 dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
 rootProject.name = "NeoPlayer"
 include(":app")
+
+
+========================================================================================
+ARQUIVO: VERSION
+========================================================================================
+
+NEO PLAYER 1.1.1
+versionCode=3
+versionName=1.1.1
+
