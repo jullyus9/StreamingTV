@@ -1,0 +1,971 @@
+NEON PLAY 2.3 — CÓDIGO-FONTE COMPLETO
+Repositório: https://github.com/jullyus9/StreamingTV
+Branch: release/neon-play-2.3
+Versão: 2.3 | versionCode=23
+
+===== app/build.gradle.kts =====
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "br.com.streamingtv"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "br.com.streamingtv"
+        minSdk = 23
+        targetSdk = 35
+        versionCode = 23
+        versionName = "2.3"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+
+===== app/src/main/AndroidManifest.xml =====
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="true"
+        android:label="Neon Play 2.3"
+        android:icon="@drawable/app_icon"
+        android:banner="@drawable/tv_banner"
+        android:usesCleartextTraffic="true"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+    </application>
+
+</manifest>
+
+===== app/src/main/java/br/com/streamingtv/MainActivity.kt =====
+
+package br.com.streamingtv
+
+import android.app.Activity
+import android.util.Base64
+import android.util.JsonReader
+import android.util.JsonToken
+import java.io.InputStreamReader
+import android.os.Bundle
+import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+
+class MainActivity : Activity() {
+
+    private lateinit var webView: WebView
+    private val worker = Executors.newSingleThreadExecutor()
+    private val credentialPrefs by lazy { getSharedPreferences("neonplay_secure_credentials", MODE_PRIVATE) }
+    private val credentialKeyAlias = "neonplay_server_credentials_v1"
+
+    private fun getOrCreateCredentialKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = keyStore.getKey(credentialKeyAlias, null) as? SecretKey
+        if (existing != null) return existing
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                credentialKeyAlias,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private fun saveCredentialsSecurely(server: String, username: String, password: String) {
+        val json = JSONObject().put("server", server).put("user", username).put("password", password).toString()
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateCredentialKey())
+        val encrypted = cipher.doFinal(json.toByteArray(Charsets.UTF_8))
+        val payload = cipher.iv + encrypted
+        credentialPrefs.edit().putString("credentials", Base64.encodeToString(payload, Base64.NO_WRAP)).apply()
+    }
+
+    private fun readCredentialsSecurely(): JSONObject? {
+        return runCatching {
+            val encoded = credentialPrefs.getString("credentials", null) ?: return null
+            val payload = Base64.decode(encoded, Base64.NO_WRAP)
+            if (payload.size <= 12) return null
+            val iv = payload.copyOfRange(0, 12)
+            val encrypted = payload.copyOfRange(12, payload.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateCredentialKey(), GCMParameterSpec(128, iv))
+            JSONObject(String(cipher.doFinal(encrypted), Charsets.UTF_8))
+        }.getOrNull()
+    }
+
+    @Suppress("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        window.decorView.systemUiVisibility =
+            (View.SYSTEM_UI_FLAG_FULLSCREEN or
+             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+             View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(5, 9, 13)))
+        window.decorView.setBackgroundColor(android.graphics.Color.rgb(5, 9, 13))
+        webView = WebView(this)
+        webView.setBackgroundColor(android.graphics.Color.rgb(5, 9, 13))
+
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        webView.settings.loadsImagesAutomatically = true
+        webView.settings.allowFileAccess = true
+        webView.settings.allowContentAccess = false
+        webView.settings.mediaPlaybackRequiresUserGesture = false
+
+        webView.webViewClient = WebViewClient()
+        webView.webChromeClient = WebChromeClient()
+
+        webView.addJavascriptInterface(
+            PlaylistBridge(),
+            "StreamingBridge"
+        )
+
+        setContentView(webView)
+
+        webView.loadUrl("file:///android_asset/index.html")
+    }
+
+    inner class PlaylistBridge {
+
+        @JavascriptInterface
+        fun getSavedXtreamCredentials(): String {
+            return readCredentialsSecurely()?.toString() ?: "{}"
+        }
+
+        @JavascriptInterface
+        fun loadPlaylist(address: String) {
+
+            val parsed = runCatching { URL(address) }.getOrNull()
+
+            if (parsed == null ||
+                (parsed.protocol != "http" && parsed.protocol != "https")) {
+                notifyPage(
+                    false,
+                    "Informe um endereço HTTP ou HTTPS válido.",
+                    JSONArray()
+                )
+                return
+            }
+
+            worker.execute {
+                var connection: HttpURLConnection? = null
+
+                try {
+                    val activeConnection =
+                        parsed.openConnection() as HttpURLConnection
+
+                    connection = activeConnection
+
+                    activeConnection.connectTimeout = 30000
+                    activeConnection.readTimeout = 90000
+                    activeConnection.requestMethod = "GET"
+                    activeConnection.setRequestProperty(
+                        "User-Agent",
+                        "Mozilla/5.0 (Linux; Android) StreamingTV/1.0"
+                    )
+                    activeConnection.setRequestProperty(
+                        "Accept",
+                        "audio/mpeg, audio/x-mpegurl, application/vnd.apple.mpegurl, */*"
+                    )
+                    activeConnection.instanceFollowRedirects = true
+
+                    val status = activeConnection.responseCode
+
+                    if (status !in 200..299) {
+                        throw IllegalStateException(
+                            "O servidor respondeu HTTP $status."
+                        )
+                    }
+
+                    val body = activeConnection.inputStream
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { reader ->
+                            val out = StringBuilder()
+                            val buffer = CharArray(8192)
+
+                            while (true) {
+                                val count = reader.read(buffer)
+                                if (count < 0) break
+
+                                out.append(buffer, 0, count)
+
+                                // Não impor limite artificial de 20 MB à lista do servidor.
+                                // A leitura continua em blocos para evitar carregar o fluxo de uma só vez.
+                            }
+
+                            out.toString()
+                        }
+
+                    val items = parseM3u(body)
+
+                    if (items.length() == 0) {
+                        throw IllegalStateException(
+                            "Nenhum canal encontrado. Confira a lista M3U."
+                        )
+                    }
+
+                    notifyPage(
+                        true,
+                        "${items.length()} canais carregados.",
+                        items
+                    )
+
+                } catch (e: Exception) {
+
+                    notifyPage(
+                        false,
+                        e.message ?: "Não foi possível carregar a lista.",
+                        JSONArray()
+                    )
+
+                } finally {
+                    connection?.disconnect()
+                }
+            }
+        }
+    @Volatile private var xtreamBase: String = ""
+    @Volatile private var xtreamUsername: String = ""
+    @Volatile private var xtreamPassword: String = ""
+
+    @JavascriptInterface
+    fun connectXtream(serverInput: String, username: String, password: String) {
+        val raw = serverInput.trim()
+        if (raw.isBlank() || username.isBlank() || password.isBlank()) {
+            notifyXtreamError("Preencha servidor, usuário e senha.")
+            return
+        }
+
+        val withScheme = if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) raw else "http://$raw"
+        val parsed = runCatching { URL(withScheme) }.getOrNull()
+        if (parsed == null || parsed.host.isBlank() || (parsed.protocol != "http" && parsed.protocol != "https")) {
+            notifyXtreamError("Endereço inválido. Informe o domínio ou IP do servidor, incluindo a porta quando houver.")
+            return
+        }
+
+        // Aceita também quando o usuário cola o endereço completo de player_api.php/get.php.
+        val cleanPath = parsed.path.orEmpty()
+            .replace(Regex("/(player_api|get|xmltv)\\.php/?$", RegexOption.IGNORE_CASE), "")
+            .trimEnd('/')
+        val base = URL(parsed.protocol, parsed.host, parsed.port, cleanPath).toString().trimEnd('/')
+        val origin = URL(parsed.protocol, parsed.host, parsed.port, "").toString().trimEnd('/')
+        val bases = listOf(base, origin).distinct()
+
+        worker.execute {
+            var lastError = "Não foi possível validar o acesso."
+            try {
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}"
+                var acceptedBase: String? = null
+                var auth: JSONObject? = null
+
+                for (candidate in bases) {
+                    try {
+                        val response = requestJson(URL("$candidate/player_api.php?$query")) as? JSONObject
+                            ?: throw IllegalStateException("O servidor não retornou os dados de acesso.")
+                        val info = response.optJSONObject("user_info")
+                            ?: throw IllegalStateException("Resposta incompatível: não foi encontrado user_info.")
+                        val authValue = info.opt("auth")
+                        val isAuthorized = when (authValue) {
+                            is Boolean -> authValue
+                            is Number -> authValue.toInt() == 1
+                            else -> authValue?.toString() == "1"
+                        }
+                        if (!isAuthorized) {
+                            val status = info.optString("status", "")
+                            throw IllegalStateException(
+                                if (status.isNotBlank()) "Acesso recusado pelo servidor (status: $status)." 
+                                else "Usuário ou senha não aceitos pelo servidor."
+                            )
+                        }
+                        acceptedBase = candidate
+                        auth = response
+                        break
+                    } catch (e: Exception) {
+                        lastError = e.message ?: "Falha ao consultar o servidor."
+                    }
+                }
+
+                val finalBase = acceptedBase ?: throw IllegalStateException(lastError)
+                val live = requestJson(URL("$finalBase/player_api.php?$query&action=get_live_categories")) as? JSONArray ?: JSONArray()
+                val movies = requestJson(URL("$finalBase/player_api.php?$query&action=get_vod_categories")) as? JSONArray ?: JSONArray()
+                val series = requestJson(URL("$finalBase/player_api.php?$query&action=get_series_categories")) as? JSONArray ?: JSONArray()
+
+                saveCredentialsSecurely(finalBase, username, password)
+                xtreamBase = finalBase
+                xtreamUsername = username
+                xtreamPassword = password
+
+                val result = JSONObject()
+                    .put("live", normalizeCategories(live))
+                    .put("movie", normalizeCategories(movies))
+                    .put("series", normalizeCategories(series))
+                    .put("account", auth?.optJSONObject("user_info")?.optString("username", username) ?: username)
+
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript(
+                        "window.onXtreamCategories && window.onXtreamCategories(${JSONObject.quote(result.toString())});",
+                        null
+                    )
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("StreamingTV", "Falha na conexão Xtream Codes", e)
+                val message = when (e) {
+                    is java.net.SocketTimeoutException -> "Tempo limite esgotado. Confira o servidor e tente novamente."
+                    is java.net.UnknownHostException -> "Servidor não encontrado. Confira o domínio ou IP."
+                    is javax.net.ssl.SSLHandshakeException -> "Falha no certificado HTTPS do servidor. Confira o endereço informado."
+                    else -> e.message ?: "Não foi possível conectar ao servidor."
+                }
+                notifyXtreamError(message)
+            }
+        }
+    }
+
+    private fun normalizeCategories(source: JSONArray): JSONArray {
+        val output = JSONArray()
+        for (i in 0 until source.length()) {
+            val category = source.optJSONObject(i) ?: continue
+            val id = category.optString("category_id")
+            if (id.isBlank() || id == "null") continue
+            output.put(JSONObject().put("id", id).put("name", category.optString("category_name", "Categoria")))
+        }
+        return output
+    }
+
+    @JavascriptInterface
+    fun loadXtreamCategory(section: String, categoryId: String) {
+        val action = when (section) {
+            "live" -> "get_live_streams"
+            "movie" -> "get_vod_streams"
+            "series" -> "get_series"
+            else -> return
+        }
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank()) return
+        worker.execute {
+            try {
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=$action&category_id=${java.net.URLEncoder.encode(categoryId, "UTF-8")}"
+                val streams = requestJson(URL("$base/player_api.php?$query"), 500) as? JSONArray ?: JSONArray()
+                val items = JSONArray()
+                for (i in 0 until streams.length()) {
+                    val item = streams.optJSONObject(i) ?: continue
+                    val id = item.optString(if (section == "series") "series_id" else "stream_id")
+                    if (id.isBlank() || id == "null") continue
+                    val entry = JSONObject()
+                        .put("id", id)
+                        .put("name", item.optString("name", "Conteúdo"))
+                        .put("group", item.optString("category_name", ""))
+                        .put("logo", item.optString(if (section == "series") "cover" else "stream_icon"))
+                        .put("type", section)
+                    if (section != "series") {
+                        val ext = if (section == "live") "ts" else item.optString("container_extension", "mp4").ifBlank { "mp4" }
+                        entry.put("url", "$base/${if (section == "live") "live" else "movie"}/${android.net.Uri.encode(username)}/${android.net.Uri.encode(password)}/${android.net.Uri.encode(id)}.$ext")
+                    }
+                    items.put(entry)
+                }
+                val payload = JSONObject.quote(items.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamCategoryItems && window.onXtreamCategoryItems(${JSONObject.quote(section)}, ${JSONObject.quote(categoryId)}, $payload);", null)
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Não foi possível carregar esta categoria."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamCategoryError && window.onXtreamCategoryError(${JSONObject.quote(section)}, ${JSONObject.quote(categoryId)}, ${JSONObject.quote(message)});", null)
+                }
+            }
+        }
+
+    }
+
+    @JavascriptInterface
+    fun loadXtreamSeries(seriesId: String) {
+        val base = xtreamBase
+        val username = xtreamUsername
+        val password = xtreamPassword
+        if (base.isBlank() || username.isBlank() || password.isBlank() || seriesId.isBlank()) return
+        worker.execute {
+            try {
+                val query = "username=${java.net.URLEncoder.encode(username, "UTF-8")}&password=${java.net.URLEncoder.encode(password, "UTF-8")}&action=get_series_info&series_id=${java.net.URLEncoder.encode(seriesId, "UTF-8")}"
+                val response = requestJson(URL("$base/player_api.php?$query")) as? JSONObject
+                    ?: throw IllegalStateException("Resposta de episódios inválida.")
+                val info = response.optJSONObject("info") ?: JSONObject()
+                val seasons = response.optJSONObject("episodes") ?: JSONObject()
+                val episodes = JSONArray()
+                val seasonKeys = seasons.keys()
+                while (seasonKeys.hasNext()) {
+                    val seasonKey = seasonKeys.next()
+                    val seasonItems = seasons.optJSONArray(seasonKey) ?: continue
+                    for (i in 0 until seasonItems.length()) {
+                        val ep = seasonItems.optJSONObject(i) ?: continue
+                        val episodeId = ep.optString("id")
+                        if (episodeId.isBlank() || episodeId == "null") continue
+                        val ext = ep.optString("container_extension", "mp4").ifBlank { "mp4" }
+                        episodes.put(JSONObject()
+                            .put("id", episodeId)
+                            .put("name", ep.optString("title", "Episódio ${i + 1}"))
+                            .put("season", ep.optString("season", seasonKey))
+                            .put("episode", ep.optString("episode_num", (i + 1).toString()))
+                            .put("url", "$base/series/${android.net.Uri.encode(username)}/${android.net.Uri.encode(password)}/${android.net.Uri.encode(episodeId)}.$ext"))
+                    }
+                }
+                val result = JSONObject()
+                    .put("name", info.optString("name", "Série"))
+                    .put("plot", info.optString("plot", ""))
+                    .put("episodes", episodes)
+                val payload = JSONObject.quote(result.toString())
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamSeriesInfo && window.onXtreamSeriesInfo($payload);", null)
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Não foi possível carregar os episódios."
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    webView.evaluateJavascript("window.onXtreamSeriesError && window.onXtreamSeriesError(${JSONObject.quote(message)});", null)
+                }
+            }
+        }
+    }
+    }
+
+    private fun notifyXtreamError(message: String) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
+            webView.evaluateJavascript(
+                "window.onXtreamConnectionError && window.onXtreamConnectionError(${JSONObject.quote(message)});",
+                null
+            )
+        }
+    }
+
+    // Processa respostas JSON em fluxo para reduzir o uso de memória.
+    private fun requestJson(url: URL, maxArrayItems: Int? = null): Any {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20000
+                readTimeout = 60000
+                requestMethod = "GET"
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "StreamingTV/1.2 (Android)")
+                setRequestProperty("Accept", "application/json")
+            }
+            val status = connection.responseCode
+            if (status !in 200..299) throw IllegalStateException("Servidor respondeu HTTP $status.")
+            val reader = JsonReader(InputStreamReader(connection.inputStream, Charsets.UTF_8))
+            reader.isLenient = true
+            val result: Any = when (reader.peek()) {
+                JsonToken.BEGIN_ARRAY -> {
+                    val array = JSONArray()
+                    var kept = 0
+                    reader.beginArray()
+                    while (reader.hasNext()) {
+                        if (maxArrayItems != null && kept >= maxArrayItems) reader.skipValue()
+                        else { array.put(readJsonValue(reader)); kept++ }
+                    }
+                    reader.endArray()
+                    array
+                }
+                JsonToken.BEGIN_OBJECT -> readJsonValue(reader)
+                    ?: throw IllegalStateException("Resposta JSON vazia do servidor.")
+                else -> throw IllegalStateException("Resposta inesperada do servidor Xtream Codes.")
+            }
+            reader.close()
+            return result
+        } finally { connection?.disconnect() }
+    }
+
+    private fun readJsonValue(reader: JsonReader): Any? = when (reader.peek()) {
+        JsonToken.BEGIN_OBJECT -> {
+            val obj = JSONObject()
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val key = reader.nextName()
+                obj.put(key, readJsonValue(reader) ?: JSONObject.NULL)
+            }
+            reader.endObject()
+            obj
+        }
+        JsonToken.BEGIN_ARRAY -> {
+            val array = JSONArray()
+            reader.beginArray()
+            while (reader.hasNext()) array.put(readJsonValue(reader) ?: JSONObject.NULL)
+            reader.endArray()
+            array
+        }
+        JsonToken.STRING -> reader.nextString()
+        JsonToken.NUMBER -> {
+            val value = reader.nextString()
+            value.toLongOrNull() ?: value.toDoubleOrNull() ?: value
+        }
+        JsonToken.BOOLEAN -> reader.nextBoolean()
+        JsonToken.NULL -> { reader.nextNull(); JSONObject.NULL }
+        else -> throw IllegalStateException("Valor JSON inválido recebido do servidor.")
+    }
+
+    private fun parseM3u(text: String): JSONArray {
+
+        val result = JSONArray()
+
+        var name = ""
+        var group = "Outros"
+        var logo = ""
+
+        for (raw in text.lineSequence()) {
+
+            val line = raw.trim()
+
+            if (line.startsWith("#EXTINF", ignoreCase = true)) {
+
+                val comma = line.lastIndexOf(',')
+
+                name = if (comma >= 0 && comma < line.length - 1) {
+                    line.substring(comma + 1).trim()
+                } else {
+                    "Canal"
+                }
+
+                group = Regex(
+                    "group-title=\"([^\"]*)\"",
+                    RegexOption.IGNORE_CASE
+                ).find(line)?.groupValues?.get(1)?.ifBlank {
+                    "Outros"
+                } ?: "Outros"
+
+                logo = Regex(
+                    "tvg-logo=\"([^\"]*)\"",
+                    RegexOption.IGNORE_CASE
+                ).find(line)?.groupValues?.get(1) ?: ""
+
+            } else if (line.startsWith("#EXTGRP:", ignoreCase = true)) {
+
+                group = line.substringAfter(':').trim().ifBlank {
+                    "Outros"
+                }
+
+            } else if (
+                line.isNotEmpty() &&
+                !line.startsWith("#") &&
+                (line.startsWith("http://") || line.startsWith("https://"))
+            ) {
+
+                result.put(
+                    JSONObject()
+                        .put("name", name.ifBlank {
+                            "Canal ${result.length() + 1}"
+                        })
+                        .put("group", group)
+                        .put("logo", logo)
+                        .put("url", line)
+                )
+
+                name = ""
+                group = "Outros"
+                logo = ""
+            }
+        }
+
+        return result
+    }
+
+    private fun notifyPage(
+        ok: Boolean,
+        message: String,
+        items: JSONArray
+    ) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
+            if (!ok) {
+                runCatching {
+                    webView.evaluateJavascript(
+                        "window.onPlaylistComplete && window.onPlaylistComplete(false, ${JSONObject.quote(message)});",
+                        null
+                    )
+                }
+                return@runOnUiThread
+            }
+
+            runCatching {
+                webView.evaluateJavascript(
+                    "window.onPlaylistStart && window.onPlaylistStart(${JSONObject.quote("Recebendo catálogo...")});",
+                    null
+                )
+            }.onFailure {
+                android.util.Log.e("StreamingTV", "Falha ao iniciar envio do catálogo", it)
+                return@runOnUiThread
+            }
+
+            // Envia um lote por vez. Evita enfileirar milhares de chamadas no WebView
+            // e reduz o risco de travamento/encerramento em celulares com pouca memória.
+            val batchSize = 40
+            fun sendNext(start: Int) {
+                if (isFinishing || isDestroyed || !::webView.isInitialized) return
+                if (start >= items.length()) {
+                    runCatching {
+                        webView.evaluateJavascript(
+                            "window.onPlaylistComplete && window.onPlaylistComplete(true, ${JSONObject.quote(message)});",
+                            null
+                        )
+                    }.onFailure {
+                        android.util.Log.e("StreamingTV", "Falha ao concluir catálogo", it)
+                    }
+                    return
+                }
+
+                val batch = JSONArray()
+                val end = minOf(start + batchSize, items.length())
+                for (index in start until end) {
+                    val item = items.optJSONObject(index) ?: continue
+                    batch.put(item)
+                }
+                val encoded = JSONObject.quote(batch.toString())
+                runCatching {
+                    webView.evaluateJavascript(
+                        "window.onPlaylistChunk && window.onPlaylistChunk($encoded);"
+                    ) {
+                        webView.post { sendNext(end) }
+                    }
+                }.onFailure {
+                    android.util.Log.e("StreamingTV", "Falha ao enviar lote do catálogo", it)
+                    runCatching {
+                        webView.evaluateJavascript(
+                            "window.onPlaylistComplete && window.onPlaylistComplete(false, ${JSONObject.quote("Falha ao exibir o catálogo. Tente novamente.")});",
+                            null
+                        )
+                    }
+                }
+            }
+            sendNext(0)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (!::webView.isInitialized || isFinishing || isDestroyed) {
+            super.onBackPressed()
+            return
+        }
+        webView.evaluateJavascript(
+            "(function(){return window.handleNativeBack ? window.handleNativeBack() : false;})();"
+        ) { handled ->
+            if (handled != "true" && !isFinishing) super.onBackPressed()
+        }
+    }
+
+    override fun onDestroy() {
+        worker.shutdownNow()
+
+        if (::webView.isInitialized) {
+            webView.destroy()
+        }
+
+        super.onDestroy()
+    }
+}
+
+
+===== app/src/main/assets/index.html =====
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070b12">
+<title>Neon Play 2.3</title>
+<style>
+:root{color-scheme:dark;--bg:#070b12;--panel:#0e1623;--panel2:#121e2e;--line:#1d3045;--blue:#168cff;--cyan:#56d5ff;--muted:#8fa3b8;--white:#f5f8fc;--radius:18px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif}body{overflow-x:hidden}button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;box-shadow:0 0 0 5px #168cff35}
+[hidden]{display:none!important}.muted{color:var(--muted)}.eyebrow{font-size:11px;font-weight:900;letter-spacing:2.3px;color:var(--cyan)}.brand{display:flex;align-items:center;gap:11px;font-weight:950;letter-spacing:-1px;font-size:22px}.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#42d5ff,#0874df);display:grid;place-items:center;color:#03101d;font-size:23px;box-shadow:0 8px 25px #168cff35}.brand span{color:var(--cyan)}
+#authScreen{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);background:radial-gradient(ellipse at 20% 20%,#0e3150 0,transparent 44%),linear-gradient(135deg,#080e18,#05080e 70%)}.auth-showcase{padding:clamp(28px,6vw,88px);display:flex;flex-direction:column;justify-content:space-between;min-height:100dvh;position:relative;overflow:hidden}.auth-showcase:after{content:"";position:absolute;width:55vw;height:55vw;max-width:760px;max-height:760px;border:1px solid #168cff22;border-radius:50%;right:-18%;bottom:-35%;box-shadow:0 0 0 50px #168cff08,0 0 0 100px #168cff05;pointer-events:none}.auth-pitch{position:relative;z-index:1;max-width:680px;margin:auto 0}.auth-pitch h1{font-size:clamp(42px,6.4vw,88px);line-height:.98;letter-spacing:-4px;margin:18px 0}.auth-pitch h1 span{color:var(--cyan)}.auth-pitch p{font-size:clamp(15px,1.5vw,19px);line-height:1.7;color:#a9bbce;max-width:540px}.auth-pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}.auth-pills span{border:1px solid #294761;background:#0c1b2b;border-radius:99px;padding:9px 14px;font-size:12px;color:#d4e8fa}.auth-footer{font-size:11px;color:#627a91;letter-spacing:1.4px;position:relative;z-index:1}.auth-panel-wrap{display:flex;align-items:center;justify-content:center;padding:32px;background:#0a111b;border-left:1px solid #17283a}.auth-mobile-brand{display:none}.auth-panel{width:min(460px,100%);padding:clamp(22px,3vw,38px);border:1px solid #21364c;border-radius:24px;background:linear-gradient(145deg,#111d2c,#0b131e);box-shadow:0 30px 90px #0007}.auth-panel h2{font-size:28px;letter-spacing:-.8px;margin:8px 0}.auth-panel>p{font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 24px}.field{margin:17px 0}.field label{display:block;margin:0 0 8px;color:#b7c9dc;font-size:11px;font-weight:900;letter-spacing:1.3px}.field input{width:100%;height:52px;border-radius:12px;border:1px solid #2b4055;background:#070e17;color:#fff;padding:0 15px;font-size:15px;outline:none}.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #168cff22}.primary{width:100%;min-height:52px;border:0;border-radius:12px;background:linear-gradient(100deg,#0877e6,#21a9ff);font-weight:900;letter-spacing:.3px;box-shadow:0 9px 24px #0877e633}.primary:disabled{opacity:.55;cursor:wait}.auth-status{min-height:22px;margin-top:14px;font-size:12px;line-height:1.5;color:#a8dfff}.secure-note{border-top:1px solid #213246;padding-top:17px;margin-top:20px;color:#8097ad;font-size:11px;line-height:1.5}
+#app{min-height:100dvh;display:grid;grid-template-columns:238px minmax(0,1fr)}.sidebar{position:sticky;top:0;height:100dvh;background:#090f18;border-right:1px solid #192a3b;padding:24px 15px 18px;display:flex;flex-direction:column;z-index:5}.sidebar .brand{padding:0 10px 28px}.nav-label{font-size:10px;font-weight:900;letter-spacing:1.7px;color:#637d96;padding:12px 12px 8px}.nav-list{display:flex;flex-direction:column;gap:5px}.nav-item{width:100%;min-height:48px;border:1px solid transparent;border-radius:12px;background:transparent;display:flex;align-items:center;gap:13px;text-align:left;padding:0 13px;color:#9db0c4;font-size:13px;font-weight:800}.nav-item .ico{width:22px;text-align:center;font-size:18px;color:#6c9cc5}.nav-item.active,.nav-item:focus{background:linear-gradient(90deg,#0d3456,#102237);border-color:#1b5b91;color:#fff}.nav-item.active .ico{color:var(--cyan)}.sidebar-bottom{margin-top:auto;border-top:1px solid #1c2b3c;padding-top:15px}.profile-chip{display:flex;align-items:center;gap:10px;padding:10px;color:#9fb2c6;font-size:11px}.profile-dot{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#1d8fff,#53d8ff);box-shadow:0 0 18px #168cff55}
+.workspace{min-width:0;min-height:100dvh;display:flex;flex-direction:column}.topbar{height:76px;flex:0 0 76px;display:flex;align-items:center;gap:18px;padding:0 clamp(18px,3vw,46px);border-bottom:1px solid #192a3b;background:#080e17eF;position:sticky;top:0;z-index:4;backdrop-filter:blur(18px)}.page-heading{font-size:17px;font-weight:900;white-space:nowrap}.searchbox{margin-left:auto;display:flex;align-items:center;gap:10px;width:min(360px,36vw);height:42px;padding:0 13px;border-radius:11px;border:1px solid #24384d;background:#0b1420}.searchbox span{color:#6d8aa7}.searchbox input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font-size:13px}.searchbox input:focus{box-shadow:none}.server-state{font-size:10px;color:#70d8b1;white-space:nowrap;display:flex;align-items:center;gap:7px}.server-state:before{content:"";width:7px;height:7px;background:#46d99b;border-radius:50%;box-shadow:0 0 10px #46d99b}.content{padding:clamp(18px,3vw,44px);max-width:1900px;width:100%;margin:0 auto;flex:1;min-width:0}.section-title{font-size:22px;letter-spacing:-.5px;margin:0 0 7px}.section-subtitle{font-size:12px;color:var(--muted);margin:0 0 20px}
+.hero{min-height:clamp(260px,30vw,390px);position:relative;isolation:isolate;overflow:hidden;border:1px solid #214c70;border-radius:22px;padding:clamp(24px,4vw,56px);display:flex;align-items:center;background:radial-gradient(ellipse at 78% 35%,#147acb55,transparent 35%),linear-gradient(110deg,#0b1c2d 0%,#102f4c 58%,#08111d 100%);box-shadow:0 22px 65px #0005}.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#07111dee 0%,#07111dcc 45%,transparent 100%)}.hero-copy{max-width:62%;position:relative;z-index:2}.hero h1{font-size:clamp(30px,4.4vw,58px);line-height:1.05;letter-spacing:-1.8px;margin:12px 0}.hero p{color:#b9cadd;max-width:570px;line-height:1.65;font-size:14px}.hero-art{position:absolute;right:5%;top:6%;height:88%;width:36%;display:flex;align-items:center;justify-content:center}.hero-art img{height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 18px 30px #000b);mask-image:linear-gradient(90deg,transparent,#000 20%)}.hero-mark{font-size:clamp(28px,5vw,64px);font-weight:950;letter-spacing:-3px;color:#eaf7ff;text-shadow:0 0 35px #168cff88}.hero-mark span{color:var(--cyan)}.hero-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.hero-actions button{width:auto;padding:0 22px;min-height:46px}.outline-btn{border:1px solid #41627e;background:#102238;border-radius:12px;font-weight:900;padding:0 20px;min-height:46px}
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 30px}.quick-card{display:flex;align-items:center;gap:13px;min-height:78px;text-align:left;padding:14px;border-radius:15px;border:1px solid #1e354b;background:linear-gradient(135deg,#111f30,#0b1420)}.quick-card:hover,.quick-card:focus{border-color:#168cff;background:#112b43}.quick-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#0c3a60;color:#68d5ff;font-size:19px}.quick-card b,.quick-card small{display:block}.quick-card b{font-size:12px;letter-spacing:.4px}.quick-card small{font-size:10px;color:#8299af;margin-top:4px}
+.shelf{margin:28px 0 32px;min-width:0}.shelf-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.shelf-head h2{font-size:18px;margin:0}.shelf-head button{border:0;background:transparent;color:var(--cyan);font-size:11px;font-weight:900}.rail{display:flex;gap:14px;overflow-x:auto;padding:5px 5px 17px;scrollbar-width:thin;scrollbar-color:#24577d #0a1520}.poster{flex:0 0 clamp(120px,13vw,178px);min-width:0;display:flex;flex-direction:column;gap:8px;text-align:left;padding:7px;background:#0d1926;border:1px solid #20374d;border-radius:13px;transition:transform .16s,border-color .16s}.poster:hover,.poster:focus{transform:scale(1.045);border-color:var(--cyan);background:#10283e}.poster img{width:100%;height:clamp(150px,17vw,225px);object-fit:cover;border-radius:8px;background:#07111a}.poster-name{font-size:12px;line-height:1.4;font-weight:800;white-space:normal;overflow:visible;min-height:34px}.poster-fallback{width:100%;height:clamp(150px,17vw,225px);display:grid;place-items:center;border-radius:8px;background:radial-gradient(circle at 70% 20%,#1768a5,#0b1a2a 65%);font-size:36px;font-weight:950;color:#7fdcff}
+.browse{display:grid;grid-template-columns:225px minmax(0,1fr);gap:22px;min-height:calc(100dvh - 130px)}.category-panel{border:1px solid #1c3044;background:#0a121d;border-radius:16px;padding:16px;height:max-content;max-height:calc(100dvh - 125px);overflow:auto;position:sticky;top:94px}.category-panel h3{font-size:10px;letter-spacing:1.8px;color:#7590a9;margin:3px 8px 12px}.category-list{display:flex;flex-direction:column;gap:4px}.category-btn{width:100%;min-height:42px;padding:8px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#a6b9cc;text-align:left;font-size:12px;font-weight:750}.category-btn.active,.category-btn:focus{background:#102d49;border-color:#1b619c;color:#fff}.browse-main{min-width:0}.browse-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:18px}.browse-head h1{font-size:24px;margin:0}.browse-head p{font-size:11px;color:var(--muted);margin:5px 0 0}.item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px}.item-grid .poster{width:100%;flex-basis:auto}.item-grid .poster img,.item-grid .poster-fallback{height:clamp(150px,18vw,230px)}.channel-list{display:flex;flex-direction:column;gap:7px}.channel-row{width:100%;min-height:66px;display:flex;align-items:center;gap:14px;padding:10px 14px;text-align:left;background:#0d1926;border:1px solid #1e3449;border-radius:12px}.channel-row:hover,.channel-row:focus{border-color:var(--cyan);background:#10283e}.channel-logo{width:44px;height:44px;flex:0 0 44px;object-fit:contain;border-radius:9px;background:#07111b;padding:4px}.channel-title{font-size:13px;font-weight:800}.channel-meta{display:block;color:#8198af;font-size:10px;margin-top:4px}.channel-play{margin-left:auto;color:var(--cyan);font-size:18px}.browse-main.live-narrow{width:min(100%,680px)}.catalog-more{display:block;width:min(100%,280px);min-height:44px;margin:18px auto;padding:0 18px;border:1px solid #28618d;border-radius:11px;background:#102b43;color:#dff4ff;font-size:11px;font-weight:900;letter-spacing:.5px}.catalog-more:hover,.catalog-more:focus{border-color:var(--cyan);background:#123957}.channel-name-toast{position:absolute;top:58px;left:28px;z-index:5;max-width:75%;padding:10px 15px;border:1px solid #3b86bd;border-radius:10px;background:#071522ef;color:#f4fbff;font-size:14px;font-weight:900;letter-spacing:.3px;box-shadow:0 8px 28px #0009;opacity:0;transform:translateY(-5px);pointer-events:none;transition:opacity .18s,transform .18s}.channel-name-toast.show{opacity:1;transform:translateY(0)}
+.empty{padding:28px;border:1px dashed #294158;background:#0b1420;border-radius:14px;color:#92a8be;font-size:13px;line-height:1.6}
+#detailOverlay,#playerOverlay{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:22px;background:#02060de8;backdrop-filter:blur(12px)}#detailOverlay.open,#playerOverlay.open{display:flex}.detail-card{width:min(850px,96vw);max-height:92dvh;overflow:auto;border:1px solid #28577e;border-radius:22px;background:linear-gradient(145deg,#14263a,#09121d);padding:clamp(22px,4vw,38px);box-shadow:0 25px 90px #000c}.detail-card h2{font-size:clamp(24px,4vw,40px);margin:0 0 12px}.detail-card p{color:#b2c4d6;line-height:1.7;font-size:13px;white-space:pre-line}.detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.detail-actions button{min-height:46px;padding:0 20px;border-radius:11px;font-weight:900}.detail-play{background:linear-gradient(100deg,#0877e6,#21a9ff);border:0}.detail-list{background:#102b43;border:1px solid #315a7c}.detail-close{background:transparent;border:1px solid #49637a}.series-episode-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:18px;max-height:40vh;overflow:auto}.episode-button{min-height:48px;background:#102b43;border:1px solid #2d5879;border-radius:10px;text-align:left;padding:10px;font-weight:750}.player-card{position:relative;width:min(1100px,96vw);background:#05080d;border:1px solid #244c6d;border-radius:18px;padding:16px}.player-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.player-head strong{font-size:14px}.player-head button{background:#14263a;border:1px solid #35536d;border-radius:9px;padding:9px 14px}.player-card video{width:100%;max-height:75vh;background:#000;border-radius:10px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#102b43;border:1px solid #2a638f;color:#e9f7ff;border-radius:99px;padding:11px 18px;font-size:12px;z-index:60;transition:.2s}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1000px){#app{grid-template-columns:82px minmax(0,1fr)}.sidebar{padding:18px 9px}.sidebar .brand{justify-content:center;padding:0 0 24px}.sidebar .brand-word,.nav-label,.nav-item .nav-text,.profile-chip span{display:none}.nav-item{justify-content:center;padding:0}.nav-item .ico{font-size:20px}.profile-chip{justify-content:center}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.browse{grid-template-columns:190px minmax(0,1fr)}}
+@media(max-width:650px){#authScreen{grid-template-columns:1fr;min-height:100dvh}.auth-showcase{display:none}.auth-panel-wrap{min-height:100dvh;padding:18px;border:0;background:radial-gradient(ellipse at 30% 0%,#103453,transparent 50%),#080e17}.auth-mobile-brand{display:flex;margin-bottom:28px}.auth-panel{padding:24px;border-radius:20px}.auth-panel h2{font-size:25px}#app{display:flex;flex-direction:column}.sidebar{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:66px;padding:5px 8px calc(5px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid #21364b;background:#080f19;display:block}.sidebar .brand,.nav-label,.sidebar-bottom{display:none}.nav-list{height:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}.nav-item{height:54px;min-height:54px;flex-direction:column;justify-content:center;gap:1px;padding:3px 1px;border-radius:9px}.nav-item .ico{font-size:17px}.nav-item .nav-text{display:block;font-size:8px;white-space:nowrap}.workspace{padding-bottom:68px}.topbar{height:60px;flex-basis:60px;padding:0 13px;gap:9px}.page-heading{font-size:14px}.searchbox{width:auto;flex:1;height:36px;padding:0 9px}.server-state{display:none}.content{padding:15px 13px 24px}.hero{min-height:250px;padding:20px;border-radius:16px}.hero-copy{max-width:100%}.hero h1{font-size:29px;letter-spacing:-1px}.hero p{font-size:12px;max-width:90%}.hero-art{display:none}.hero:after{background:linear-gradient(90deg,#07111df2,#07111d99)}.hero-actions{margin-top:15px}.hero-actions button{min-height:42px;padding:0 14px;font-size:11px}.quick-grid{gap:8px;margin:15px 0 22px}.quick-card{min-height:62px;padding:9px;gap:8px}.quick-ico{width:33px;height:33px;flex-basis:33px;font-size:15px}.quick-card b{font-size:10px}.quick-card small{font-size:9px}.shelf{margin:20px 0}.shelf-head h2{font-size:15px}.poster{flex-basis:116px}.poster img,.poster-fallback{height:145px}.poster-name{font-size:10px}.browse{grid-template-columns:104px minmax(0,1fr);gap:9px;min-height:calc(100dvh - 145px)}.category-panel{top:68px;padding:7px;border-radius:10px;max-height:calc(100dvh - 160px)}.category-panel h3{font-size:8px;margin:3px 4px 8px;letter-spacing:.8px}.category-btn{font-size:9px;min-height:40px;padding:6px 5px}.browse-head h1{font-size:18px}.browse-head p{font-size:9px}.item-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.item-grid .poster{padding:5px}.item-grid .poster img,.item-grid .poster-fallback{height:130px}.channel-row{min-height:58px;padding:8px;gap:8px}.channel-logo{width:34px;height:34px;flex-basis:34px}.channel-title{font-size:10px}.channel-meta{font-size:8px}.channel-play{font-size:14px}.detail-card{padding:20px}.detail-card h2{font-size:24px}.detail-card p{font-size:12px}.detail-actions button{flex:1;padding:0 10px;font-size:10px}.player-card{padding:9px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Neon Play 2.3: navegação superior compacta e premium */
+#app{display:block;min-height:100dvh}
+.sidebar{display:none!important}
+.workspace{width:100%;min-width:0}
+.topbar{height:72px;flex-basis:72px;gap:clamp(12px,2vw,28px);padding:0 clamp(16px,4vw,58px)}
+.top-nav{display:flex;align-items:center;justify-content:center;gap:clamp(18px,3.2vw,48px);min-width:0}
+.top-nav button{position:relative;border:0!important;border-radius:0!important;background:transparent!important;padding:12px 0!important;color:#9eb2c7;font-size:12px;font-weight:900;letter-spacing:.8px;white-space:nowrap}
+.top-nav button:hover,.top-nav button:focus,.top-nav button.active{color:#f4faff}
+.top-nav button.active:after{content:"";position:absolute;left:0;right:0;bottom:2px;height:2px;border-radius:2px;background:linear-gradient(90deg,#168cff,#56d5ff)}
+.searchbox{margin-left:auto;width:min(270px,24vw)}
+@media(max-width:650px){
+ .topbar{height:auto;min-height:62px;flex-basis:auto;flex-wrap:wrap;gap:5px;padding:8px 13px 5px}
+ .top-nav{order:1;width:100%;justify-content:space-between;gap:8px}
+ .top-nav button{font-size:10px;letter-spacing:.45px;padding:9px 0!important}
+ .searchbox{display:none}
+ .server-state{display:none}
+ .workspace{padding-bottom:0}
+ .content{padding:14px 13px 24px}
+}
+
+</style>
+</head>
+<body>
+<section id="authScreen">
+ <div class="auth-showcase">
+  <div class="brand"><div class="brand-mark">N</div><div>NEON <span>PLAY</span></div></div>
+  <div class="auth-pitch"><div class="eyebrow">SUA CENTRAL DE ENTRETENIMENTO</div><h1>O próximo play<br>começa <span>aqui.</span></h1><p>TV ao vivo, filmes e séries em uma experiência rápida, organizada e feita para navegar do sofá ou da palma da mão.</p><div class="auth-pills"><span>◉ TV ao vivo</span><span>▣ Filmes</span><span>▤ Séries</span><span>⌕ Busca rápida</span></div></div>
+  <div class="auth-footer">NEON PLAY 2.3 · EXPERIÊNCIA REIMAGINADA</div>
+ </div>
+ <div class="auth-panel-wrap"><div class="auth-panel">
+  <div class="eyebrow" id="authEyebrow">ACESSO AO SEU CATÁLOGO</div><h2 id="authTitle">Vamos conectar?</h2><p id="authDescription">Informe os dados fornecidos pelo seu serviço para carregar sua programação.</p>
+  <div class="field"><label for="xtServer">SERVIDOR</label><input id="xtServer" type="text" inputmode="url" autocomplete="url" placeholder="http://servidor:porta"></div>
+  <div class="field"><label for="xtUser">USUÁRIO</label><input id="xtUser" type="text" autocomplete="username" placeholder="Seu usuário"></div>
+  <div class="field"><label for="xtPass">SENHA</label><input id="xtPass" type="password" autocomplete="current-password" placeholder="Sua senha"></div>
+  <button class="primary" id="connectBtn">CONECTAR E ENTRAR</button><div class="auth-status" id="connectionStatus" role="status" aria-live="polite"></div>
+  <div class="secure-note">🔒 Seus dados são protegidos neste dispositivo. A conexão é feita diretamente com o servidor informado.</div>
+ </div></div>
+</section>
+<div id="app" hidden>
+ <aside class="sidebar">
+  <div class="brand"><div class="brand-mark">N</div><div class="brand-word">NEON <span>PLAY</span></div></div>
+  <div class="nav-label">MENU PRINCIPAL</div>
+  <nav class="nav-list" aria-label="Navegação principal">
+   <button class="nav-item active" data-tab="home"><span class="ico">⌂</span><span class="nav-text">Início</span></button>
+   <button class="nav-item" data-tab="canais"><span class="ico">◉</span><span class="nav-text">Ao vivo</span></button>
+   <button class="nav-item" data-tab="filmes"><span class="ico">▣</span><span class="nav-text">Filmes</span></button>
+   <button class="nav-item" data-tab="series"><span class="ico">▤</span><span class="nav-text">Séries</span></button>
+   <button class="nav-item" data-tab="favorites"><span class="ico">♡</span><span class="nav-text">Minha lista</span></button>
+   <button class="nav-item" data-tab="settings"><span class="ico">⚙</span><span class="nav-text">Ajustes</span></button>
+  </nav>
+  <div class="sidebar-bottom"><div class="profile-chip"><div class="profile-dot"></div><span>NEON PLAY 2.3<br><small>Conectado</small></span></div></div>
+ </aside>
+ <div class="workspace">
+  <header class="topbar"><div class="page-heading" id="pageHeading" style="display:none">Início</div><nav class="top-nav" aria-label="Navegação principal"><button class="active" data-tab="canais">TV AO VIVO</button><button data-tab="filmes">FILMES</button><button data-tab="series">SÉRIES</button><button data-tab="kids">KIDS</button></nav><label class="searchbox"><span>⌕</span><input id="globalSearch" type="search" placeholder="Buscar no catálogo..." autocomplete="off"></label><div class="server-state">CONECTADO</div></header>
+  <main class="content" id="content"></main>
+ </div>
+</div>
+<div id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="detail-card"><div class="eyebrow">DETALHES DO CONTEÚDO</div><h2 id="detailTitle"></h2><p id="detailDescription"></p><div class="detail-actions"><button class="detail-play" id="detailPlay">REPRODUZIR</button><button class="detail-list" id="detailFavorite">♡ MINHA LISTA</button><button class="detail-close" id="detailClose">FECHAR</button></div><div id="seriesEpisodeList"></div></div></div>
+<div id="playerOverlay"><div class="player-card"><div class="channel-name-toast" id="channelNameToast" aria-live="polite"></div><div class="player-head"><strong id="playerTitle">Reproduzindo</strong><button id="playerClose">FECHAR ×</button></div><video id="videoPlayer" controls playsinline></video></div></div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+let currentTab="home",xtreamCategories={live:[],movie:[],series:[]},xtreamCache={},selectedCategoryId=null,startupMessage="",currentDetail=null,currentDetailSection="movie",isAutoConnecting=false,homeRequests=new Set(),favoriteItems=[],channelToastTimer=null;
+const content=document.getElementById("content"),auth=document.getElementById("authScreen"),app=document.getElementById("app");
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function savedFavorites(){try{const x=JSON.parse(localStorage.getItem("neon_favorites")||"[]");return Array.isArray(x)?x:[]}catch(e){return[]}}
+function saveFavorites(){try{localStorage.setItem("neon_favorites",JSON.stringify(favoriteItems))}catch(e){}}
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2200)}
+function moveRemoteFocus(dir){const els=[...document.querySelectorAll("button,input,[tabindex]")].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"&&!e.disabled});if(!els.length)return;const a=document.activeElement;if(!a||!els.includes(a)){els[0].focus();return}const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;let best=null,score=Infinity;for(const e of els){if(e===a)continue;const q=e.getBoundingClientRect(),dx=q.left+q.width/2-x,dy=q.top+q.height/2-y,f=dir==="ArrowRight"?dx:dir==="ArrowLeft"?-dx:dir==="ArrowDown"?dy:-dy;if(f<=2)continue;const cross=(dir==="ArrowLeft"||dir==="ArrowRight")?Math.abs(dy):Math.abs(dx),v=f+cross*1.7;if(v<score){score=v;best=e}}if(best){best.focus();best.scrollIntoView({block:"nearest",inline:"nearest"})}}
+document.addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){if(document.activeElement?.tagName==="INPUT")return;e.preventDefault();moveRemoteFocus(e.key)}if(e.key==="Escape"||e.key==="Backspace"||e.key==="BrowserBack"){if(document.getElementById("playerOverlay").classList.contains("open")){closePlayer();return}if(document.getElementById("detailOverlay").classList.contains("open")){closeDetails();return}if(currentTab!=="home"&& !auth.hidden){setTab("home");return}}});
+function setTab(tab){currentTab=tab;selectedCategoryId=null;document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));const names={home:"Início",canais:"TV ao vivo",filmes:"Filmes",series:"Séries",kids:"Kids",favorites:"Minha lista",settings:"Ajustes"};document.getElementById("pageHeading").textContent=names[tab]||"Neon Play";document.getElementById("globalSearch").value="";render();document.querySelector(".content button")?.focus({preventScroll:true})}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function showApp(){auth.hidden=true;app.hidden=false;document.getElementById("serverState");setTab("home")}
+function showLogin(message,values){app.hidden=true;auth.hidden=false;const v=values||{};if(v.server!==undefined)document.getElementById("xtServer").value=v.server||"";if(v.user!==undefined)document.getElementById("xtUser").value=v.user||"";if(v.password!==undefined)document.getElementById("xtPass").value=v.password||"";document.getElementById("connectionStatus").textContent=message||"";document.getElementById("authTitle").textContent=message?"Não foi possível conectar":"Vamos conectar?";document.getElementById("authDescription").textContent=message?"Confira os dados do servidor e tente novamente.":"Informe os dados fornecidos pelo seu serviço para carregar sua programação.";document.getElementById("connectBtn").disabled=false;document.getElementById("connectBtn").textContent="CONECTAR E ENTRAR";document.getElementById("xtServer").focus({preventScroll:true})}
+function connectFromForm(){const server=document.getElementById("xtServer").value.trim(),user=document.getElementById("xtUser").value.trim(),password=document.getElementById("xtPass").value,status=document.getElementById("connectionStatus"),btn=document.getElementById("connectBtn");if(!server||!user||!password){status.textContent="Preencha servidor, usuário e senha.";return}let url=server;if(!/^https?:\/\//i.test(url))url="http://"+url;try{const u=new URL(url);if(!u.hostname||!["http:","https:"].includes(u.protocol))throw 0;url=url.replace(/\/+$/,"")}catch(e){status.textContent="Informe um endereço válido, com ou sem porta.";return}const bridge=window.StreamingBridge;if(!bridge||typeof bridge.connectXtream!=="function"){status.textContent="Integração do servidor indisponível.";return}btn.disabled=true;btn.textContent="CONECTANDO...";status.textContent="Validando acesso e preparando seu catálogo...";try{bridge.connectXtream(url,user,password)}catch(e){btn.disabled=false;btn.textContent="CONECTAR E ENTRAR";status.textContent="Não foi possível iniciar a conexão."}}
+document.getElementById("connectBtn").onclick=connectFromForm;
+function requestHomeData(){const bridge=window.StreamingBridge;if(!bridge?.loadXtreamCategory)return;["live","movie","series"].forEach(section=>{const c=xtreamCategories[section]||[];if(!c.length)return;const id=c[0].id,key=section+":"+id;if(xtreamCache[key]||homeRequests.has(key))return;homeRequests.add(key);bridge.loadXtreamCategory(section,id)})}
+function makePoster(item,section){const b=document.createElement("button");b.className="poster";const img=document.createElement("img");img.loading="lazy";img.alt="";img.src=item.logo||"";img.onerror=()=>{const f=document.createElement("div");f.className="poster-fallback";f.textContent=(item.name||"N").trim().charAt(0).toUpperCase();img.replaceWith(f)};if(!item.logo){img.remove();const f=document.createElement("div");f.className="poster-fallback";f.textContent=(item.name||"N").trim().charAt(0).toUpperCase();b.appendChild(f)}else b.appendChild(img);const n=document.createElement("span");n.className="poster-name";n.textContent=item.name||"Conteúdo";b.appendChild(n);b.onclick=()=>openDetails(item,section);return b}
+function makeShelf(title,items,section){const s=document.createElement("section");s.className="shelf";const h=document.createElement("div");h.className="shelf-head";h.innerHTML="<h2>"+esc(title)+"</h2>";const all=document.createElement("button");all.textContent="VER TODOS →";all.onclick=()=>setTab(section==="live"?"canais":section==="movie"?"filmes":"series");h.appendChild(all);s.appendChild(h);const rail=document.createElement("div");rail.className="rail";if(items?.length)items.slice(0,14).forEach(x=>rail.appendChild(makePoster(x,section)));else{const e=document.createElement("div");e.className="empty";e.textContent="Seu catálogo aparecerá aqui assim que os itens forem carregados.";rail.appendChild(e)}s.appendChild(rail);return s}
+function renderHome(){const m=xtreamCategories.movie||[],s=xtreamCategories.series||[],l=xtreamCategories.live||[],mi=m.length?(xtreamCache["movie:"+m[0].id]||[]):[],si=s.length?(xtreamCache["series:"+s[0].id]||[]):[],li=l.length?(xtreamCache["live:"+l[0].id]||[]):[],feature=mi[0]||si[0]||null;content.innerHTML='<div class="hero"><div class="hero-copy"><div class="eyebrow">NEON PLAY ORIGINAL EXPERIENCE</div><h1>'+esc(feature?.name||"Seu entretenimento. Do seu jeito.")+'</h1><p>'+(feature?esc(feature.plot||feature.description||"Descubra algo novo no seu catálogo."): "Uma experiência única para assistir TV ao vivo, filmes e séries com navegação simples e rápida.")+'</p><div class="hero-actions"><button class="primary" id="heroAction">'+(feature?"VER DETALHES":"EXPLORAR FILMES")+'</button><button class="outline-btn" id="heroLive">◉ ASSISTIR TV AO VIVO</button></div></div><div class="hero-art">'+(feature?.logo?'<img src="'+esc(feature.logo)+'" alt="">':'<div class="hero-mark">NEON<br><span>PLAY</span></div>')+'</div></div><div class="quick-grid"><button class="quick-card" data-go="canais"><span class="quick-ico">◉</span><span><b>TV AO VIVO</b><small>'+l.length+' categorias disponíveis</small></span></button><button class="quick-card" data-go="filmes"><span class="quick-ico">▣</span><span><b>FILMES</b><small>Explore seu catálogo</small></span></button><button class="quick-card" data-go="series"><span class="quick-ico">▤</span><span><b>SÉRIES</b><small>Temporadas e episódios</small></span></button><button class="quick-card" data-go="favorites"><span class="quick-ico">♡</span><span><b>MINHA LISTA</b><small>Seus favoritos</small></span></button></div><div id="homeShelves"></div>';document.getElementById("heroAction").onclick=()=>feature?openDetails(feature,mi.length?"movie":"series"):setTab("filmes");document.getElementById("heroLive").onclick=()=>setTab("canais");content.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>setTab(b.dataset.go));const shelves=document.getElementById("homeShelves");if(mi.length)shelves.appendChild(makeShelf("Filmes em destaque",mi,"movie"));if(si.length)shelves.appendChild(makeShelf("Séries para descobrir",si,"series"));if(li.length)shelves.appendChild(makeShelf("Canais ao vivo",li,"live"));if(!mi.length&&!si.length&&!li.length){const e=document.createElement("div");e.className="empty";e.textContent="Conectado! Estamos preparando as primeiras fileiras do seu catálogo.";shelves.appendChild(e)}requestHomeData()}
+function renderCategory(title){const section=currentTab==="filmes"?"movie":currentTab==="series"?"series":"live",cats=xtreamCategories[section]||[];if(!cats.length){content.innerHTML='<div class="empty">O servidor não retornou categorias para '+esc(title)+'.</div>';return}if(!selectedCategoryId||!cats.some(c=>c.id===selectedCategoryId))selectedCategoryId=cats[0].id;const selected=cats.find(c=>c.id===selectedCategoryId);content.innerHTML='<div class="browse"><aside class="category-panel"><h3>CATEGORIAS</h3><div class="category-list" id="categoryList"></div></aside><section class="browse-main"><div class="browse-head"><div><h1>'+esc(title)+'</h1><p id="categoryStatus">Escolha uma categoria para explorar.</p></div></div><div id="catalogItems"></div></section></div>';const list=document.getElementById("categoryList");cats.forEach(c=>{const b=document.createElement("button");b.className="category-btn"+(c.id===selectedCategoryId?" active":"");b.textContent=c.name;b.onclick=()=>{selectedCategoryId=c.id;renderCategory(title)};list.appendChild(b)});const key=section+":"+selectedCategoryId;let cached=xtreamCache[key];if(!cached){try{cached=JSON.parse(localStorage.getItem("neon_cache_"+key)||"null");if(Array.isArray(cached))xtreamCache[key]=cached}catch(e){}}if(cached){showCategoryItems(cached,section);return}document.getElementById("categoryStatus").textContent="Carregando "+selected.name+"...";document.getElementById("catalogItems").innerHTML='<div class="empty">Buscando conteúdos desta categoria...</div>';window.StreamingBridge?.loadXtreamCategory?.(section,selectedCategoryId)}
+function showCategoryItems(data,section){
+ const target=document.getElementById("catalogItems"),status=document.getElementById("categoryStatus");if(!target)return;
+ target.innerHTML="";target.className=section==="live"?"channel-list":"item-grid";
+ const main=target.closest(".browse-main");if(main)main.classList.toggle("live-narrow",section==="live");
+ if(!Array.isArray(data)||!data.length){target.innerHTML='<div class="empty">Esta categoria ainda não possui conteúdos.</div>';if(status)status.textContent="0 itens encontrados";return}
+ let offset=0;const batchSize=30;const more=document.createElement("button");more.type="button";more.className="catalog-more";more.textContent="CARREGAR MAIS";
+ function appendBatch(){
+  more.remove();const fragment=document.createDocumentFragment(),end=Math.min(offset+batchSize,data.length);
+  for(let i=offset;i<end;i++){const item=data[i];
+   if(section==="live"){
+    const b=document.createElement("button");b.className="channel-row";
+    if(item.logo){const img=document.createElement("img");img.className="channel-logo";img.loading="lazy";img.decoding="async";img.src=item.logo;img.alt="";img.onerror=()=>img.remove();b.appendChild(img)}
+    else{const logo=document.createElement("div");logo.className="channel-logo";logo.textContent="▶";b.appendChild(logo)}
+    const wrap=document.createElement("span"),name=document.createElement("span"),meta=document.createElement("span");name.className="channel-title";name.textContent=item.name||"Canal";meta.className="channel-meta";meta.textContent="CANAL AO VIVO";wrap.append(name,meta);b.appendChild(wrap);
+    const play=document.createElement("span");play.className="channel-play";play.textContent="▶";b.appendChild(play);b.onclick=()=>playMedia(item);fragment.appendChild(b);
+   }else fragment.appendChild(makePoster(item,section));
+  }
+  target.appendChild(fragment);offset=end;if(status)status.textContent="Exibindo "+offset+" de "+data.length+" itens";if(offset<data.length)target.appendChild(more);
+ }
+ more.onclick=appendBatch;appendBatch();
+}function openDetails(item,section){currentDetail=item;currentDetailSection=section;document.getElementById("detailTitle").textContent=item.name||"Conteúdo";document.getElementById("detailDescription").textContent=[item.year,item.rating?"Nota: "+item.rating:null,item.genre].filter(Boolean).join(" • ")+(item.plot||item.description?"\n\n"+(item.plot||item.description):"\n\nSelecione reproduzir para iniciar este conteúdo.");const play=document.getElementById("detailPlay");play.textContent=section==="series"?"VER EPISÓDIOS":"REPRODUZIR";play.disabled=false;document.getElementById("seriesEpisodeList").innerHTML="";updateFavoriteButton();document.getElementById("detailOverlay").classList.add("open");document.getElementById("detailClose").focus()}
+function closeDetails(){document.getElementById("detailOverlay").classList.remove("open")}
+function isFavorite(item){return favoriteItems.some(x=>String(x.id)===String(item.id)&&x.type===item.type)}
+function updateFavoriteButton(){const b=document.getElementById("detailFavorite");b.textContent=isFavorite(currentDetail)?"♥ NA MINHA LISTA":"♡ ADICIONAR À LISTA"}
+document.getElementById("detailFavorite").onclick=()=>{if(!currentDetail)return;if(isFavorite(currentDetail))favoriteItems=favoriteItems.filter(x=>!(String(x.id)===String(currentDetail.id)&&x.type===currentDetail.type));else favoriteItems.unshift({...currentDetail});saveFavorites();updateFavoriteButton();toast(isFavorite(currentDetail)?"Adicionado à sua lista":"Removido da sua lista")};
+document.getElementById("detailPlay").onclick=()=>{if(!currentDetail)return;if(currentDetailSection==="series"){const b=window.StreamingBridge;if(!b?.loadXtreamSeries){toast("Não foi possível carregar episódios.");return}document.getElementById("detailPlay").disabled=true;document.getElementById("detailPlay").textContent="CARREGANDO...";b.loadXtreamSeries(String(currentDetail.id))}else{closeDetails();playMedia(currentDetail)}};
+function playMedia(item){
+ if(!item?.url){toast("O endereço de reprodução não está disponível.");return}
+ const v=document.getElementById("videoPlayer"),channelLabel=document.getElementById("channelNameToast");clearTimeout(channelToastTimer);
+ if(item.type==="live"&&channelLabel){channelLabel.textContent=item.name||"Canal ao vivo";channelLabel.classList.add("show");channelToastTimer=setTimeout(()=>channelLabel.classList.remove("show"),3000)}
+ else if(channelLabel){channelLabel.classList.remove("show");channelLabel.textContent=""}
+ v.pause();v.src=item.url;document.getElementById("playerTitle").textContent=item.name||"Reproduzindo";document.getElementById("playerOverlay").classList.add("open");v.load();v.play().catch(()=>toast("Toque em reproduzir para iniciar o vídeo."));
+}
+function closePlayer(){
+ clearTimeout(channelToastTimer);const label=document.getElementById("channelNameToast");if(label){label.classList.remove("show");label.textContent=""}
+ const v=document.getElementById("videoPlayer");v.pause();v.removeAttribute("src");v.load();document.getElementById("playerOverlay").classList.remove("open");
+}
+document.getElementById("playerClose").onclick=closePlayer;document.getElementById("detailClose").onclick=closeDetails;document.getElementById("detailOverlay").addEventListener("click",e=>{if(e.target.id==="detailOverlay")closeDetails()});
+window.onXtreamCategories=function(raw){try{xtreamCategories=typeof raw==="string"?JSON.parse(raw):raw;xtreamCache={};homeRequests.clear();try{localStorage.setItem("neon_categories",JSON.stringify(xtreamCategories))}catch(e){}isAutoConnecting=false;showApp()}catch(e){showLogin("Não foi possível interpretar as categorias do servidor.")}};
+window.onXtreamConnectionError=function(message){isAutoConnecting=false;let saved={};try{saved=JSON.parse(window.StreamingBridge?.getSavedXtreamCredentials?.()||"{}")}catch(e){}showLogin(message,saved)};
+window.onXtreamCategoryItems=function(section,categoryId,raw){try{const data=typeof raw==="string"?JSON.parse(raw):raw;xtreamCache[section+":"+categoryId]=Array.isArray(data)?data:[];homeRequests.delete(section+":"+categoryId);try{localStorage.setItem("neon_cache_"+section+":"+categoryId,JSON.stringify(xtreamCache[section+":"+categoryId]))}catch(e){}const active=currentTab==="canais"?"live":currentTab==="filmes"?"movie":currentTab==="series"?"series":"";if(active===section&&selectedCategoryId===categoryId)showCategoryItems(xtreamCache[section+":"+categoryId],section);if(currentTab==="home")renderHome();else if(currentTab==="kids")renderKids()}catch(e){console.error(e)}};
+window.onXtreamCategoryError=function(section,categoryId,message){homeRequests.delete(section+":"+categoryId);const msg=message||"Não foi possível carregar a categoria.";const s=document.getElementById("categoryStatus");if(s)s.textContent=msg;const target=document.getElementById("catalogItems");if(target)target.innerHTML='<div class="empty">'+esc(msg)+'</div>'};
+window.onXtreamSeriesInfo=function(raw){
+ try{const data=typeof raw==="string"?JSON.parse(raw):raw;document.getElementById("detailTitle").textContent=data.name||"Série";document.getElementById("detailDescription").textContent=data.plot||"Escolha um episódio para assistir.";document.getElementById("detailPlay").disabled=true;document.getElementById("detailPlay").textContent="EPISÓDIOS";
+ const list=document.getElementById("seriesEpisodeList");list.innerHTML="";const episodes=Array.isArray(data.episodes)?data.episodes:[];if(!episodes.length){list.textContent="Nenhum episódio disponível.";return}
+ let offset=0;const batchSize=24;const more=document.createElement("button");more.type="button";more.className="catalog-more";more.textContent="CARREGAR MAIS EPISÓDIOS";
+ function appendEpisodes(){more.remove();const fragment=document.createDocumentFragment(),end=Math.min(offset+batchSize,episodes.length);for(let i=offset;i<end;i++){const ep=episodes[i],b=document.createElement("button");b.className="episode-button";b.textContent="T"+(ep.season||"?")+" • EP "+(ep.episode||"?")+" — "+(ep.name||"Episódio");b.onclick=()=>{closeDetails();playMedia(ep)};fragment.appendChild(b)}list.appendChild(fragment);offset=end;if(offset<episodes.length){more.textContent="CARREGAR MAIS EPISÓDIOS ("+(episodes.length-offset)+")";list.appendChild(more)}}
+ more.onclick=appendEpisodes;appendEpisodes();
+ }catch(e){console.error("Falha ao exibir episódios",e);toast("Não foi possível exibir os episódios.")}
+};
+window.onXtreamSeriesError=function(message){const p=document.getElementById("detailDescription");p.textContent=message||"Não foi possível carregar os episódios.";document.getElementById("detailPlay").disabled=false;document.getElementById("detailPlay").textContent="TENTAR NOVAMENTE"};
+function renderKids(){const pattern=/kids|infantil|crian[cç]a|desenho|anima[cç][aã]o|cartoon|family|fam[ií]lia/i;const groups=[...(xtreamCategories.movie||[]).filter(c=>pattern.test(c.name)).map(c=>({...c,section:"movie"})),...(xtreamCategories.series||[]).filter(c=>pattern.test(c.name)).map(c=>({...c,section:"series"}))];content.innerHTML='<h1 class="section-title">Kids</h1><p class="section-subtitle">Filmes e séries infantis disponíveis no seu servidor.</p><div id="kidsShelves"></div>';const root=document.getElementById("kidsShelves");if(!groups.length){root.innerHTML='<div class="empty">Não encontramos categorias infantis identificadas no servidor. Confira se existem categorias com nomes como Kids, Infantil, Desenhos ou Animação.</div>';return}let pending=0;groups.forEach(c=>{const key=c.section+":"+c.id;let items=xtreamCache[key];if(!items){try{items=JSON.parse(localStorage.getItem("neon_cache_"+key)||"null");if(Array.isArray(items))xtreamCache[key]=items}catch(e){}}if(Array.isArray(items)){root.appendChild(makeShelf(c.name,items,c.section))}else{pending++;if(!homeRequests.has(key)){homeRequests.add(key);window.StreamingBridge?.loadXtreamCategory?.(c.section,c.id)}}});if(pending&&root.children.length===0){const e=document.createElement("div");e.className="empty";e.textContent="Carregando o conteúdo infantil...";root.appendChild(e)}}
+function renderFavorites(){content.innerHTML='<h1 class="section-title">Minha lista</h1><p class="section-subtitle">Seus filmes e séries salvos para assistir depois.</p><div id="favoriteGrid" class="item-grid"></div>';const grid=document.getElementById("favoriteGrid");if(!favoriteItems.length){grid.innerHTML='<div class="empty">Sua lista está vazia. Abra os detalhes de um filme ou série e escolha “Adicionar à lista”.</div>';return}favoriteItems.forEach(item=>grid.appendChild(makePoster(item,item.type==="series"?"series":"movie")))}
+function renderSettings(){let saved={};try{saved=JSON.parse(window.StreamingBridge?.getSavedXtreamCredentials?.()||"{}")}catch(e){}content.innerHTML='<div class="auth-panel" style="max-width:560px"><div class="eyebrow">SUA CONTA</div><h2>Conexão do servidor</h2><p>Atualize os dados de acesso. As credenciais ficam protegidas pelo Android Keystore.</p><div class="field"><label for="setServer">SERVIDOR</label><input id="setServer" value="'+esc(saved.server||"")+'" placeholder="http://servidor:porta"></div><div class="field"><label for="setUser">USUÁRIO</label><input id="setUser" value="'+esc(saved.user||"")+'" autocomplete="username"></div><div class="field"><label for="setPass">SENHA</label><input id="setPass" type="password" value="'+esc(saved.password||"")+'" autocomplete="current-password"></div><button class="primary" id="saveServer">SALVAR E CONECTAR</button><div class="auth-status" id="settingsStatus"></div><div class="secure-note">Neon Play 2.3 · Interface otimizada para celular, TV Box e Smart TV.</div></div>';document.getElementById("saveServer").onclick=()=>{const a=document.getElementById("setServer").value,b=document.getElementById("setUser").value,c=document.getElementById("setPass").value,s=document.getElementById("settingsStatus");if(!a||!b||!c){s.textContent="Preencha os três campos.";return}s.textContent="Conectando...";window.StreamingBridge?.connectXtream?.(a,b,c)}}
+function render(){if(currentTab==="home")renderHome();else if(currentTab==="canais")renderCategory("TV ao vivo");else if(currentTab==="filmes")renderCategory("Filmes");else if(currentTab==="series")renderCategory("Séries");else if(currentTab==="kids")renderKids();else if(currentTab==="favorites")renderFavorites();else if(currentTab==="settings")renderSettings()}
+document.getElementById("globalSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();if(!q){if(currentTab==="search")setTab("home");return}currentTab="search";document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));document.getElementById("pageHeading").textContent="Busca";const all=[];Object.keys(xtreamCache).forEach(k=>(xtreamCache[k]||[]).forEach(item=>all.push({...item,type:k.split(":")[0]})));const found=all.filter(x=>(x.name||"").toLowerCase().includes(q));content.innerHTML='<h1 class="section-title">Resultados da busca</h1><p class="section-subtitle">'+found.length+' resultado(s) no conteúdo já carregado.</p><div id="searchGrid" class="item-grid"></div>';const grid=document.getElementById("searchGrid");if(!found.length)grid.innerHTML='<div class="empty">Nenhum resultado encontrado entre os itens carregados. Abra uma categoria para carregar mais títulos.</div>';else found.forEach(x=>grid.appendChild(makePoster(x,x.type)))});
+window.handleNativeBack=function(){if(document.getElementById("playerOverlay").classList.contains("open")){closePlayer();return true}if(document.getElementById("detailOverlay").classList.contains("open")){closeDetails();return true}if(!auth.hidden)return false;if(currentTab!=="home"){setTab("home");return true}return false};
+function boot(){favoriteItems=savedFavorites();let saved={};try{saved=JSON.parse(window.StreamingBridge?.getSavedXtreamCredentials?.()||"{}")}catch(e){}if(saved.server&&saved.user&&saved.password&&window.StreamingBridge?.connectXtream){isAutoConnecting=true;showLogin("",saved);document.getElementById("authEyebrow").textContent="RETOMANDO SUA CONEXÃO";document.getElementById("authTitle").textContent="Reconectando...";document.getElementById("authDescription").textContent="Estamos validando seus dados salvos para abrir seu catálogo.";document.getElementById("connectionStatus").textContent="Conectando ao servidor...";document.getElementById("connectBtn").disabled=true;document.getElementById("connectBtn").textContent="CONECTANDO...";window.StreamingBridge.connectXtream(saved.server,saved.user,saved.password)}else{showLogin("",{server:"",user:"",password:""})}}
+boot();
+</script>
+</body>
+</html>
+===== README.md =====
+# Neon Play 2.3
+
+Aplicativo Android para TV Box, Smart TV e dispositivos móveis, com interface WebView e integração Xtream Codes.
+
+## Alterações da versão 2.3
+- Redução da largura visual da área de canais à direita na tela de TV ao vivo, preservando a coluna de categorias à esquerda.
+- Exibição progressiva do catálogo: filmes, séries e canais aparecem em lotes de 30 itens, com opção **Carregar mais**.
+- Carregamento tardio e assíncrono das capas e logos.
+- Nome do canal no canto superior esquerdo do player por três segundos após selecionar um canal ao vivo.
+- Episódios de séries apresentados em lotes de 24.
+- Mensagens de erro de categoria apresentadas na própria área de conteúdo.
+
+## Recursos preservados
+- Login Xtream Codes e reconexão automática.
+- Credenciais protegidas pelo Android Keystore.
+- Categorias de TV ao vivo, filmes e séries.
+- Detalhes de conteúdo, temporadas e episódios.
+- Player integrado e navegação por toque/controle remoto.
+- Identidade visual azul e preta.
+
+## Compilação
+- Application ID: `br.com.streamingtv`
+- Versão: `2.3` (versionCode `23`)
+- Min SDK: 23 | Compile/Target SDK: 35
+- JDK 17 | Android Gradle Plugin 8.7.3 | Kotlin 2.0.21
+
+O GitHub Actions gera o APK Debug ao enviar alterações para a branch `release/neon-play-2.3`. Abra **Actions** e baixe o artefato **Neon-Play-2.3-APK** da execução concluída com sucesso.
+
+===== VERSION =====
+Neon Play 2.3
+versionCode=23
+versionName=2.3
+
+===== .github/workflows/android-apk.yml =====
+name: Build Neon Play 2.3 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release/neon-play-2.3
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configurar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Configurar Android SDK 35
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Instalar pacotes Android
+        run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compilar APK
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
+      - name: Salvar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Neon-Play-2.3-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 90
+
