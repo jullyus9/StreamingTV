@@ -171,7 +171,7 @@ class MainActivity : Activity() {
   val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(bg);setPadding(dp(28),dp(22),dp(28),dp(18))};root.addView(label(series.name,25f,Color.WHITE,true));root.addView(label("TEMPORADAS",11f,blue,true).apply{setPadding(0,dp(12),0,dp(8))})
   val chips=LinearLayout(this).apply{orientation=0};seasons.forEach{s->chips.addView(btn("Temporada "+s,s==season,44){showSeason(series,seasons,s)},LinearLayout.LayoutParams(-2,dp(44)).apply{marginEnd=dp(9)})};root.addView(chips)
   root.addView(label("EPISÓDIOS",11f,blue,true).apply{setPadding(0,dp(14),0,dp(8))});val sc=ScrollView(this);val list=LinearLayout(this).apply{orientation=1}
-  episodes.filter{(it.season.ifBlank{it.group.removePrefix("Temporada ")})==season}.forEachIndexed{i,ep->val title=ep.name.substringAfter(" • ",ep.name).take(65);list.addView(btn("EPISÓDIO "+(i+1).toString().padStart(2,'0')+"  •  "+title,false,50){play(ep,PlaylistStore.items(this@MainActivity)},LinearLayout.LayoutParams(-1,dp(50)).apply{bottomMargin=dp(7)})}
+  episodes.filter{(it.season.ifBlank{it.group.removePrefix("Temporada ")})==season}.forEachIndexed{i,ep->val title=ep.name.substringAfter(" • ",ep.name).take(65);list.addView(btn("EPISÓDIO "+(i+1).toString().padStart(2,'0')+"  •  "+title,false,50){play(ep,PlaylistStore.items(this@MainActivity))},LinearLayout.LayoutParams(-1,dp(50)).apply{bottomMargin=dp(7)})}
   sc.addView(list);root.addView(sc,LinearLayout.LayoutParams(-1,0,1f));root.addView(btn("‹  VOLTAR À SÉRIE",false){openDetails(series)},LinearLayout.LayoutParams(dp(230),dp(44)));setContentView(root)
  }
  private fun image(url:String,target:ImageView?){
