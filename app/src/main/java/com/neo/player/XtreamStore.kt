@@ -33,7 +33,7 @@ object XtreamStore{
  private fun request(url:String):String{
   val conn=URL(url).openConnection() as HttpURLConnection
   conn.connectTimeout=12000;conn.readTimeout=20000;conn.instanceFollowRedirects=true;conn.useCaches=false
-  conn.setRequestProperty("User-Agent","NEO PLAYER/1.1.1")
+  conn.setRequestProperty("User-Agent","NEO PLAYER/1.1.2")
   conn.setRequestProperty("Accept","application/json, text/plain, */*")
   return try{
    val code=conn.responseCode
@@ -54,9 +54,36 @@ object XtreamStore{
   if(body.startsWith("<"))throw IllegalStateException("O servidor retornou uma página HTML no lugar da lista Xtream.")
   return try{JSONArray(body)}catch(e:JSONException){throw IllegalStateException("O servidor retornou uma lista em formato inesperado.")}
  }
- private fun authAccount(root:JSONObject):JSONObject{
-  return root.optJSONObject("user_info")?:root.optJSONObject("user")
-   ?:throw IllegalStateException("O servidor respondeu, mas não retornou os dados de autenticação Xtream.")
+ private fun authAccount(root:JSONObject):JSONObject {
+  return root.optJSONObject("user_info") ?: root.optJSONObject("user")
+   ?: throw IllegalStateException("O servidor respondeu, mas não retornou user_info/user. Confirme se a URL e a porta são da API Xtream.")
+ }
+ private fun isAuthenticated(account:JSONObject):Boolean {
+  val value=account.opt("auth")
+  return when(value) {
+   is Boolean -> value
+   is Number -> value.toInt()==1
+   else -> value?.toString()?.trim()=="1"
+  }
+ }
+ private fun categoryMap(url:String,errors:MutableList<String>):Map<String,String> {
+  return try {
+   val data=array(url)
+   (0 until data.length()).mapNotNull { i ->
+    val item=data.optJSONObject(i) ?: return@mapNotNull null
+    val id=item.optString("category_id")
+    if(id.isBlank()) null else id to item.optString("category_name")
+   }.toMap()
+  } catch(e:Exception) {
+   errors += e.message ?: "Não foi possível carregar categorias."
+   emptyMap()
+  }
+ }
+ private fun loadArray(url:String,label:String,errors:MutableList<String>):JSONArray {
+  return try { array(url) } catch(e:Exception) {
+   errors += "$label: ${e.message ?: "falha na consulta"}"
+   JSONArray()
+  }
  }
  private fun errorMessage(e:Exception):String=when(e){
   is UnknownHostException->"Não foi possível localizar o servidor. Confira o endereço e sua conexão com a internet."
@@ -66,29 +93,62 @@ object XtreamStore{
   else->e.message?: "Falha ao conectar com Xtream Codes."
  }
  fun load(c:Context,server:String,user:String,pass:String,done:(Boolean,String)->Unit){Thread{
-  try{
+  try {
    val base=normalizeServer(server)
    val auth=json(api(base,user,pass))
    val account=authAccount(auth)
-   if(account.optInt("auth",0)!=1){
+   if(!isAuthenticated(account)) {
     val state=account.optString("status").takeIf{it.isNotBlank()}.orEmpty()
-    throw IllegalStateException(if(state.isBlank())"Usuário ou senha inválidos, ou conta inativa." else "A conta foi recusada pelo servidor. Status: "+state+". Confira usuário, senha e validade.")
+    throw IllegalStateException(if(state.isBlank()) "Usuário/senha recusados ou conta inativa (auth diferente de 1)." else "A conta foi recusada pelo servidor. Status: $state. Confira usuário, senha e validade.")
    }
+
+   // Alguns painéis Xtream não implementam todos os endpoints de categorias.
+   // A autenticação válida não deve ser descartada por falha em uma categoria.
+   val errors=mutableListOf<String>()
    val all=mutableListOf<MediaEntry>()
-   val liveCats=array(api(base,user,pass,"get_live_categories"));val liveMap=(0 until liveCats.length()).associate{val o=liveCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
-   val live=array(api(base,user,pass,"get_live_streams"))
-   for(i in 0 until live.length()){val o=live.getJSONObject(i);val id=o.optString("stream_id");val group=liveMap[o.optString("category_id")].orEmpty();val ext=o.optString("container_extension","ts").ifBlank{"ts"};all+=MediaEntry(o.optString("name","Canal"),base+"/live/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"TV ao vivo")}
-   val vodCats=array(api(base,user,pass,"get_vod_categories"));val vodMap=(0 until vodCats.length()).associate{val o=vodCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
-   val vod=array(api(base,user,pass,"get_vod_streams"))
-   for(i in 0 until vod.length()){val o=vod.getJSONObject(i);val id=o.optString("stream_id");val group=vodMap[o.optString("category_id")].orEmpty();val ext=o.optString("container_extension","mp4").ifBlank{"mp4"};all+=MediaEntry(o.optString("name","Filme"),base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes")}
-   val seriesCats=array(api(base,user,pass,"get_series_categories"));val seriesMap=(0 until seriesCats.length()).associate{val o=seriesCats.getJSONObject(it);o.optString("category_id") to o.optString("category_name")}
-   val series=array(api(base,user,pass,"get_series"))
-   for(i in 0 until series.length()){val o=series.getJSONObject(i);val group=seriesMap[o.optString("category_id")].orEmpty();all+=MediaEntry(o.optString("name","Série"),"xtream-series://"+o.optString("series_id"),group,"Séries")}
-   if(all.isEmpty())throw IllegalStateException("A conta autenticou, mas o servidor não retornou conteúdo.")
+   val liveMap=categoryMap(api(base,user,pass,"get_live_categories"),errors)
+   val live=loadArray(api(base,user,pass,"get_live_streams"),"TV ao vivo",errors)
+   for(i in 0 until live.length()) {
+    val o=live.optJSONObject(i) ?: continue
+    val id=o.optString("stream_id")
+    if(id.isBlank()) continue
+    val group=liveMap[o.optString("category_id")].orEmpty()
+    val ext=o.optString("container_extension").ifBlank{"ts"}
+    all+=MediaEntry(o.optString("name").ifBlank{"Canal"},base+"/live/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"TV ao vivo")
+   }
+
+   val vodMap=categoryMap(api(base,user,pass,"get_vod_categories"),errors)
+   val vod=loadArray(api(base,user,pass,"get_vod_streams"),"Filmes",errors)
+   for(i in 0 until vod.length()) {
+    val o=vod.optJSONObject(i) ?: continue
+    val id=o.optString("stream_id")
+    if(id.isBlank()) continue
+    val group=vodMap[o.optString("category_id")].orEmpty()
+    val ext=o.optString("container_extension").ifBlank{"mp4"}
+    all+=MediaEntry(o.optString("name").ifBlank{"Filme"},base+"/movie/"+Uri.encode(user)+"/"+Uri.encode(pass)+"/"+id+"."+ext,group,"Filmes")
+   }
+
+   val seriesMap=categoryMap(api(base,user,pass,"get_series_categories"),errors)
+   val series=loadArray(api(base,user,pass,"get_series"),"Séries",errors)
+   for(i in 0 until series.length()) {
+    val o=series.optJSONObject(i) ?: continue
+    val id=o.optString("series_id")
+    if(id.isBlank()) continue
+    val group=seriesMap[o.optString("category_id")].orEmpty()
+    all+=MediaEntry(o.optString("name").ifBlank{"Série"},"xtream-series://"+id,group,"Séries")
+   }
+
+   if(all.isEmpty()) {
+    val detail=errors.distinct().take(3).joinToString(" | ")
+    throw IllegalStateException("Login aceito pelo servidor, mas nenhuma lista de conteúdo foi retornada. Verifique se a conta tem canais/filmes/séries liberados. "+detail)
+   }
    PlaylistStore.saveEntries(c,"Xtream Codes: "+base,all)
    c.getSharedPreferences(PREFS,0).edit().putString("server",base).putString("user",user).putString("pass",pass).apply()
-   done(true,"Conexão Xtream concluída • "+all.size+" itens")
-  }catch(e:Exception){done(false,errorMessage(e))}
+   val partial=if(errors.isEmpty()) "" else " (alguns endpoints indisponíveis)"
+   done(true,"Conexão Xtream concluída$partial • "+all.size+" itens")
+  } catch(e:Exception) {
+   done(false,errorMessage(e))
+  }
  }.start()}
  fun episodes(c:Context,seriesId:String,done:(Boolean,List<MediaEntry>,String)->Unit){Thread{
   try{
