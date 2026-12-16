@@ -10,7 +10,7 @@ import androidx.media3.ui.PlayerView
 class PlayerActivity:Activity(){
  private var player:ExoPlayer?=null;private lateinit var url:String;private lateinit var category:String
  private var urls=arrayListOf<String>();private var names=arrayListOf<String>();private var index=0
- override fun onCreate(b:Bundle?){super.onCreate(b);url=intent.getStringExtra("url").orEmpty();category=intent.getStringExtra("category").orEmpty()
+ override fun onCreate(b:Bundle?){super.onCreate(b);window.decorView.systemUiVisibility=(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);url=intent.getStringExtra("url").orEmpty();category=intent.getStringExtra("category").orEmpty()
   urls=intent.getStringArrayListExtra("live_urls")?:arrayListOf();names=intent.getStringArrayListExtra("live_names")?:arrayListOf();index=intent.getIntExtra("live_index",0)
   val frame=FrameLayout(this);val pv=PlayerView(this).apply{useController=true;keepScreenOn=true}
   frame.addView(pv,FrameLayout.LayoutParams(-1,-1));setContentView(frame)
