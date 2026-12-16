@@ -30,7 +30,7 @@ class MainActivity : Activity() {
  private fun label(t:String,size:Float=14f,color:Int=Color.WHITE,bold:Boolean=false)=TextView(this).apply{text=t;textSize=size;setTextColor(color);if(bold)typeface=android.graphics.Typeface.DEFAULT_BOLD}
  private fun btn(t:String,active:Boolean=false,h:Int=46,click:()->Unit)=label(t,14f,if(active)Color.WHITE else muted,true).apply{gravity=Gravity.CENTER;isFocusable=true;isClickable=true;background=shape(if(active)Color.rgb(0,75,125) else panel,if(active)blue else Color.TRANSPARENT);setPadding(dp(12),dp(7),dp(12),dp(7));setOnFocusChangeListener{v,f->v.background=shape(if(f||active)Color.rgb(0,76,125) else panel,if(f)blue else Color.TRANSPARENT);v.scaleX=if(f)1.03f else 1f;v.scaleY=if(f)1.03f else 1f};setOnClickListener{click()}}
  override fun onCreate(b:Bundle?){super.onCreate(b);window.statusBarColor=bg;window.navigationBarColor=bg;showSplash();handler.postDelayed({startEntryFlow()},900)}
- private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 1.9",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
+ private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 2.1",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
  private fun startEntryFlow(){
   val (s,u,p)=XtreamStore.credentials(this)
   if(s.isNotBlank()&&u.isNotBlank()&&p.isNotBlank()){
@@ -101,9 +101,9 @@ class MainActivity : Activity() {
   }
   val spacer=View(this);side.addView(spacer,LinearLayout.LayoutParams(1,0,1f))
   side.addView(btn("⚙  CONFIGURAÇÕES",false,42){settings()},LinearLayout.LayoutParams(-1,dp(42)))
-  root.addView(side,LinearLayout.LayoutParams(dp(184),-1))
+  root.addView(side,LinearLayout.LayoutParams(dp(168),-1))
   val host=FrameLayout(this)
-  root.addView(host,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(18);rightMargin=dp(22);topMargin=dp(12);bottomMargin=dp(12)})
+  root.addView(host,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(12);rightMargin=dp(14);topMargin=dp(10);bottomMargin=dp(10)})
   setContentView(root)
   if(tab=="INÍCIO")dashboard(host)else catalog(host)
  }
@@ -144,38 +144,43 @@ class MainActivity : Activity() {
   }else page.addView(label("Conecte-se para carregar seu conteúdo.",18f,muted,true))
  }
  private fun showHero(){val item=hero.getOrNull(heroIndex)?:return;heroTitle?.text=item.name;image(item.backdrop.ifBlank{item.poster},heroImage)}
+ private fun normalizeCategory(value:String):String=when(value.trim().lowercase()){
+  "filme","filmes","movie","movies","vod"->"filmes"
+  "série","séries","serie","series","tv shows","shows"->"séries"
+  "tv ao vivo","live","live tv","canais"->"tv ao vivo"
+  else->value.trim().lowercase()
+ }
  private fun catalog(host:FrameLayout){
   val all=PlaylistStore.items(this);val type=when(tab){"TV AO VIVO"->"TV ao vivo";"FILMES"->"Filmes";else->"Séries"}
-  val entries=all.filter{it.category==type};val groups=entries.map{it.group.ifBlank{"Todos"}}.distinct().sorted()
+  val entries=all.filter{normalizeCategory(it.category)==normalizeCategory(type)};val groups=listOf("Todos")+entries.map{it.group.ifBlank{"Sem categoria"}}.filter{it!="Todos"}.distinct().sorted()
   if(category !in groups)category=groups.firstOrNull().orEmpty()
   val body=LinearLayout(this).apply{orientation=0}
   val side=ScrollView(this);val cats=LinearLayout(this).apply{orientation=1;setPadding(0,dp(4),dp(8),0)}
   groups.forEach{g->cats.addView(btn(g,g==category,44){category=g;showHome()},LinearLayout.LayoutParams(-1,dp(44)).apply{bottomMargin=dp(6)})}
   side.addView(cats);body.addView(side,LinearLayout.LayoutParams(dp(132),-1))
   val sc=ScrollView(this);val content=LinearLayout(this).apply{orientation=1;setPadding(dp(8),dp(4),0,0)}
-  val filtered=entries.filter{it.group.ifBlank{"Todos"}==category}
+  val filtered=if(category=="Todos")entries else entries.filter{it.group.ifBlank{"Sem categoria"}==category}
   if(type=="TV ao vivo"){
    filtered.forEach{e->
-    val row=btn(e.name,false,52){play(e,all)}
-    row.gravity=Gravity.CENTER_VERTICAL;row.textSize=14f;row.maxLines=1
-    content.addView(row,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(6)})
+    val row=btn(e.name,false,48){play(e,all)}
+    row.gravity=Gravity.CENTER_VERTICAL;row.textSize=13f;row.maxLines=1;row.ellipsize=android.text.TextUtils.TruncateAt.END
+    content.addView(row,LinearLayout.LayoutParams(dp(350),dp(48)).apply{bottomMargin=dp(6)})
    }
   }else{
-   val screenDp=(resources.displayMetrics.widthPixels/resources.displayMetrics.density).toInt()
-   val available=(screenDp-132-44).coerceAtLeast(520)
-   val columns=(available/154).coerceIn(4,8)
-   val cardWidth=available/columns
+   val availablePx=(host.width-dp(132)-dp(18)).coerceAtLeast(dp(240))
+   val columns=(availablePx/dp(174)).coerceIn(2,7)
+   val cardWidth=availablePx/columns
    val grid=GridLayout(this).apply{columnCount=columns;useDefaultMargins=false}
    filtered.forEach{e->
     val card=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(4),dp(4),dp(4),dp(6));background=shape(panel);isFocusable=true;isClickable=true}
     val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription=e.name}
     image(e.poster,poster)
-    val posterWidth=(cardWidth-dp(16)).coerceAtLeast(dp(82))
+    val posterWidth=(cardWidth-dp(18)).coerceAtLeast(dp(82))
     card.addView(poster,LinearLayout.LayoutParams(posterWidth,(posterWidth*1.43f).toInt()))
     card.addView(label(e.name,11f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3))},LinearLayout.LayoutParams(-1,-2))
     card.setOnClickListener{openDetails(e)}
     card.setOnFocusChangeListener{v,focused->v.background=shape(if(focused)Color.rgb(12,48,75) else panel,if(focused)blue else Color.TRANSPARENT);v.scaleX=if(focused)1.035f else 1f;v.scaleY=if(focused)1.035f else 1f}
-    val lp=GridLayout.LayoutParams().apply{width=cardWidth;height=-2;setMargins(dp(3),dp(3),dp(7),dp(7))}
+    val lp=GridLayout.LayoutParams().apply{width=cardWidth-dp(10);height=-2;setMargins(dp(3),dp(3),dp(7),dp(7))}
     grid.addView(card,lp)
    }
    content.addView(grid)
@@ -224,11 +229,11 @@ class MainActivity : Activity() {
   current.forEachIndexed{i,ep->
    val title=ep.name.substringAfter(" • ",ep.name).ifBlank{"Episódio "+(i+1)}
    val item=btn("EP. "+(i+1).toString().padStart(2,'0')+"  •  "+title,false,44){play(ep,PlaylistStore.items(this@MainActivity))}
-   item.maxLines=1
-   item.maxWidth=dp(340)
+   item.maxLines=2
    item.ellipsize=android.text.TextUtils.TruncateAt.END
    item.gravity=Gravity.CENTER_VERTICAL
-   episodeList.addView(item,LinearLayout.LayoutParams(-2,dp(44)).apply{bottomMargin=dp(7)})
+   item.setPadding(dp(12),dp(6),dp(12),dp(6))
+   episodeList.addView(item,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(7)})
   }
   if(current.isEmpty())episodeList.addView(label("Nenhum episódio nesta temporada.",13f,muted))
   episodeScroll.addView(episodeList)
