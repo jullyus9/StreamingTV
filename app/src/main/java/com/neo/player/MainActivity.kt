@@ -21,7 +21,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
  private val bg=Color.rgb(5,10,18); private val panel=Color.rgb(15,26,40); private val blue=Color.rgb(0,166,255); private val muted=Color.rgb(155,174,195)
  private val handler=Handler(Looper.getMainLooper()); private val imageExecutor=Executors.newFixedThreadPool(3)
- private val cache=object:LruCache<String,android.graphics.Bitmap>((Runtime.getRuntime().maxMemory()/1024/8).toInt()) { override fun sizeOf(key:String,value:android.graphics.Bitmap)=value.byteCount/1024 }
+ private val cache=object:LruCache<String,android.graphics.Bitmap>((Runtime.getRuntime().maxMemory()/1024/12).toInt()) { override fun sizeOf(key:String,value:android.graphics.Bitmap)=value.byteCount/1024 }
  private var tab="INÍCIO"; private var category=""; private var selected:MediaEntry?=null; private var details=false
  private var hero=listOf<MediaEntry>(); private var heroIndex=0; private var heroImage:ImageView?=null; private var heroTitle:TextView?=null
  private var episodes=listOf<MediaEntry>(); private var busy=false; private var loadingRows=mutableMapOf<String,TextView>()
@@ -99,10 +99,27 @@ class MainActivity : Activity() {
   val host=FrameLayout(this);root.addView(host,LinearLayout.LayoutParams(-1,0,1f));setContentView(root)
   if(tab=="INÍCIO")dashboard(host)else catalog(host)
  }
+ private fun addHomeShelf(page:LinearLayout,title:String,items:List<MediaEntry>){
+  if(items.isEmpty())return
+  page.addView(label(title,15f,Color.WHITE,true).apply{setPadding(dp(4),dp(20),0,dp(9))})
+  val horizontal=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;overScrollMode=View.OVER_SCROLL_NEVER}
+  val row=LinearLayout(this).apply{orientation=0}
+  items.forEach{entry->
+   val card=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(4),dp(4),dp(4),dp(5));background=shape(panel);isFocusable=true;isClickable=true}
+   val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription=entry.name}
+   image(entry.poster,poster);card.addView(poster,LinearLayout.LayoutParams(dp(112),dp(150)))
+   card.addView(label(entry.name,11f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3))},LinearLayout.LayoutParams(dp(112),-2))
+   card.setOnClickListener{openDetails(entry)}
+   card.setOnFocusChangeListener{v,focused->v.background=shape(if(focused)Color.rgb(12,48,75) else panel,if(focused)blue else Color.TRANSPARENT)}
+   row.addView(card,LinearLayout.LayoutParams(dp(122),-2).apply{marginEnd=dp(8)})
+  }
+  horizontal.addView(row);page.addView(horizontal,LinearLayout.LayoutParams(-1,-2))
+ }
  private val rotate=object:Runnable{override fun run(){if(tab=="INÍCIO"&&!details&&hero.isNotEmpty()){heroIndex=(heroIndex+1)%hero.size;showHero();handler.postDelayed(this,6500)}}}
  private fun dashboard(host:FrameLayout){
+  val scroller=ScrollView(this).apply{isFillViewport=true;overScrollMode=View.OVER_SCROLL_NEVER}
   val page=LinearLayout(this).apply{orientation=1;setPadding(0,dp(8),0,dp(16))}
-  host.addView(page)
+  scroller.addView(page);host.addView(scroller)
   val all=PlaylistStore.items(this);val movies=all.filter{it.category=="Filmes"}.take(3);val shows=all.filter{it.category=="Séries"}.take(3)
   hero=movies+shows;heroIndex=0
   if(hero.isNotEmpty()){
@@ -112,7 +129,9 @@ class MainActivity : Activity() {
    val copy=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(34),dp(18),dp(20),dp(18))}
    copy.addView(label("DESTAQUES",11f,blue,true));heroTitle=label("",27f,Color.WHITE,true);copy.addView(heroTitle,LinearLayout.LayoutParams(dp(560),-2).apply{topMargin=dp(8)})
    copy.addView(btn("VER DETALHES  ›",true){hero.getOrNull(heroIndex)?.let{openDetails(it)}},LinearLayout.LayoutParams(dp(190),dp(46)).apply{topMargin=dp(16)})
-   banner.addView(copy,FrameLayout.LayoutParams(-1,-1));page.addView(banner,LinearLayout.LayoutParams(-1,dp(285)));showHero()
+   banner.addView(copy,FrameLayout.LayoutParams(-1,-1));page.addView(banner,LinearLayout.LayoutParams(-1,dp(245)));showHero()
+   addHomeShelf(page,"FILMES RECÉM-ADICIONADOS",all.filter{it.category=="Filmes"}.take(18))
+   addHomeShelf(page,"SÉRIES EM DESTAQUE",all.filter{it.category=="Séries"}.take(18))
    handler.removeCallbacks(rotate);handler.postDelayed(rotate,6500)
   }else page.addView(label("Conecte-se para carregar seu conteúdo.",18f,muted,true))
  }
@@ -124,7 +143,7 @@ class MainActivity : Activity() {
   val body=LinearLayout(this).apply{orientation=0}
   val side=ScrollView(this);val cats=LinearLayout(this).apply{orientation=1;setPadding(0,dp(4),dp(8),0)}
   groups.forEach{g->cats.addView(btn(g,g==category,44){category=g;showHome()},LinearLayout.LayoutParams(-1,dp(44)).apply{bottomMargin=dp(6)})}
-  side.addView(cats);body.addView(side,LinearLayout.LayoutParams(dp(155),-1))
+  side.addView(cats);body.addView(side,LinearLayout.LayoutParams(dp(132),-1))
   val sc=ScrollView(this);val content=LinearLayout(this).apply{orientation=1;setPadding(dp(8),dp(4),0,0)}
   val filtered=entries.filter{it.group.ifBlank{"Todos"}==category}
   if(type=="TV ao vivo"){
@@ -134,16 +153,20 @@ class MainActivity : Activity() {
     content.addView(row,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(6)})
    }
   }else{
-   val grid=GridLayout(this).apply{columnCount=5;useDefaultMargins=false}
-   val cardWidth=dp(118)
+   val screenDp=(resources.displayMetrics.widthPixels/resources.displayMetrics.density).toInt()
+   val available=(screenDp-132-44).coerceAtLeast(520)
+   val columns=(available/154).coerceIn(4,8)
+   val cardWidth=available/columns
+   val grid=GridLayout(this).apply{columnCount=columns;useDefaultMargins=false}
    filtered.forEach{e->
     val card=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(4),dp(4),dp(4),dp(6));background=shape(panel);isFocusable=true;isClickable=true}
     val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription=e.name}
     image(e.poster,poster)
-    card.addView(poster,LinearLayout.LayoutParams(dp(106),dp(132)))
-    card.addView(label(e.name,10f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3))},LinearLayout.LayoutParams(-1,-2))
+    val posterWidth=(cardWidth-dp(16)).coerceAtLeast(dp(82))
+    card.addView(poster,LinearLayout.LayoutParams(posterWidth,(posterWidth*1.43f).toInt()))
+    card.addView(label(e.name,11f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3))},LinearLayout.LayoutParams(-1,-2))
     card.setOnClickListener{openDetails(e)}
-    card.setOnFocusChangeListener{v,f->v.background=shape(if(f)Color.rgb(12,48,75) else panel,if(f)blue else Color.TRANSPARENT)}
+    card.setOnFocusChangeListener{v,focused->v.background=shape(if(focused)Color.rgb(12,48,75) else panel,if(focused)blue else Color.TRANSPARENT);v.scaleX=if(focused)1.035f else 1f;v.scaleY=if(focused)1.035f else 1f}
     val lp=GridLayout.LayoutParams().apply{width=cardWidth;height=-2;setMargins(dp(3),dp(3),dp(7),dp(7))}
     grid.addView(card,lp)
    }
@@ -180,11 +203,12 @@ class MainActivity : Activity() {
   target.tag=url;cache[url]?.let{target.setImageBitmap(it);return}
   imageExecutor.execute{try{
    val conn=URL(url).openConnection() as HttpURLConnection;conn.connectTimeout=7000;conn.readTimeout=9000;conn.instanceFollowRedirects=true
-   val bytes=conn.inputStream.use{stream->val out=ByteArrayOutputStream();val buffer=ByteArray(8192);while(true){val n=stream.read(buffer);if(n<0)break;out.write(buffer,0,n)};out.toByteArray()}
+   val bytes=conn.inputStream.use{stream->val out=ByteArrayOutputStream();val buffer=ByteArray(8192);var total=0;while(true){val n=stream.read(buffer);if(n<0)break;total+=n;if(total>4*1024*1024)throw IllegalStateException("Imagem acima do limite");out.write(buffer,0,n)};out.toByteArray()}
    conn.disconnect()
    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
-   val sample=if(bounds.outWidth>600) (bounds.outWidth/600).coerceAtLeast(1) else 1
-   val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply{inSampleSize=sample})
+   val largest=maxOf(bounds.outWidth,bounds.outHeight)
+   var sample=1;while(largest/sample>520)sample*=2
+   val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply{inSampleSize=sample;inPreferredConfig=android.graphics.Bitmap.Config.RGB_565})
    if(bmp!=null){cache.put(url,bmp);runOnUiThread{if(target.tag==url)target.setImageBitmap(bmp)}}
   }catch(_:Exception){} }
  }
