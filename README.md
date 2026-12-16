@@ -12,6 +12,9 @@ Código-fonte completo do aplicativo Android Neon Play 1.7.
 ## Alterações desta versão
 - Exibição do nome do canal no canto superior esquerdo do player por 3 segundos ao abrir ou trocar de canal ao vivo.
 - Ajuste do tamanho do botão de configurações.
+- Reconexão automática antes de abrir a tela principal; em caso de falha, retorno à tela de conexão.
+- Carregamento de capas com concorrência limitada e cache de memória limitado.
+- Exibição do título completo de filmes e séries abaixo das capas, sem limite fixo de linhas.
 - Preservação do layout e da identidade visual azul e preta da versão 1.6.
 
 ## Compilação automática do APK
