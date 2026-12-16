@@ -9,17 +9,19 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.LruCache
 import android.view.Gravity
 import android.view.View
 import android.widget.*
 import java.net.HttpURLConnection
 import java.io.ByteArrayOutputStream
 import java.net.URL
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
  private val bg=Color.rgb(5,10,18); private val panel=Color.rgb(15,26,40); private val blue=Color.rgb(0,166,255); private val muted=Color.rgb(155,174,195)
- private val handler=Handler(Looper.getMainLooper()); private val cache=ConcurrentHashMap<String,android.graphics.Bitmap>()
+ private val handler=Handler(Looper.getMainLooper()); private val imageExecutor=Executors.newFixedThreadPool(3)
+ private val cache=object:LruCache<String,android.graphics.Bitmap>((Runtime.getRuntime().maxMemory()/1024/8).toInt()) { override fun sizeOf(key:String,value:android.graphics.Bitmap)=value.byteCount/1024 }
  private var tab="INÍCIO"; private var category=""; private var selected:MediaEntry?=null; private var details=false
  private var hero=listOf<MediaEntry>(); private var heroIndex=0; private var heroImage:ImageView?=null; private var heroTitle:TextView?=null
  private var episodes=listOf<MediaEntry>(); private var busy=false; private var loadingRows=mutableMapOf<String,TextView>()
@@ -30,9 +32,8 @@ class MainActivity : Activity() {
  override fun onCreate(b:Bundle?){super.onCreate(b);window.statusBarColor=bg;window.navigationBarColor=bg;showSplash();handler.postDelayed({startEntryFlow()},900)}
  private fun showSplash(){val l=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setBackgroundColor(bg)};l.addView(ImageView(this).apply{setImageResource(R.drawable.neo_logo);scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(230),dp(150)));l.addView(label("NEON PLAY 1.7",16f,blue,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,dp(42)));setContentView(l)}
  private fun startEntryFlow(){
-  val (s,u,p)=XtreamStore.credentials(this);val saved=PlaylistStore.items(this)
-  if(s.isNotBlank()&&u.isNotBlank()&&p.isNotBlank()&&saved.isNotEmpty()){
-   showHome()
+  val (s,u,p)=XtreamStore.credentials(this)
+  if(s.isNotBlank()&&u.isNotBlank()&&p.isNotBlank()){
    refreshInBackground(s,u,p)
   }else showConnectionScreen(s,u,p)
  }
@@ -84,7 +85,7 @@ class MainActivity : Activity() {
  private fun refreshInBackground(s:String,u:String,p:String){
   if(busy)return
   busy=true
-  XtreamStore.load(this,s,u,p,{_,_->}){ok,msg->runOnUiThread{busy=false;if(ok){if(tab=="INÍCIO"&&!details)showHome()}else Toast.makeText(this,"Não foi possível atualizar a lista. Conteúdo salvo mantido.",Toast.LENGTH_LONG).show()}}
+  XtreamStore.load(this,s,u,p,{_,_->}){ok,msg->runOnUiThread{busy=false;if(ok){if(tab=="INÍCIO"&&!details)showHome()}else showConnectionScreen(s,u,p)}}
  }
  private fun showHome(){
   details=false
@@ -140,10 +141,10 @@ class MainActivity : Activity() {
     val poster=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;contentDescription=e.name}
     image(e.poster,poster)
     card.addView(poster,LinearLayout.LayoutParams(dp(106),dp(132)))
-    card.addView(label(e.name,11f,Color.WHITE,true).apply{gravity=Gravity.CENTER;maxLines=3;setPadding(dp(2),dp(5),dp(2),0)},LinearLayout.LayoutParams(-1,dp(48)))
+    card.addView(label(e.name,10f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(dp(2),dp(5),dp(2),dp(3))},LinearLayout.LayoutParams(-1,-2))
     card.setOnClickListener{openDetails(e)}
     card.setOnFocusChangeListener{v,f->v.background=shape(if(f)Color.rgb(12,48,75) else panel,if(f)blue else Color.TRANSPARENT)}
-    val lp=GridLayout.LayoutParams().apply{width=cardWidth;height=dp(194);setMargins(dp(3),dp(3),dp(7),dp(7))}
+    val lp=GridLayout.LayoutParams().apply{width=cardWidth;height=-2;setMargins(dp(3),dp(3),dp(7),dp(7))}
     grid.addView(card,lp)
    }
    content.addView(grid)
@@ -177,15 +178,15 @@ class MainActivity : Activity() {
  private fun image(url:String,target:ImageView?){
   if(url.isBlank()||target==null)return
   target.tag=url;cache[url]?.let{target.setImageBitmap(it);return}
-  Thread{try{
+  imageExecutor.execute{try{
    val conn=URL(url).openConnection() as HttpURLConnection;conn.connectTimeout=7000;conn.readTimeout=9000;conn.instanceFollowRedirects=true
    val bytes=conn.inputStream.use{stream->val out=ByteArrayOutputStream();val buffer=ByteArray(8192);while(true){val n=stream.read(buffer);if(n<0)break;out.write(buffer,0,n)};out.toByteArray()}
    conn.disconnect()
    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true};BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
    val sample=if(bounds.outWidth>600) (bounds.outWidth/600).coerceAtLeast(1) else 1
    val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply{inSampleSize=sample})
-   if(bmp!=null){cache[url]=bmp;runOnUiThread{if(target.tag==url)target.setImageBitmap(bmp)}}
-  }catch(_:Exception){} }.start()
+   if(bmp!=null){cache.put(url,bmp);runOnUiThread{if(target.tag==url)target.setImageBitmap(bmp)}}
+  }catch(_:Exception){} }
  }
  private fun play(e:MediaEntry,all:List<MediaEntry>){val live=all.filter{it.category=="TV ao vivo"};val idx=live.indexOfFirst{it.url==e.url}.coerceAtLeast(0);startActivity(Intent(this,PlayerActivity::class.java).apply{putExtra("name",e.name);putExtra("url",e.url);putExtra("category",e.category);putExtra("resume",ProgressStore.get(this@MainActivity,e.url));putStringArrayListExtra("live_urls",ArrayList(live.map{it.url}));putStringArrayListExtra("live_names",ArrayList(live.map{it.name}));putExtra("live_index",idx)})}
  private fun settings(){
