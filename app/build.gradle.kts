@@ -5,7 +5,7 @@ plugins {
 android {
     namespace = "br.com.neonplay"
     compileSdk = 35
-    defaultConfig { applicationId = "br.com.neonplay"; minSdk = 23; targetSdk = 35; versionCode = 39; versionName = "3.9" }
+    defaultConfig { applicationId = "br.com.neonplay"; minSdk = 23; targetSdk = 35; versionCode = 100; versionName = "1.0" }
     buildFeatures { buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
