@@ -1,24 +1,30 @@
-# Neon Play 3.7 — identidade visual azul premium
+# Neon Play 3.8 — Redesign Total
 
-Baseado exclusivamente na versão Neon Play 3.6 (`9545d1396c615fce23e6d7be6f3e9de1377606d0`) do repositório StreamingTV.
+Baseado na linha Neon Play 3.7, preservada na branch `backup/neon-play-3.7-before-total-redesign`.
 
-## Atualizações visuais
-- Tela de abertura refinada com brilho azul e animação suave da marca.
-- Destaques de filmes e séries em banners horizontais maiores, somente com imagens e sem títulos de seção.
-- Navegação superior com foco visual e acesso por controle remoto.
-- Coluna de categorias mais compacta e nomes dos canais em linhas visuais mais estreitas.
-- Identificação do canal no canto superior esquerdo do player, ocultada após cinco segundos.
-- Tela de detalhes com imagem ampliada, resumo e botões compactos; temporadas e episódios reorganizados.
+## Navegação e identidade
+- Identidade azul e preta mantida e refinada.
+- Navegação por telas independentes para TV ao vivo, filmes e séries.
+- Categorias em barra lateral fixa, compacta e com foco visível.
+- Primeira categoria de cada seção carregada automaticamente.
+- Conteúdo das demais categorias carregado sob demanda.
+- Listas de canais e catálogo com foco e seleção por controle remoto.
+- Tratamento de categorias vazias e falhas de carregamento.
+
+## Reprodução
+- Player nativo Media3/ExoPlayer mantido.
+- Tentativas alternativas de extensão para filmes e episódios quando a primeira URL falha.
+- Maior tolerância de conexão e buffer.
+- Mantida retomada de filmes e episódios e troca de canais ao vivo.
 
 ## Preservado
-- Conexão e validação Xtream, login salvo e reconexão automática.
-- Catálogo virtualizado, carregamento e cache de capas.
-- Reprodução ExoPlayer, troca de canais ao vivo e retomada de filmes/séries.
+- Login Xtream Codes e credenciais salvas de forma segura.
+- Cache de catálogo e capas, detalhes de filmes, temporadas e episódios.
+- Identificação de pacote: `br.com.neonplay`.
 
-## Identificação
-- applicationId: br.com.neonplay
-- versionName: 3.7
-- versionCode: 37
+## Versão
+- `versionName = 3.8`
+- `versionCode = 38`
 
-## Entregas
-GitHub Actions compila o APK Debug e publica o ZIP do código-fonte exato do commit da compilação.
+## Artefatos
+O GitHub Actions compila o APK Debug e cria um ZIP do código-fonte exato do commit que foi compilado. Ambos são publicados como artefatos da mesma execução.
