@@ -1,21 +1,24 @@
-# Neon Play 3.6
+# Neon Play 3.7 — identidade visual azul premium
 
-Versão baseada na linha Neon Play 3.5 Premium Navigation, incorporando validação de conexão Xtream e melhorias de desempenho do catálogo.
+Baseado exclusivamente na versão Neon Play 3.6 (`9545d1396c615fce23e6d7be6f3e9de1377606d0`) do repositório StreamingTV.
 
-## Melhorias desta versão
-- Grade de filmes e séries virtualizada com GridView: somente os itens visíveis/próximos são instanciados.
-- Lista de TV ao vivo virtualizada com ListView.
-- Carregamento de capas em fila separada das requisições de catálogo.
-- Cache de capas limitado por LruCache e descarte sob pressão de memória.
-- Limite de tamanho de resposta HTTP para evitar respostas excessivas.
-- Validação e normalização do endereço do servidor.
-- Diagnóstico mais claro para erros HTTP, respostas vazias e respostas HTML no lugar da API Xtream.
-- Títulos completos nas capas, com quebra de linha.
+## Atualizações visuais
+- Tela de abertura refinada com brilho azul e animação suave da marca.
+- Destaques de filmes e séries em banners horizontais maiores, somente com imagens e sem títulos de seção.
+- Navegação superior com foco visual e acesso por controle remoto.
+- Coluna de categorias mais compacta e nomes dos canais em linhas visuais mais estreitas.
+- Identificação do canal no canto superior esquerdo do player, ocultada após cinco segundos.
+- Tela de detalhes com imagem ampliada, resumo e botões compactos; temporadas e episódios reorganizados.
+
+## Preservado
+- Conexão e validação Xtream, login salvo e reconexão automática.
+- Catálogo virtualizado, carregamento e cache de capas.
+- Reprodução ExoPlayer, troca de canais ao vivo e retomada de filmes/séries.
 
 ## Identificação
 - applicationId: br.com.neonplay
-- versionName: 3.6
-- versionCode: 36
+- versionName: 3.7
+- versionCode: 37
 
-## Compilação e entregas
-O workflow GitHub Actions compila o APK Debug e publica também um ZIP com o código-fonte exato do mesmo commit.
+## Entregas
+GitHub Actions compila o APK Debug e publica o ZIP do código-fonte exato do commit da compilação.

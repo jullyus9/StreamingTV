@@ -1,4 +1,4 @@
-name: Build Neon Play 3.6 APK and source
+name: Build Neon Play 3.7 APK and source
 on:
   push:
     branches: [release/neon-play-3.6-performance]
