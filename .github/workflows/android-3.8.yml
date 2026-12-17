@@ -1,13 +1,13 @@
-name: Build Neon Play 3.8 APK and source
+name: Build Neon Play 3.9 APK and source
 on:
   push:
-    branches: [release/neon-play-3.8-total-redesign]
+    branches: [release/neon-play-3.9-total-redesign]
     paths:
       - 'app/**'
       - 'gradle/**'
       - '*.gradle.kts'
       - 'settings.gradle.kts'
-      - '.github/workflows/android-3.8.yml'
+      - '.github/workflows/android-3.9.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,16 +26,16 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Package exact source revision
-        run: git archive --format=zip --output=Neon-Play-3.8-Codigo-Fonte.zip HEAD
+        run: git archive --format=zip --output=Neon-Play-3.9-Codigo-Fonte.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: Neon-Play-3.8-APK
+          name: Neon-Play-3.9-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
-          name: Neon-Play-3.8-Codigo-Fonte
-          path: Neon-Play-3.8-Codigo-Fonte.zip
+          name: Neon-Play-3.9-Codigo-Fonte
+          path: Neon-Play-3.9-Codigo-Fonte.zip
           if-no-files-found: error
           retention-days: 90
