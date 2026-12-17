@@ -110,8 +110,8 @@ fun OwnTVTheme(
     val colors = ownTvColors(
         isDark = useDark,
         accent = accent,
-        customAccent = "#168BFF",
-        focusHighlight = "#48B5FF",
+        customAccent = "#" + 0x168BFF.toString(16),
+        focusHighlight = "#" + 0x48B5FF.toString(16),
     )
 
     CompositionLocalProvider(
