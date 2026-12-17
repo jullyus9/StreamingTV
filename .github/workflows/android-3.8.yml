@@ -1,0 +1,41 @@
+name: Build Neon Play 3.8 APK and source
+on:
+  push:
+    branches: [release/neon-play-3.8-total-redesign]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/android-3.8.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Package exact source revision
+        run: git archive --format=zip --output=Neon-Play-3.8-Codigo-Fonte.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Neon-Play-3.8-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Neon-Play-3.8-Codigo-Fonte
+          path: Neon-Play-3.8-Codigo-Fonte.zip
+          if-no-files-found: error
+          retention-days: 90
