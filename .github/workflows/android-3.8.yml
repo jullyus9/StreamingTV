@@ -1,13 +1,13 @@
 name: Build Neon Play 3.9 APK and source
 on:
   push:
-    branches: [release/neon-play-3.9-total-redesign]
+    branches: [release/neon-play-3.9-visual-premium]
     paths:
       - 'app/**'
       - 'gradle/**'
       - '*.gradle.kts'
       - 'settings.gradle.kts'
-      - '.github/workflows/android-3.9.yml'
+      - '.github/workflows/android-3.8.yml'
   workflow_dispatch:
 permissions:
   contents: read
