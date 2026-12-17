@@ -2,7 +2,7 @@ name: OwnTV Android TV - Build APK and Source
 
 on:
   push:
-    branches: [owntv-neon-play]
+    branches: [owntv-neon-play] # OwnTV branch build
     paths:
       - "OwnTV"
       - ".gitmodules"
