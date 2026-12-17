@@ -145,43 +145,107 @@ class MainActivity : Activity() {
 
  private fun openSection(sec:Sec){section=sec.name;currentType=sec.type;if(sec.type=="home"){home();return};showBrowser(sec)}
  private fun typeFor(sec:Sec)=if(sec.type in listOf("kids","anime","docs"))"movie" else sec.type
- private fun showBrowser(sec:Sec){val t=typeFor(sec);val r=root();r.addView(topBar());r.addView(topNavigation());val body=LinearLayout(this).apply{orientation=0};val catScroll=ScrollView(this).apply{isFillViewport=true};val catList=LinearLayout(this).apply{orientation=1};catScroll.addView(catList);val right=FrameLayout(this);val leftWidth=if(resources.configuration.smallestScreenWidthDp<400)dp(108)else dp(142);body.addView(catScroll,LinearLayout.LayoutParams(leftWidth,-1));body.addView(right,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(10)});r.addView(body,LinearLayout.LayoutParams(-1,0,1f));setContentView(r);right.addView(label("Escolha uma categoria à esquerda",14f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1))
-  loadCategories(t){cats->catList.removeAllViews();if(cats.length()==0){catList.addView(label("Nenhuma categoria encontrada. Toque em voltar e tente novamente.",12f,muted));return@loadCategories};var first:JSONObject?=null;for(i in 0 until cats.length()){val c=cats.optJSONObject(i)?:continue;val id=c.optString("category_id");val name=c.optString("category_name","Categoria");if(first==null)first=c;val categoryButton=btn(name){selectedCategory=id;selectedCategoryName=name;for(j in 0 until catList.childCount){val v=catList.getChildAt(j);if(v is TextView)v.background=bgd(if(v.tag==id)Color.rgb(0,75,132)else Color.rgb(18,34,52),10,if(v.tag==id)blue else Color.rgb(35,57,79))};showCategoryContents(sec,t,id,name,right)};categoryButton.tag=id;catList.addView(categoryButton,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(7)})};val chosen=(0 until cats.length()).mapNotNull{cats.optJSONObject(it)}.firstOrNull{it.optString("category_id")==selectedCategory}?:first!!;selectedCategory=chosen.optString("category_id");selectedCategoryName=chosen.optString("category_name","Categoria");for(j in 0 until catList.childCount){val v=catList.getChildAt(j);if(v is TextView)v.background=bgd(if(v.tag==selectedCategory)Color.rgb(0,75,132)else Color.rgb(18,34,52),10,if(v.tag==selectedCategory)blue else Color.rgb(35,57,79))};showCategoryContents(sec,t,selectedCategory,selectedCategoryName,right)}
+ private val selectedCategories=ConcurrentHashMap<String,String>()
+ private fun showBrowser(sec:Sec){
+  val t=typeFor(sec);section=sec.name;currentType=sec.type
+  val r=root();r.addView(topBar());r.addView(topNavigation())
+  val body=LinearLayout(this).apply{orientation=0}
+  val catScroll=ScrollView(this).apply{isFillViewport=true;isVerticalScrollBarEnabled=false;overScrollMode=View.OVER_SCROLL_NEVER}
+  val catList=LinearLayout(this).apply{orientation=1;setPadding(dp(2),dp(5),dp(4),dp(8))}
+  catScroll.addView(catList)
+  val right=FrameLayout(this)
+  val leftWidth=if(resources.configuration.smallestScreenWidthDp<400)dp(94) else dp(116)
+  body.addView(catScroll,LinearLayout.LayoutParams(leftWidth,-1))
+  body.addView(right,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(6)})
+  r.addView(body,LinearLayout.LayoutParams(-1,0,1f));setContentView(r)
+  right.addView(label("CARREGANDO CATEGORIAS",11f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1))
+  loadCategories(t){cats->
+   catList.removeAllViews()
+   val valid=(0 until cats.length()).mapNotNull{cats.optJSONObject(it)}.filter{it.optString("category_id").isNotBlank()}
+   if(valid.isEmpty()){
+    right.removeAllViews();right.addView(label("Não foi possível carregar as categorias. Verifique a conexão com o servidor.",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1));return@loadCategories
+   }
+   fun selectCategory(c:JSONObject){
+    val id=c.optString("category_id");val name=c.optString("category_name","Categoria")
+    selectedCategory=id;selectedCategoryName=name;selectedCategories[t]=id
+    for(j in 0 until catList.childCount){
+     val v=catList.getChildAt(j);val active=v.tag==id
+     v.background=bgd(if(active)Color.rgb(0,91,157)else Color.rgb(13,25,39),8,if(active)blue else Color.rgb(27,47,67))
+     if(v is TextView)v.setTextColor(if(active)white else Color.rgb(184,202,220))
+    }
+    showCategoryContents(sec,t,id,name,right)
+   }
+   valid.forEach{c->
+    val id=c.optString("category_id")
+    val item=TextView(this).apply{
+     text=c.optString("category_name","Categoria");tag=id
+     textSize=if(resources.configuration.smallestScreenWidthDp<400)10.5f else 12f
+     setTextColor(Color.rgb(184,202,220));gravity=Gravity.CENTER_VERTICAL;maxLines=2
+     ellipsize=android.text.TextUtils.TruncateAt.END;isFocusable=true;isClickable=true
+     setPadding(dp(8),dp(10),dp(5),dp(10));background=bgd(Color.rgb(13,25,39),8,Color.rgb(27,47,67))
+     setOnClickListener{selectCategory(c)}
+     setOnFocusChangeListener{v,focused->
+      if(focused){v.background=bgd(Color.rgb(0,91,157),8,blue);(v as TextView).setTextColor(white)}
+      else if(v.tag!=selectedCategory){v.background=bgd(Color.rgb(13,25,39),8,Color.rgb(27,47,67));(v as TextView).setTextColor(Color.rgb(184,202,220))}
+     }
+     setOnKeyListener{_,key,event->if(event.action==KeyEvent.ACTION_DOWN&&key==KeyEvent.KEYCODE_DPAD_RIGHT){right.requestFocus();true}else false}
+    }
+    catList.addView(item,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(5)})
+   }
+   val chosen=valid.firstOrNull{it.optString("category_id")==selectedCategories[t]}?:valid.first()
+   selectCategory(chosen)
+   catList.post{(0 until catList.childCount).map{catList.getChildAt(it)}.firstOrNull{it.tag==chosen.optString("category_id")}?.requestFocus()}
+  }
  }
  private fun showCategoryContents(sec:Sec,t:String,id:String,name:String,right:FrameLayout){
   right.removeAllViews()
-  right.addView(label("Carregando $name...",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1))
+  right.addView(label(name.uppercase(),11f,blue,true).apply{gravity=Gravity.CENTER_VERTICAL;setPadding(dp(7),0,0,dp(5))},FrameLayout.LayoutParams(-1,dp(30),Gravity.TOP))
+  val content=FrameLayout(this);right.addView(content,FrameLayout.LayoutParams(-1,-1).apply{topMargin=dp(30)})
+  content.addView(label("CARREGANDO CONTEÚDO",11f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1))
   loadItems(t,id){items->
-   if(section!=sec.name||selectedCategory!=id)return@loadItems
-   right.removeAllViews()
+   if(section!=sec.name||selectedCategories[t]!=id)return@loadItems
+   content.removeAllViews()
    if(t=="live"){
     liveItems=items
-    val list=ListView(this).apply{dividerHeight=dp(5);adapter=object:BaseAdapter(){
-     override fun getCount()=items.length()
-     override fun getItem(position:Int):Any=items.optJSONObject(position)?:JSONObject()
-     override fun getItemId(position:Int)=position.toLong()
-     override fun getView(position:Int,convertView:View?,parent:ViewGroup?):View{
-      val obj=items.optJSONObject(position)?:JSONObject()
-      return TextView(this@MainActivity).apply{text="▶  "+obj.optString("name","Canal");textSize=if(resources.configuration.smallestScreenWidthDp<600)11f else 13f;setTextColor(white);gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(9),dp(12),dp(9));maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END;isFocusable=true;isClickable=true;background=bgd(Color.rgb(18,34,52),8,Color.rgb(35,57,79));setOnFocusChangeListener{v,focused->v.background=bgd(if(focused)Color.rgb(0,75,132)else Color.rgb(18,34,52),8,if(focused)blue else Color.rgb(35,57,79))};setOnClickListener{liveIndex=position;lastLiveChannelId=obj.optString("stream_id");play(obj,"live")}}
+    if(items.length()==0){content.addView(label("Nenhum canal nesta categoria.",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1));return@loadItems}
+    val list=ListView(this).apply{
+     divider=android.graphics.drawable.ColorDrawable(Color.rgb(28,48,67));dividerHeight=dp(1)
+     isVerticalScrollBarEnabled=false;overScrollMode=View.OVER_SCROLL_NEVER
+     adapter=object:BaseAdapter(){
+      override fun getCount()=items.length()
+      override fun getItem(position:Int):Any=items.optJSONObject(position)?:JSONObject()
+      override fun getItemId(position:Int)=position.toLong()
+      override fun getView(position:Int,convertView:View?,parent:ViewGroup?):View{
+       val o=items.optJSONObject(position)?:JSONObject()
+       return TextView(this@MainActivity).apply{
+        text=o.optString("name","Canal");textSize=if(resources.configuration.smallestScreenWidthDp<400)11f else 13f
+        setTextColor(white);gravity=Gravity.CENTER_VERTICAL;setPadding(dp(9),dp(10),dp(5),dp(10))
+        maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END;isFocusable=true
+        background=bgd(Color.rgb(13,25,39),7,Color.rgb(27,47,67))
+        setOnFocusChangeListener{v,f->v.background=bgd(if(f)Color.rgb(0,91,157)else Color.rgb(13,25,39),7,if(f)blue else Color.rgb(27,47,67))}
+       }
+      }
      }
-    }}
-    right.addView(list,FrameLayout.LayoutParams(-1,-1))
-    if(items.length()==0)right.addView(label("Nenhum canal nesta categoria.",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1))
+     setOnItemClickListener{_,_,position,_->val o=items.optJSONObject(position)?:return@setOnItemClickListener;liveIndex=position;lastLiveChannelId=o.optString("stream_id");play(o,"live")}
+    }
+    content.addView(list,FrameLayout.LayoutParams(-1,-1));list.post{list.setSelection(0);list.requestFocus()}
    }else{
-    val visibleItems=ArrayList<JSONObject>()
-    for(i in 0 until items.length()){val obj=items.optJSONObject(i)?:continue;if(matchesContent(obj,sec.type))visibleItems.add(obj)}
-    if(visibleItems.isEmpty()){right.addView(label("Nenhum conteúdo encontrado nesta categoria.",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1));return@loadItems}
+    val visible=ArrayList<JSONObject>()
+    for(i in 0 until items.length()){val o=items.optJSONObject(i)?:continue;if(matchesContent(o,sec.type))visible.add(o)}
+    if(visible.isEmpty()){content.addView(label("Nenhum conteúdo encontrado nesta categoria.",13f,muted).apply{gravity=Gravity.CENTER},FrameLayout.LayoutParams(-1,-1));return@loadItems}
     val grid=GridView(this).apply{
      numColumns=if(resources.configuration.smallestScreenWidthDp<400)3 else 5
      verticalSpacing=dp(8);horizontalSpacing=dp(5);stretchMode=GridView.STRETCH_COLUMN_WIDTH
+     isVerticalScrollBarEnabled=false
      adapter=object:BaseAdapter(){
-      override fun getCount()=visibleItems.size
-      override fun getItem(position:Int):Any=visibleItems[position]
-      override fun getItemId(position:Int)=visibleItems[position].optString("stream_id",position.toString()).hashCode().toLong()
-      override fun getView(position:Int,convertView:View?,parent:ViewGroup?):View=posterCard(visibleItems[position],t)
+      override fun getCount()=visible.size
+      override fun getItem(position:Int):Any=visible[position]
+      override fun getItemId(position:Int)=visible[position].optString("stream_id",position.toString()).hashCode().toLong()
+      override fun getView(position:Int,convertView:View?,parent:ViewGroup?):View=posterCard(visible[position],t)
      }
+     setOnItemClickListener{_,_,position,_->showDetails(visible[position],t)}
     }
-    right.addView(grid,FrameLayout.LayoutParams(-1,-1))
+    content.addView(grid,FrameLayout.LayoutParams(-1,-1));grid.post{grid.getChildAt(0)?.requestFocus()}
    }
   }
  }
