@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <application android:icon="@drawable/neon_logo" android:roundIcon="@drawable/neon_logo" android:allowBackup="false" android:label="Neon Play 3.7" android:theme="@style/AppTheme" android:usesCleartextTraffic="true" android:supportsRtl="true">
+    <application android:icon="@drawable/neon_logo" android:roundIcon="@drawable/neon_logo" android:allowBackup="false" android:label="Neon Play 3.9" android:theme="@style/AppTheme" android:usesCleartextTraffic="true" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:configChanges="keyboard|keyboardHidden|orientation|screenSize" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter>
         </activity>
