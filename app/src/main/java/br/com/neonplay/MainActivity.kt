@@ -162,7 +162,7 @@ class MainActivity : Activity() {
      override fun getItemId(position:Int)=position.toLong()
      override fun getView(position:Int,convertView:View?,parent:ViewGroup?):View{
       val obj=items.optJSONObject(position)?:JSONObject()
-      return TextView(this).apply{text="▶  "+obj.optString("name","Canal");textSize=if(resources.configuration.smallestScreenWidthDp<600)11f else 13f;setTextColor(white);gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(9),dp(12),dp(9));maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END;isFocusable=true;isClickable=true;background=bgd(Color.rgb(18,34,52),8,Color.rgb(35,57,79));setOnFocusChangeListener{v,focused->v.background=bgd(if(focused)Color.rgb(0,75,132)else Color.rgb(18,34,52),8,if(focused)blue else Color.rgb(35,57,79))};setOnClickListener{liveIndex=position;lastLiveChannelId=obj.optString("stream_id");play(obj,"live")}}
+      return TextView(this@MainActivity).apply{text="▶  "+obj.optString("name","Canal");textSize=if(resources.configuration.smallestScreenWidthDp<600)11f else 13f;setTextColor(white);gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(9),dp(12),dp(9));maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END;isFocusable=true;isClickable=true;background=bgd(Color.rgb(18,34,52),8,Color.rgb(35,57,79));setOnFocusChangeListener{v,focused->v.background=bgd(if(focused)Color.rgb(0,75,132)else Color.rgb(18,34,52),8,if(focused)blue else Color.rgb(35,57,79))};setOnClickListener{liveIndex=position;lastLiveChannelId=obj.optString("stream_id");play(obj,"live")}}
      }
     }}
     right.addView(list,FrameLayout.LayoutParams(-1,-1))
