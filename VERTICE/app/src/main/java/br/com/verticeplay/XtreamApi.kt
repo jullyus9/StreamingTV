@@ -18,7 +18,7 @@ object XtreamApi {
    try {
     val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
     val info = json.optJSONObject("user_info")
-    val ok = info?.optInt("auth",0) == 1 && info.optString("status").equals("Active",true)
+    val ok = info != null && info.optInt("auth",0) == 1 && info.optString("status").equals("Active",true)
     if (ok) true to "Servidor validado. Dados salvos neste dispositivo."
     else false to "Servidor respondeu, mas o acesso não está ativo."
    } finally { conn.disconnect() }
