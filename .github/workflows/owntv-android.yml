@@ -1,0 +1,85 @@
+name: OwnTV Android TV - Build APK and Source
+
+on:
+  push:
+    branches: [owntv-neon-play]
+    paths:
+      - "OwnTV"
+      - ".gitmodules"
+      - ".github/workflows/owntv-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owntv-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout OwnTV Neon Play workspace and source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Verify source checkout
+        run: |
+          test -f OwnTV/settings.gradle.kts
+          test -f OwnTV/gradlew
+          test -f OwnTV/LICENSE
+          git -C OwnTV rev-parse HEAD
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        working-directory: OwnTV
+        run: |
+          chmod +x ./gradlew
+          ./gradlew testStandardDebugUnitTest --stacktrace
+
+      - name: Lint
+        if: always()
+        working-directory: OwnTV
+        run: ./gradlew lintStandardDebug --stacktrace
+
+      - name: Build Android TV APKs
+        working-directory: OwnTV
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Package exact source used by this build
+        if: always()
+        run: |
+          mkdir -p dist
+          zip -qr dist/OwnTV-Neon-Play-source-${GITHUB_SHA}.zip OwnTV .gitmodules .github/workflows/owntv-android.yml
+          sha256sum dist/OwnTV-Neon-Play-source-${GITHUB_SHA}.zip > dist/SHA256SUMS.txt
+
+      - name: Upload APK and matching source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OwnTV-Neon-Play-${{ github.sha }}
+          path: |
+            OwnTV/app/build/outputs/apk/standard/debug/*.apk
+            OwnTV/app/build/outputs/apk/x86_64/debug/*.apk
+            dist/OwnTV-Neon-Play-source-${{ github.sha }}.zip
+            dist/SHA256SUMS.txt
+            OwnTV/app/build/reports/tests/**
+            OwnTV/app/build/reports/lint-results-*.html
+          if-no-files-found: warn
+          retention-days: 90

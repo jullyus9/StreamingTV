@@ -1,0 +1,3 @@
+[submodule "OwnTV"]
+	path = OwnTV
+	url = https://github.com/ahXN00/OwnTV.git
