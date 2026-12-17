@@ -23,9 +23,14 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
+      - name: Package matching source
+        working-directory: .
+        run: zip -qr vertice-source.zip VERTICE -x '*/build/*' '*/.gradle/*' '*/local.properties'
       - uses: actions/upload-artifact@v4
         with:
-          name: vertice-play-1.0-apk
-          path: VERTICE/app/build/outputs/apk/debug/app-debug.apk
+          name: vertice-play-catalog-${{ github.sha }}
+          path: |
+            VERTICE/app/build/outputs/apk/debug/app-debug.apk
+            vertice-source.zip
           if-no-files-found: error
           retention-days: 90
